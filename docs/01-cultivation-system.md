@@ -1,6 +1,6 @@
 # 01: The Cultivation System
 
-> **Status:** Draft 3 for owner review. Realms as set by the owner; Void and Light replace Yin and Yang. (Draft 1, the "Vacant Court" cosmology, was rejected.)
+> **Status:** Draft 4 for owner review. Realms as set by the owner; Void and Light replace Yin and Yang. The hidden laws are now **generated per world seed** (`03-world-laws.md`). (Draft 1, the "Vacant Court" cosmology, was rejected.)
 > **Tone:** grim, told with restraint. Sacrifice, purges and executions are real mechanics with real consequences. The chronicle reports them; the screen does not linger on them.
 > **Inspirations:** *The Mirror Legacy* gives realms that feel ancient, families as pieces on someone else's board, and old monsters who scheme for centuries. *Lord of the Mysteries* gives the sense that the true rules are hidden and that knowledge is earned, partial and dangerous.
 
@@ -13,12 +13,13 @@ The world runs on two layers.
 | Layer | Contents | Who sees it |
 |---|---|---|
 | **What is known** | Realms, spiritual roots, methods, techniques, the cultivation arts, elixirs, spirit veins, the usual wisdom about breakthroughs | Everyone, in proportion to their education. Taught by sects, written in family records, shown in the UI. |
-| **What is true** | The *hidden laws* (§7): hidden aptitudes, the real calendar of heaven and earth, how much room there is at the top, what happens to the dead, what the ancients really are | **Nobody fully.** The simulation runs them. Ancients know the most. Players infer fragments over generations. Only the developer balance dashboard shows them whole. |
+| **What is true** | Each person's hidden aptitudes (§7.2) and **this world's laws** (§7, `03`): the real calendar of heaven and earth, what veins really do, where the dead's power goes, which parent passes on roots, the true recipes, how much room there is at the top, what the ancients really are. **The laws differ in every world seed.** | **Nobody fully.** The simulation runs them. Ancients tend to know the most. Players infer them from evidence over generations. Only the developer balance dashboard shows them whole. |
 
 **Design rules for the hidden layer**
 1. Every hidden law leaves **traces** in observable events, so careful players and NPC scholars can infer it.
 2. **The UI never shows true odds.** It shows *estimates* made by characters with partial knowledge (§5.4).
-3. Different sects hold different **doctrines**, meaning different beliefs about the hidden laws. Some are closer to the truth than others, and that matters (§6).
+3. Different sects hold different **doctrines**, meaning different beliefs about the hidden laws. They form from evidence, so some are closer to the truth than others, and that matters (§6).
+4. **Every seed rolls its own laws** from a library (`03`), so what one run teaches does not solve the next.
 
 ---
 
@@ -130,7 +131,7 @@ What every cultivator is taught:
 - Void and Light together clash.
 - **Five-phase roots** (one of each phase) carry five overcoming pairs and are considered worthless. Families have been known to quietly stop investing in such children.
 
-What is true is partly hidden (§7): a perfectly balanced Void–Light pair (equal counts) does *not* clash; it helps, and the fate of five-phase roots is seeded per world.
+What is true depends on the world (§7.3): in some worlds Void and Light really do always clash, in others a balanced pair (equal counts) helps, and in others they never clash. The true fate of five-phase roots is seeded too: worthless, unbound by the limit on room at the top, the only path to Union with the Dao, or immune to qi deviation.
 
 ### 3.6 Bloodlines
 
@@ -147,7 +148,7 @@ Roots run in families. Each of a child's roots has about a 60% chance of copying
 | **Elixirs** 丹药 | Each crossing needs its breakthrough elixir, graded lesser, proper or superior. Alchemists make them from spirit herbs, beast cores and minerals. The forbidden **blood elixirs** are made from people. |
 | **Spirit veins** 灵脉 | Map features with a grade from 1 to 9 and an element profile. A Fire vein under a volcano speeds Fire cultivators and steadies their breakthroughs, while Metal cultivators there struggle. Veins can be drained by overuse, damaged in battle and nursed back by formation masters. Families fight over them. |
 | **Treasures** 法器 / 法宝 | Weapons, armour and tools with an element. Heirlooms carry a family's history, and sometimes more. |
-| **Relic bones** 遗骨 | What remains of a dead Foundation-or-higher cultivator still holds essence. They are prized as an elixir ingredient. Their hidden cost is in §7. |
+| **Relic bones** 遗骨 | What remains of a dead Foundation-or-higher cultivator still holds essence. They are prized as an elixir ingredient. What else they carry (will, skills, memories, or nothing) is a world law (`03`). |
 | **Spirit stones** 灵石 | The currency of the cultivating world. Mortals use silver. |
 | **Omens** 异象 | A breakthrough into Foundation or above stirs heaven and earth: clouds gather, the light changes, beasts fall silent. Everyone nearby knows someone is in seclusion and vulnerable, and enemies do strike. |
 
@@ -159,24 +160,25 @@ Training through Body Constitution, and advancing *within* any realm, takes time
 
 ### 5.1 What cultivators believe kills
 
-"Your cultivation base wasn't full." "The elixir was wrong." "Your roots quarrelled." "Heart demons." "You chose a bad solar term." "Someone disturbed your seclusion." "An old dao injury reopened." All of these are true, *as far as they go*. The rest is in §7.
+"Your cultivation base wasn't full." "The elixir was wrong." "Your roots quarrelled." "Heart demons." "You chose a bad solar term." "Someone disturbed your seclusion." "An old dao injury reopened." All of these are true, *as far as they go*. In each world, some of this wisdom is wrong, and the rest is in that world's laws (§7, `03`).
 
 ### 5.2 Inputs
 
 | Input | Effect on the margin | Visible? |
 |---|---|---|
 | Root depth in the method's element | single 0 · double +2 · triple +4 · quadruple +5 · five or more +6 · none (neutral method) −2 | Yes |
-| Root harmony | +1 per generating pair, −3 per overcoming pair, Void–Light −4 when uneven | Yes |
-| Void–Light balance | +4 when counts are equal | **Hidden** |
+| Root harmony | +1 per generating pair, −3 per overcoming pair, Void–Light −4 | Yes |
+| Void–Light rule | Whether Void and Light clash, are strong when balanced (+4), or never clash | **World law** |
 | Cultivation base overshoot | +1 per 4% above full, max +5 | Yes |
 | Heart demons 心魔 | −1 per 4 points above 10 | Roughly |
 | Elixir | none −15 · lesser −6 · proper 0 · superior +4 · **blood** +7 | Yes |
-| Place | spirit vein of the method's element +2 · neutral 0 · vein of an overcoming element −4 | Yes |
-| Timing (solar terms 节气) | ±2 per step | Partly: almanacs are not entirely right |
+| Place | feeding vein +2 · neutral 0 · starving vein −4 | Partly: the five-phase teaching says which veins feed and which starve, and in some worlds it is wrong about a pair |
+| Timing (solar terms 节气) | ±2 per step, as the almanac predicts | Partly |
+| **World laws** (`03`) | The true tides (±2–4 near an element's real peak or trough), great tides, comets, company, sorrow, death-soaked ground, wrong recipes | **World law** |
 | Method completeness | −1 per 5% missing | Yes |
 | Dao injuries 道伤 | −5 each | Yes |
 | **Comprehension** 悟性, **Fortune** 气运 | ±3 each | **Hidden** |
-| **Room at the top** (Yang Spirit and above) | With no room left, the attempt always fails fatally | **Hidden** |
+| **Room at the top** (Yang Spirit and above) | With no room left, the attempt always fails fatally. How much room there is differs per world. | **World law** |
 | Protector 护法 | A higher-realm guardian moves the death line from −12 to −16 | Yes |
 | Intent | *Steady*: difficulty −5, no Perfect result. *Reaching for perfection*: difficulty +6, Perfect from margin 6. | Chosen |
 
@@ -236,14 +238,14 @@ Each NPC decides deterministically whether to attempt, by comparing the expected
 
 ## 6. Doctrines: competing beliefs about the truth
 
-Sects and old families teach **doctrines**, models of what really decides a breakthrough. Each doctrine is a set of weights the estimator uses. A world seed decides which doctrines are closer to that world's truth.
+Sects and old families teach **doctrines**: beliefs about this world's laws, such as when each element peaks, which parent passes on roots, or which herbs belong in an elixir. Doctrines are **not a fixed list**. Each faction forms them from its own records with the same arithmetic as the player's archive (`03` §7), so small samples breed superstitions and long records breed knowledge. Doctrines then weight the faction's estimates and decisions. The examples below are kinds of doctrine that tend to form; whether each is right depends on the world.
 
 | Doctrine (examples) | Belief | Consequence in the world |
 |---|---|---|
 | **Pure Root** | One element only; mixed roots are a curse | Rejects mixed-root children, who may go on to thrive elsewhere |
 | **Heaven's Calendar** | Timing is everything | Gathers its disciples' breakthroughs into a few auspicious terms, which makes them predictable targets |
 | **Still Heart** | Heart demons are the true killer | Long seclusions, slow growth, few deviations |
-| **Bones of the Fathers** | The relic bones of ancestors carry their blessing | Strong breakthroughs, and something that whispers (§7) |
+| **Bones of the Fathers** | The relic bones of ancestors carry their blessing | Strong breakthroughs; in a world where bones carry the dead's will, something also whispers |
 
 Doctrine shapes NPC behaviour: whom they recruit, when they break through, whom they marry. A sect whose doctrine is wrong about *this* world declines without understanding why. Doctrines can be stolen, debated, branded heresy, and **planted**: a false doctrine is one of an ancient's favourite weapons.
 
@@ -251,7 +253,7 @@ Doctrine shapes NPC behaviour: whom they recruit, when they break through, whom 
 
 ## 7. The hidden laws
 
-*This section is the developer's truth. In the game, players reach it only through what they observe.*
+*In the game, players reach this only through what they observe.*
 
 ### 7.1 What a hidden law is
 
@@ -260,71 +262,45 @@ A **hidden law** is a rule the simulation applies but never states. Players, and
 A useful comparison is medicine before modern science. Healers knew that willow bark eased pain and that some wounds rotted, but not *why*, and some of what they believed was wrong. Cultivators in this world stand in the same place with breakthroughs.
 
 **How it works in play:**
-1. **Before a breakthrough**, the screen shows an elder's estimate, such as *45–70%*. The estimate uses only what people can see: roots, elixir, method, timing, heart demons. The hidden laws quietly push the real chance up or down.
+1. **Before a breakthrough**, the screen shows an elder's estimate, such as *45–70%*. The estimate uses what people can see and what their doctrine believes. The true laws quietly push the real chance up or down.
 2. **After the breakthrough**, the player sees the outcome, never the reason.
-3. **The family archive records every attempt:** who, which roots, which elixir, what date, where, and the result. When the records hold enough evidence, the game offers an **insight**, such as *"Our records suggest Fire breakthroughs go better in late spring than in midsummer."* Players who study the records can also spot patterns themselves.
-4. **NPC scholars and ancients do the same.** Ancients have watched for centuries, so they know the most, and that knowledge is a large part of what makes them dangerous.
+3. **The family archive records what the family witnesses:** who, which roots, which elixir, what date, where, with whom, and the result. The player turns records into hypotheses and doctrine (`03` §6).
+4. **NPC factions do the same**, with the same arithmetic. Ancients have watched for centuries, so they tend to know the most, and that knowledge is a large part of what makes them dangerous.
 
 **Why have hidden laws at all:**
 - **Knowledge becomes a resource.** It is built over generations, like a bloodline or a treasury.
 - **The world stays mysterious.** Even strong cultivators argue about why people die.
-- **Every world seed changes the details,** so a guide written for one playthrough does not solve the next one.
+- **Every world seed rolls its own laws** (§7.3), so a guide written for one playthrough does not solve the next.
 - **The ancients get a believable edge** that isn't just bigger numbers: they understand rules everyone else only half sees.
 
-### 7.2 The six proposed laws
+### 7.2 Hidden talent: the same in every world
 
-**H1. Hidden talent**
-- *In plain words:* besides roots, every person has three secret qualities, rolled at birth and never displayed:
-  - **comprehension** 悟性: how quickly they understand methods;
-  - **fortune** 气运: luck at the critical moment;
-  - **Dao Heart** 道心: how well they resist heart demons.
-- *What you notice:* two brothers, both double Fire roots, with the same elixirs. One reaches Foundation at forty. The other is stuck for decades and dies trying. All the elder can say is "his mind is dull."
-- *Who knows:* nobody exactly. Mentors form impressions after years ("learns quickly" appears as an observed trait), and divination masters can estimate.
-- *Size:* up to ±3 each at breakthroughs (placeholder), plus learning speed.
+Besides roots, every person has three secret qualities, rolled at birth and never displayed:
+- **comprehension** 悟性: how quickly they understand methods;
+- **fortune** 气运: luck at the critical moment;
+- **Dao Heart** 道心: how well they resist heart demons.
 
-**H2. The true calendar**
-- *In plain words:* each element waxes and wanes across the year's 24 solar terms. The almanac everyone uses is close but not exactly right, and the true pattern is different in every world.
-- *What you notice:* the almanac says Fire breakthroughs are best in midsummer. Your records slowly show late spring is better. A rival family that learned this earlier times every breakthrough perfectly.
-- *Who knows:* ancients, and old sects with long, careful records.
-- *How to learn it:* records, and Divination.
+*What you notice:* two brothers, both double Fire roots, with the same elixirs. One reaches Foundation at forty. The other is stuck for decades and dies trying. All the elder can say is "his mind is dull." Mentors form impressions after years ("learns quickly" appears as an observed trait), and divination masters can estimate. Size: up to ±3 each at breakthroughs (placeholder), plus learning speed.
 
-**H3. Room at the top**
-- *In plain words:* a region can sustain only a few cultivators at Yang Spirit and above. When there is no room, every attempt fails fatally, however well prepared.
-- *What you notice:* your patriarch at Spirit Refinement 6, with the best elixir and a 40–60% estimate, dies on the attempt. Thirty years later an old True Lord three counties away dies, and within a decade two of your neighbours succeed. People say the region is "jealous".
-- *Who knows:* the ancients know for certain. **That is why they quietly arrange the deaths of promising rivals long before those rivals are ready: they are protecting their room.** This law is what produces the Mirror Legacy-style ancients.
-- *How to learn it:* patterns over centuries, an ancient's servant under interrogation, inheritances found in grotto-heavens.
+### 7.3 World laws: different in every seed
 
-**H4. Nothing is lost**
-- *In plain words:* when a strong cultivator dies, their power does not vanish. Part of it flows into the nearest spirit vein and makes it richer. Part stays in their bones, the relic bones, together with fragments of their will.
-- *What you notice:* after a bloody battle, the valley's spirit vein jumps a grade, and everyone wants it. An elder who refines his ancestor's bones into an elixir succeeds at his breakthrough, then starts speaking like the ancestor while his heart demons climb.
-- *Who knows:* ancients, who exploit it. They let a family grow strong on a vein, then provoke a war there and harvest what is left.
-- *How to learn it:* vein surges after battles, and the behaviour of people who use relic bones.
+Everything else that is hidden is a **world law**, drawn per seed from a library of 22 templates (`03-world-laws.md`). Ten core laws appear in every world with seeded parameters, and each world adds 4–7 optional laws. Every world contradicts the common teaching in at least three places, and always in at least one place that shows within the first years.
 
-**H5. What the ancients are**
-- *In plain words:* from Yang Spirit upward, the self slowly dissolves. To stay themselves, ancients need **anchors**: descendants, a sect, worshippers, or one chosen young person. Each ancient secretly has their own intent for the people they favour.
-- *What you notice:* a True Lord takes an interest in your genius granddaughter. There are gifts, protection, a method far beyond your means. Is she being raised as an heir, used as a tool, or prepared as a future body? You can try to find out what became of the last child he favoured.
-- *Who knows:* only the ancient.
-- *How to learn it:* clues such as letters, the fates of earlier favourites, and servants.
+The earlier fixed laws are now library entries:
 
-**H6. Roots are not fixed**
-- *In plain words:*
-  - Rarely, someone tested as rootless has a **dormant root** that wakes under specific secret conditions.
-  - The **five-phase roots** everyone considers worthless have a fate that is secret and differs per world: either they really are worthless, or they are the only bodies able to reach Union with the Dao.
-- *What you notice:* a rootless servant awakens a Water root at thirty after nearly drowning above a Water vein. A five-phase child your family neglected becomes something nobody expected.
-- *Who knows:* almost nobody.
-- *How to learn it:* legends in grotto-heavens, or it happening in your own family.
+| Earlier draft | Library law now | What the seed decides |
+|---|---|---|
+| H2 The true calendar | **Tides** | Which elements the almanac gets wrong, and by how much |
+| H3 Room at the top | **Capacity** | How many Yang Spirit and Return-to-the-Void cultivators a region sustains |
+| H4 Nothing is lost | **Essence** and **Relics** | Whether the dead's power flows to the land, the killer, the kin or heaven; what relic bones carry |
+| H5 What the ancients are | **Anchors** | Bloodline, worship, territory, a chosen vessel, or consuming relic bones |
+| H6 Roots are not fixed | **Dormant roots** and **Five phases** (optional) | Whether dormant roots exist and what wakes them; the true fate of five-phase roots |
 
-### 7.3 How much to keep
-
-| Choice | What the game becomes |
-|---|---|
-| **None** | Estimates become exact odds. It is clearer, closer to a classic management game, and less mysterious. The ancients lose much of their edge. |
-| **A core of three: H1, H3, H5** | Small, easy-to-grasp hidden talent, plus the two laws that create scheming ancients. Most of the mystery for the least complexity. |
-| **All six** | The full generational mystery. Records, divination and doctrines matter most. It is the most work to tune. |
+The library adds others: veins, crowding, inheritance, heart triggers, elixir recipes, great tides, comets, hybrid roots, birth season, Void–Light harmony, ghosts, helpful sorrows, company at breakthroughs, the herb almanac and death-soaked ground. The difficulty modes (`03` §10) replace the earlier choice between none, three or six laws.
 
 ## 8. Heart demons, qi deviation and the demonic path
 
-- **Heart demons** 心魔 (0–100) rise with grief, humiliation (lost Face), betrayal, killing kin, broken oaths, blood elixirs and relic bones. They fall with seclusion, time with family, a calm mind (Ice roots), and certain treasures.
+- **Heart demons** 心魔 (0–100) rise with grief, humiliation (lost Face), betrayal, killing kin, blood elixirs and relic bones, plus 2–3 triggers that differ per world, such as broken oaths or abandoning a disciple (`03`). They fall with seclusion, time with family, a calm mind (Ice roots), and certain treasures.
 - At 30 or more, breakthroughs carry a **qi deviation** risk. At 60 or more, personality drifts in fixed ways. At 90, deviation happens on its own.
 - **Qi deviation** is not instant death. It begins an **incubation** of one to three years with visible signs, such as an elder who speaks to the dead at dinner. After that the person becomes a **demonic cultivator**: stronger, unpredictable, hungry. A Light-root exorcist can sometimes purge a deviation during incubation, which makes such exorcists precious. Otherwise, families face the restrained horror of deciding what to do with a grandfather in incubation.
 - **The demonic path** (blood elixirs, harvesting relic bones from the living) is forbidden by the regional hegemons and punished wherever they are watching. Where they are not watching, it is practised.
@@ -333,13 +309,13 @@ A useful comparison is medicine before modern science. Healers knew that willow 
 
 ## 9. The ancients: why they are monsters
 
-They are not stronger in the way a bigger sword is stronger. **They know the hidden laws better than anyone alive, and they plan in centuries.**
+They are not stronger in the way a bigger sword is stronger. **They know this world's laws better than anyone alive, and they plan in centuries.** Nobody scripted that: in a world's pre-history, the cultivators whose beliefs matched the laws were the ones who survived long enough to become ancients (`03` §8).
 
-- **They keep room at the top** (H3) by culling promising rivals of their element long before those rivals can threaten them, usually through other people's hands.
-- **They time** their chosen ones' breakthroughs by the true calendar (H2), and they ruin others' timing.
+- **They keep room at the top** (capacity) by culling promising rivals of their element long before those rivals can threaten them, usually through other people's hands.
+- **They time** their chosen ones' breakthroughs by the true tides, and they ruin others' timing.
 - **They plant doctrines** and **gift flawed methods**, so a family's line thins over three generations before anyone understands why.
-- **They arrange marriages** to breed root lineages they want, and to secure anchors (H5).
-- **They harvest relic bones** and vein surges (H4). Some families were raised on rich veins the way a farmer raises a crop.
+- **They arrange marriages** to breed root lineages they want, using the true inheritance law, and to secure their anchors.
+- **They harvest relic bones** and vein surges, wherever the essence law makes that pay. Some families were raised on rich veins the way a farmer raises a crop.
 - **They rarely act in person.** At their level, acting openly disturbs heaven and earth in ways every peer can read, so they act through descendants, disciples, debts and dreams.
 
 Each ancient has one to three **Long Designs**: secret goals spanning centuries, run as deterministic schemes with hidden progress that leave clues in the event log.
@@ -348,7 +324,7 @@ Each ancient has one to three **Long Designs**: secret goals spanning centuries,
 
 ## 10. Grotto-heavens and blessed lands
 
-**Grotto-heavens** 洞天 and **blessed lands** 福地 are pocket realms. Some are natural, some are the abandoned homes of ancients, and a few are rumoured to be ancients' *bodies*. They open on deterministic schedules. Entry requires a token, usually won at regional tournaments, which is one reason ancients sponsor those tournaments. Inside are inheritances (methods, techniques, treasures), concentrated veins, relic bones, guardians, and fragments of the hidden laws.
+**Grotto-heavens** 洞天 and **blessed lands** 福地 are pocket realms. Some are natural, some are the abandoned homes of ancients, and a few are rumoured to be ancients' *bodies*. They open on deterministic schedules. Entry requires a token, usually won at regional tournaments, which is one reason ancients sponsor those tournaments. Inside are inheritances (methods, techniques, treasures), concentrated veins, relic bones, guardians, and inscriptions holding a dead ancient's beliefs about the world's laws: usually right, sometimes wrong, sometimes planted.
 
 ---
 
@@ -363,22 +339,23 @@ Each ancient has one to three **Long Designs**: secret goals spanning centuries,
 | Spirit veins | Per-county grade, element profile, depletion | Map, economy, cultivation speed, breakthroughs, war goals |
 | Heart demons | Per person, integer | Breakthroughs, personality drift, deviation |
 | Omens | Event with radius and duration | Raids, opportunism |
-| Calendar | Solar terms; the true table is hidden | Scheduling, estimates, doctrines |
-| Room at the top | Per region per realm (hidden) | Breakthrough gate, ancients' culling schemes |
+| World laws | Generated from the seed (`03`); stored in the save | Every row of this table |
+| Calendar | Solar terms; the true peaks are a world law | Scheduling, estimates, doctrines |
+| Room at the top | Per region per realm (world law) | Breakthrough gate, ancients' culling schemes |
 | Relic bones and vein surges | Items and county changes on death | Economy, heart demons, ancients |
-| Doctrines | Weight sets per faction | Estimates, recruitment, scheduling, marriages |
-| Records | Per-faction archive of past breakthroughs | Estimate width, discovery of hidden laws |
+| Doctrines | Beliefs per faction, learned from records (`03` §7) | Estimates, recruitment, scheduling, marriages |
+| Records | Per-faction archive and count tables | Estimate width, hypotheses, doctrine formation |
 
 ---
 
 ## 12. Questions for you
 
 1. **Body Constitution for the rootless:** can people without roots train Body Constitution (up to layer 5) and serve as guards and soldiers, as written above? Or should it be for rooted people only?
-2. **Hidden laws:** none, a core of three, or all six (§7.3)?
+2. **World laws:** see the questions in `03-world-laws.md` §15.
 3. **Void and Light:** Void leads to Spatial Arts and Soul Arts; Light leads to Exorcism, which can sometimes cure qi deviation. Do these fit what you imagine?
 4. **Mixed roots:** more elements give more options but more clashes at breakthroughs, and "one deep root beats many shallow ones" is common wisdom. Is that the trade-off you want?
 5. **Spirit stones as currency:** keep them, or use something else?
 
 ## Glossary
 
-**Body Constitution**: the first realm, forging the body. · **Dantian**: where qi is stored. · **Dao injury**: a permanent flaw from a bad breakthrough. · **Depth**: the number of roots of one element. · **Doctrine**: a sect's belief about what decides breakthroughs. · **Grotto-heaven**: a pocket realm. · **Heart demons**: inner turmoil that rises with grief, shame and forbidden methods. · **Method**: a core cultivation scripture. · **Omen**: the visible sign of a breakthrough. · **Protector**: a guardian during seclusion. · **Qi deviation**: when the mind and qi go astray. · **Relic bones**: what remains of a strong dead cultivator. · **Spirit vein**: a map site of concentrated qi with an element. · **Xun**: ten days, the simulation's tick.
+**Body Constitution**: the first realm, forging the body. · **Dantian**: where qi is stored. · **Dao injury**: a permanent flaw from a bad breakthrough. · **Depth**: the number of roots of one element. · **Doctrine**: a sect's belief about what decides breakthroughs. · **Grotto-heaven**: a pocket realm. · **Heart demons**: inner turmoil that rises with grief, shame and forbidden methods. · **Method**: a core cultivation scripture. · **Omen**: the visible sign of a breakthrough. · **Protector**: a guardian during seclusion. · **Qi deviation**: when the mind and qi go astray. · **Relic bones**: what remains of a strong dead cultivator. · **Spirit vein**: a map site of concentrated qi with an element. · **World law**: a hidden rule of cultivation that differs per world seed (`03`). · **Xun**: ten days, the simulation's tick.

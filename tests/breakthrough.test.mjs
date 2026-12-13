@@ -22,7 +22,10 @@ test('generating-cycle roots help, overcoming-cycle roots hurt', () => {
   assert.ok(harmony({ wood: 1, fire: 1 }) > 0, 'wood feeds fire');
   assert.ok(harmony({ water: 1, fire: 1 }) < 0, 'water quenches fire');
   assert.equal(harmony({ wind: 1, wood: 1 }), 0, 'wind is a Wood variant');
-  assert.ok(harmony({ void: 2, light: 2 }) > harmony({ void: 2, light: 1 }), 'balanced void-light (hidden law)');
+  assert.ok(harmony({ void: 2, light: 2 }) > harmony({ void: 2, light: 1 }), 'balanced void-light (reference rule)');
+  const T = undefined;
+  assert.ok(harmony({ void: 2, light: 2 }, T, 'always clash') < 0, 'the folk rule: void and light always clash');
+  assert.equal(harmony({ void: 2, light: 1 }, T, 'never clash'), 0, 'a world where they never clash');
   assert.ok(harmony({ void: 1, light: 2 }) < 0, 'uneven void-light clashes');
 });
 

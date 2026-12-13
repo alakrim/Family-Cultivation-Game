@@ -6,6 +6,7 @@
   "description": "Design documents and reference rules for a deterministic cultivation sandbox (mobile).",
   "scripts": {
     "test": "node --test tests/*.test.mjs",
-    "calibrate": "node tools/breakthrough.mjs"
+    "calibrate": "node tools/breakthrough.mjs",
+    "laws": "node tools/laws.mjs"
   }
 }

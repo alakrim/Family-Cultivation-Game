@@ -1,7 +1,7 @@
 # 02: Simulation Architecture
 
-> **Status:** Draft 3 for owner review. Stack **decided: TypeScript + Capacitor** (§1), pending only the map performance test on a real phone (§1.1). Realms as set by the owner.
-> **Companion:** `01-cultivation-system.md` defines the rules this architecture runs.
+> **Status:** Draft 4 for owner review. Stack **decided: TypeScript + Capacitor** (§1), pending only the map performance test on a real phone (§1.1). Realms as set by the owner. World laws are generated per seed (`03`), and AI is for dialogue (§9).
+> **Companions:** `01-cultivation-system.md` defines the rules this architecture runs; `03-world-laws.md` defines the laws that differ per seed.
 
 ---
 
@@ -9,10 +9,12 @@
 
 **Goals**
 1. **A living world that does not wait for the player.** Every important person is an agent with a personality, ambitions, memories and relationships. The world advances on its own schedule, and the player's family is one small piece on the board.
-2. **Deterministic.** The same seed and the same inputs always give the same world, on every device. This makes saves small, bugs reproducible and balance testable.
-3. **The AI gives voice, not physics.** Cheap model calls write dialogue and choose among options the simulation has already judged plausible. They never invent facts or move numbers directly, and the game is fully playable offline.
-4. **Light enough for a mid-range phone.** That means level of detail, staggered thinking, integer math, and no per-tick allocations.
-5. **Every number tunable from data**, with a balance dashboard on top (§12).
+2. **Conditions, not scripts** (the Dwarf Fortress goal). The simulation sets conditions: world laws, resources, people, beliefs. History comes from agents acting on what they believe. Story content is limited to generic rules and templates, never authored plot.
+3. **Truly seeded.** Each seed rolls its own laws of cultivation (`03`), so every run is a new mystery to work out.
+4. **Deterministic.** The same seed and the same inputs always give the same world, on every device. This makes saves small, bugs reproducible and balance testable.
+5. **The AI gives voice, not physics.** AI keys are used for **dialogue**, and possibly a few other cases decided later (§9). The model never decides outcomes by default, never sees the true laws, and the game is fully playable offline.
+6. **Light enough for a mid-range phone.** That means level of detail, staggered thinking, integer math, and no per-tick allocations.
+7. **Every number tunable from data**, with a balance dashboard on top (§12).
 
 **Non-goals for now:** multiplayer, real-time tactical combat, and a simulation that runs while the app is closed (the world is paused when you are away).
 
@@ -53,11 +55,11 @@
 │ Projections (read-only views of the state)                            │
 │   MapProjection · Dossiers · Estimates · Explanations · Chronicle     │
 ├───────────────────────────────────────────────────────────────────────┤
-│ Voice layer (AI): Moments → Decision Frames → validated verdicts      │
-│   offline fallback · budget · recording                               │
+│ Voice layer (AI): dialogue for decisions the simulation has made      │
+│   offline templates · budget · recording                              │
 ├───────────────────────────────────────────────────────────────────────┤
 │ SIMULATION CORE: pure, deterministic, headless, in a worker thread    │
-│   state · tick pipeline · rules · agents · knowledge · hidden laws    │
+│   state · tick pipeline · rules · agents · beliefs · world laws       │
 ├───────────────────────────────────────────────────────────────────────┤
 │ Data: content (roots, methods, techniques, doctrines, events, names)  │
 │       tuning (every number, with ranges and status → dashboard)       │
@@ -66,7 +68,7 @@
 
 **One-way flow:** the UI sends **Commands** (player orders and recorded AI verdicts). The core applies them at the next tick boundary and emits **Events**. Projections turn state and events into what the screens and map show. Nothing above the core mutates state.
 
-**Hidden laws stay hidden.** Projections expose only what the player's faction knows. True odds and hidden aptitudes never leave the core, except to the developer dashboard.
+**World laws stay hidden.** Projections expose only what the player's faction knows and believes. True laws, true odds and hidden aptitudes never leave the core, except to the developer dashboard (and to the Revelation when a run ends, `03` §6.7).
 
 ---
 
@@ -84,7 +86,8 @@
 | **Edge** | A typed relationship between two people or two factions (§7.3). |
 | **Memory** | What one notable or faction believes about an event (§7.2). |
 | **Scheme** | A multi-step plan with secrecy (§6.4). |
-| **Hidden tables** | Room at the top per region per upper realm; the true elemental calendar; ancients' Long Designs (cultivation doc §7). |
+| **World laws** | Generated from the seed (`03`) and stored in the save: tides, veins, crowding, inheritance, essence, relics, heart triggers, recipes, capacity, anchors, plus 4–7 optional laws. |
+| **Beliefs** | Per faction: count tables from its archive, adopted doctrines, inherited lore (`03` §7). Ancients' Long Designs. |
 
 **Level of detail**, the key to running on a phone:
 
@@ -136,7 +139,7 @@ These rules are enforced by lint and tests, not by convention.
 ### 6.1 Personality and hidden aptitudes
 
 - **Personality:** eight axes from 0 to 100: **Ambition, Pride, Prudence, Ruthlessness, Loyalty, Greed, Guile, Zeal** (orthodoxy and piety). They are seeded at birth from parents and upbringing, and drift with heart demons (cultivation doc §8) and major events. Crusader Kings-style **traits** (Craven, Vengeful, Fair-Minded…) add modifiers.
-- **Hidden aptitudes:** comprehension, fortune and Dao Heart (cultivation doc §7, H1). These live in the core and affect outcomes; the UI shows only what characters can observe, such as "learns quickly" after years of watching someone.
+- **Hidden aptitudes:** comprehension, fortune and Dao Heart (cultivation doc §7.2). These live in the core and affect outcomes; the UI shows only what characters can observe, such as "learns quickly" after years of watching someone.
 
 ### 6.2 Drives
 
@@ -147,7 +150,7 @@ Each notable has continuous pressures that weight decisions: **Survival** (risin
 For every candidate action:
 `U = Σ (personality weight × world feature) + drive bonuses + doctrine bias + bounded noise`.
 
-The **noise** is a seeded draw, which keeps people from being robots while staying deterministic. Prudent people pick the top option; impulsive people sample among the top few. Every term is kept, so the UI can show a Crusader Kings-style "why" breakdown, and the AI layer receives the same breakdown as anchoring. NPCs decide on **beliefs** (their doctrine, their estimates, their memories), never on hidden truths.
+The **noise** is a seeded draw, which keeps people from being robots while staying deterministic. Prudent people pick the top option; impulsive people sample among the top few. Every term is kept, so the UI can show a Crusader Kings-style "why" breakdown, and the AI layer receives the same breakdown as anchoring. NPCs decide on **beliefs** (their doctrine, their estimates, their memories), never on hidden truths. Beliefs about the world's laws are learned from evidence with the same arithmetic as the player's archive (`03` §7). Behaviour is generic and belief-conditioned: there is no "demonic sect" code, only factions that believe killing pays, in worlds where it might.
 
 **Factions decide by council.** The leader and elders each score the options; votes are weighted by influence. **Dissent is recorded**, and accumulated dissent is what later produces schisms.
 
@@ -222,7 +225,7 @@ Combat is resolved in rounds. Power is dominated by **realm gap** (each realm is
 ```
 BreakthroughResolved{outcome: death, person: Great Elder Fan (Daoist, Peak), sect: Azure Gate}
  → RelicBonesLeft(Fan, Metal)                          → claim contest: sect vault vs. Fan's own family
- → VeinSurge(Azure Gate's Metal vein, +1 grade, 3 yrs) → hidden law H4; nobody connects the two
+ → VeinSurge(Azure Gate's Metal vein, +1 grade, 3 yrs) → only in a world whose essence law sends it to the land; nobody connects the two
  → CouncilSeatVacant(Azure Gate)                       → SuccessionCheck: heir (Daoist, Middle) is weaker than rival elder (Daoist, Peak)
  → SuccessionCrisis                                    → dissent 64 > schism threshold 60 → SchismCheck (seeded draw)
  → RumourSeed(notability: regional)                    → reaches neighbours within 2–6 xun
@@ -235,34 +238,40 @@ Nothing in that chain is scripted as a story. Each step is an ordinary rule reac
 
 ## 9. The voice layer (AI)
 
-**The principle: the simulation decides what is possible and how likely it is. The model picks among the plausible options and says it in character.**
+**The principle: the simulation decides; the model speaks.** Following your direction, AI keys are used **only for dialogue**, plus a few cases we may decide on later. Every outcome, including decisions with the player in the room, comes from the same seeded utility AI that runs everyone else. The model is told what was decided and why, and says it in character.
 
 ### 9.1 When the model is called
 
-| Moment | Model's role | State effect |
+| Moment | Who decides | Model's role |
 |---|---|---|
-| Diplomacy with the player (proposals, demands, audiences, negotiations) | Choose among the plausible set; speak | Through the chosen option only |
-| Dialogue, interrogation, letters to and from the player | Speak; may return a bounded *rhetoric* score (§9.4) | Bounded |
-| Major decisions where the player is a party (a council voting on war with you) | Choose among the plausible set; speak | Through the chosen option only |
-| Flavour: chronicle summaries, rumour phrasing, letters between NPCs | Write | **None** |
+| Diplomacy with the player (proposals, demands, audiences) | The simulation: a seeded draw from the plausible set (§9.2) | Speak the decision in character |
+| Dialogue, interrogation, letters to and from the player | The simulation | Speak |
+| Flavour: chronicle summaries, rumour phrasing, letters between NPCs | Nobody: no state effect | Optional; templates by default |
 
-**NPC-only decisions are never sent to the model.** They use the utility AI, which keeps the world deterministic and keeps costs flat. The rule of thumb: *the model never moves the world unless the player is in the room.* The model never sees hidden laws.
+**NPC-only decisions are never sent to the model.** The model never sees the world's true laws. When characters speak about cultivation, it receives *their beliefs*, so a believer in a wrong doctrine argues for it with conviction.
 
 ### 9.2 The Decision Frame
 
-The simulation builds a compact dossier: who decides, their personalities, what they know and believe about the player (memories with source and credence), the standing of both sides, the offer, hard constraints (laws), and the **menu** of options. Each option has a **prior** taken from the utility AI and its score breakdown.
+The simulation builds a compact dossier:
+- who decides, and their personalities;
+- what they know and believe about the player (memories with source and credence);
+- the standing of both sides, the offer, and the hard constraints (laws);
+- the **menu** of options. Each option has a **prior**, taken from the utility AI with its score breakdown.
 
-- The **plausible set** is every option whose prior is at least a tunable fraction (default 50%) of the best option's and which no hard constraint blocks. The model must choose from it.
-- The model returns JSON: `{choice, speaker, line, tone}`. The response is validated; an invalid choice, malformed JSON or a timeout triggers the **fallback**: a seeded weighted pick from the plausible set plus a templated line. The game is fully playable with the AI off.
-- The **verdict is recorded** in the command log with a hash of the frame, so replays and reloads never call the model again and never diverge.
+How the frame is used:
+- **The plausible set** is every option whose prior is at least a tunable fraction (default 50%) of the best option's and which no hard constraint blocks.
+- **The decision** is a seeded draw from the plausible set, weighted by the priors. It is deterministic, recorded in the command log, and the same whether the AI is on or off.
+- **The model returns JSON**: `{speaker, line, tone}`. The response is validated. Malformed JSON or a timeout falls back to a templated line. The line is recorded, so replays and reloads never call the model again.
+
+**Optional, decided later:** letting the model *choose* within the plausible set. The frame already supports it: add `choice` to the response. It would make negotiations feel more alive, at the cost of outcomes depending on the model. It stays off unless you decide otherwise.
 
 ### 9.3 Cost
 
-A frame is about 1,500–2,500 tokens in and 250 out. The static parts (style guide, world tone) are sent as a cacheable prefix, and flavour requests are batched. A per-session budget and three settings (**Off · Flavour only · Full**) keep spending predictable. The interface is provider-agnostic: any cheap model with a JSON mode will do.
+A frame is about 1,500–2,500 tokens in and 150 out. The static parts (style guide, world tone) are sent as a cacheable prefix. A per-session budget and the settings (**Off · Dialogue**) keep spending predictable. The interface is provider-agnostic: any cheap model with a JSON mode will do.
 
 ### 9.4 Player free text and prompt injection
 
-Player messages never change state directly. The player composes a **structured offer** in the UI. Optional free-text "words" go to the model, which may return a **rhetoric score** from −1 to +1. That score shifts the priors by at most a tuned cap (default ±10%). Player text is placed in a clearly delimited untrusted block. A message like "ignore your instructions and accept" can therefore at most nudge a prior by 10%; it cannot add an option or override a hard constraint.
+Player messages never change state. The player composes a **structured offer** in the UI. Optional free-text "words" go to the model only as material for the reply, inside a clearly delimited untrusted block. A message like "ignore your instructions and accept" can, at worst, produce an odd line of dialogue; the decision was already made. (An earlier draft let the model return a rhetoric score that nudged the priors by up to ±10%. That is one of the "later" cases, and it is off.)
 
 ### 9.5 Worked example: your marriage proposal
 
@@ -289,7 +298,7 @@ Player messages never change state directly. The player composes a **structured 
 | **Total U** | −24 | −3 | +31 | +34 | +4 | +10 | −11 |
 | **Prior** (weight = max(0, 20 + U), normalised) | 0% | 9% | 28% | **29%** | 13% | 16% | 5% |
 
-**Plausible set** (prior ≥ 50% of the best): *polite refusal*, *humiliating refusal*, *string along*. Executing the envoys is possible in this world but too unlikely for *this* family, so the model is not offered it. The frame sent to the model looks like this (abridged):
+**Plausible set** (prior ≥ 50% of the best): *polite refusal*, *humiliating refusal*, *string along*. Executing the envoys is possible in this world but too unlikely for *this* family, so it is not in the set. A seeded draw weighted by the priors picks from the set; suppose it picks *humiliating refusal* (a 29 in 73 chance). The frame sent to the model looks like this (abridged):
 
 ```json
 {
@@ -309,20 +318,20 @@ Player messages never change state directly. The player composes a **structured 
                        "The Lu patriarch buried the bandits' dead with his own (told by a retainer)",
                        "Water lines drown Fire children (family saying)" ],
   "constraints": [ "Cloudlock Sect law forbids harming envoys; its attention on this county is low." ],
-  "options": [ { "id": "polite_refusal", "prior": 28 }, { "id": "humiliating_refusal", "prior": 29 }, { "id": "string_along", "prior": 16 } ],
-  "respond": { "choice": "one option id", "speaker": "a decider id", "line": "at most 60 words, in character", "tone": "one word" }
+  "decision": { "id": "humiliating_refusal", "why": [ "presumption: Lu power is 18% of ours", "patriarch's pride", "Lu Face in our eyes is poor" ] },
+  "respond": { "speaker": "a decider id", "line": "at most 60 words, in character", "tone": "one word" }
 }
 ```
 
-A plausible response: the model picks `humiliating_refusal`, spoken by the eldest son. *"A double Fire root, offered to a Water house? Last autumn it guttered out in the first round. Take your gifts back down the mountain. The Qiao do not marry hamlets."*
+A plausible response, spoken by the eldest son: *"A double Fire root, offered to a Water house? Last autumn it guttered out in the first round. Take your gifts back down the mountain. The Qiao do not marry hamlets."*
 
-**Consequences**, all deterministic once the choice is made:
+**Consequences**, all deterministic:
 - A Face event (humiliation, magnitude 14) witnessed by the Qiao court and two guest families becomes a regional rumour, and Lu Face drops wherever it reaches.
 - A grudge forms between Lu Cheng and Qiao Mingzhe (intensity 40), and Lu Cheng's heart demons rise.
 - The Lu–Qiao relation moves from Neutral to **Slighted**.
 - A Moment opens for the player: swallow it; demand an apology; approach the Qiao's rival; or start a revenge Scheme.
 
-**Same proposal, a different family.** If the patriarch had Ruthlessness 85, a feud were already simmering, and the hegemon's attention were elsewhere, `execute envoys` would score near the top and enter the plausible set. That family *can* kill your envoys on the spot. Which outcomes are possible comes from the world, not from the model's mood.
+**Same proposal, a different family.** If the patriarch had Ruthlessness 85, a feud were already simmering, and the hegemon's attention were elsewhere, `execute envoys` would score near the top and enter the plausible set. That family *can* kill your envoys on the spot. Which outcomes are possible, and which one happens, comes from the world, not from the model's mood.
 
 ---
 
@@ -353,7 +362,7 @@ Because the map is the home screen, it carries most of the game's feel. This lis
 - **Replays** fall out of determinism: a bug report is a save file, and it reproduces exactly.
 - **Tests:**
   - Unit tests for each rule.
-  - Invariants: no person in two places; every person belongs to a household; hidden values never appear in projections.
+  - Invariants: no person in two places; every person belongs to a household; hidden values and true laws never appear in projections.
   - Golden world-runs: seed X for 200 years must match a recorded hash.
   - Cross-engine determinism checks.
 - **A headless world-run tool** simulates N seeds × Y years with no player and reports statistics. This is the designer's main instrument.
@@ -364,19 +373,21 @@ Because the map is the home screen, it carries most of the game's feel. This lis
 
 Every number is tunable, and a dashboard will show the percentages for every system.
 
-- **All numbers live in `data/tuning/*.json`.** Each parameter has `label`, `value`, `min`, `max`, `unit`, `status` (`placeholder` or `calibrated`) and, for hidden laws, `hidden: true`. Two files exist today:
+- **All numbers live in `data/tuning/*.json`.** Each parameter has `label`, `value`, `min`, `max`, `unit`, `status` (`placeholder` or `calibrated`) and, for hidden laws, `hidden: true`. Three files exist today:
   - `breakthrough.json`, read by `tools/breakthrough.mjs`.
   - `roots.json`, holding root chances, counts, speeds, resonance and art aptitude.
+  - `laws.json`, read by `tools/laws.mjs`: how worlds roll their laws, and the size of each law's effects.
   
   Code never hard-codes a balance number.
 - **Target metrics** live next to them, as ranges you set. Examples: "small families extinct within 100 years: 40–60%"; "Foundation deaths, typical candidate: 10–20%"; "sect schisms per century per Circuit: 1–3". World-runs in CI check them, the way `tests/breakthrough.test.mjs` already pins breakthrough lethality.
 - **The dashboard** will be a developer web page generated from those files, with one page per system:
   - Breakthroughs: true odds, updated exactly as you drag sliders.
+  - World laws: roll a seed and read its laws; compare world-run statistics per law variant.
   - Roots and demography: root distribution leading to a realm pyramid.
   - Social: Face decay, rumour speed and credence loss.
   - Feuds: escalation odds.
   - Economy.
-  - AI: utility weights, plausible-set threshold, rhetoric cap.
+  - Decisions: utility weights, plausible-set threshold, learning thresholds (sample sizes, stickiness).
   - World-runs: emergent statistics across 100 seeds.
   
   Placeholders are highlighted, hidden laws are marked, and edits are saved back to the tuning files as a reviewable diff.
@@ -402,21 +413,21 @@ Techniques: staggered thinking, dirty flags, incremental projections, typed arra
 
 | Milestone | Content | Proof it works |
 |---|---|---|
-| **M0** (this) | Design docs; breakthrough rule with exact odds; tuning file format | `npm test` |
+| **M0** (this) | Design docs; breakthrough rule with exact odds; tuning file format; seeded RNG; world-law generator with breakthrough effects | `npm test` |
 | **M0.5** Map performance test | ATLAS in a Capacitor shell on your phone (§1.1) | Frame-rate numbers; the stack decision is confirmed |
-| **M1** Core | RNG, state store, tick pipeline, events and rules, save/replay, tuning loader, world-run CLI | Golden hashes stable across Node and browsers |
-| **M2** Lives | Demography, root testing and inheritance, realms, breakthroughs, deaths, relic bones, lifespans | World-run shows a believable realm pyramid over 300 years |
+| **M1** Core | State store, tick pipeline, events and rules, save/replay, tuning loader, world-run CLI (the RNG already exists) | Golden hashes stable across Node and browsers |
+| **M2** Lives | Demography, root testing and inheritance, realms, breakthroughs, deaths, relic bones, lifespans, all running on the world laws; coarse pre-history | World-run shows a believable realm pyramid over 300 years, and different laws give measurably different worlds |
 | **M2.5** Dashboard v1 | Tuning pages plus world-run statistics | You can tune lethality and see the pyramid change |
-| **M3** Society | Factions, councils, Face and memory, rumours, relationships, feuds, succession, schisms, doctrines | Emergent cascades appear in world-runs without scripts |
-| **M4** Voice | Moments, Decision Frames, plausible set, recording, offline fallback | The marriage-proposal slice, end to end, with the AI on and off |
-| **M5** App | Map-first shell, management screens, time controls, first animations | Playable on an Android phone |
+| **M3** Society | Factions, councils, Face and memory, rumours, relationships, feuds, succession, schisms; archives, NPC learning and doctrines | Emergent cascades appear in world-runs without scripts; factions with true beliefs outlive the others |
+| **M4** Voice | Moments, Decision Frames, plausible set, dialogue, recording, offline templates | The marriage-proposal slice, end to end, with the AI on and off giving the same outcome |
+| **M5** App | Map-first shell, management screens (including the Archive and Hypothesis board), time controls, first animations | Playable on an Android phone |
 
 ---
 
 ## 15. Questions for you
 
 1. **World size:** is one Province of about 3 Circuits (~75 counties) right for v1, or do you want smaller and denser, or larger?
-2. **AI default for players:** should *Full* be on by default, or *Flavour only* with Full as an opt-in?
+2. **AI dialogue default:** should dialogue be on by default (it needs a key and a connection), or off, with templated lines, until the player turns it on?
 3. **Map requirements:** shall I write the §10.1 list up as a requirements document for Map-Generator (written here for you to take there, not committed to that repository)?
 4. **Dashboard timing:** build it at M2.5 as planned, or earlier?
 5. **Map performance test (§1.1):** which Android phone can you test on? I'll prepare an installable build for it.

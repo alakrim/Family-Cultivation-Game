@@ -1,6 +1,6 @@
 # Family Cultivation Game
 
-A merciless, deterministic **cultivation sandbox for mobile**. You lead a small family, a small sect or a small mercenary company in a living world that does not revolve around you. Spiritual roots decide what a cultivator can become; breakthroughs decide whether they survive. The true laws of cultivation are hidden, even from the ancients who know them best and scheme for centuries. Most of the game is played on the map, with management screens for people, resources and events.
+A merciless, deterministic **cultivation sandbox for mobile**. You lead a small family, a small sect or a small mercenary company in a living world that does not revolve around you. Spiritual roots decide what a cultivator can become; breakthroughs decide whether they survive. The true laws of cultivation are hidden, and **every world seed rolls its own**: each run is a new mystery the player works out from evidence, alongside NPC factions learning the same way. The goal is Dwarf Fortress-style emergence: the simulation sets conditions and history follows, with very little scripted. Most of the game is played on the map, with management screens for people, resources and events.
 
 The project is at the **design stage (M0)**. Nothing here is final; every document ends with questions for the project owner.
 
@@ -9,15 +9,18 @@ The project is at the **design stage (M0)**. Nothing here is final; every docume
 | Document | What it covers |
 |---|---|
 | [`docs/01-cultivation-system.md`](docs/01-cultivation-system.md) | What cultivators know versus what is true; the realms; the ten spiritual roots (depth, mixing, harmony, careers, bloodlines); methods, elixirs and spirit veins; why breakthroughs kill, with exact odds and what the player sees instead; doctrines; the hidden laws; heart demons and qi deviation; the ancients; grotto-heavens |
-| [`docs/02-simulation-architecture.md`](docs/02-simulation-architecture.md) | Stack choice for a map-first game with management screens (decision pending), layers, world model and level of detail, time controls, determinism, agents, social systems (observer-relative Face, rumours, feuds, marriage), events and cascades, the AI voice layer with a worked marriage-proposal example, what the game needs from the map, saves and testing, the tuning dashboard, the performance budget, the roadmap |
+| [`docs/02-simulation-architecture.md`](docs/02-simulation-architecture.md) | Stack (TypeScript + Capacitor) for a map-first game with management screens, layers, world model and level of detail, time controls, determinism, agents, social systems (observer-relative Face, rumours, feuds, marriage), events and cascades, the AI voice layer (dialogue only) with a worked marriage-proposal example, what the game needs from the map, saves and testing, the tuning dashboard, the performance budget, the roadmap |
+| [`docs/03-world-laws.md`](docs/03-world-laws.md) | Seeded world laws: what is fixed and what varies, the library of 22 laws, generation and constraints, sample worlds, how the player discovers the laws (archive, experiments, hypothesis board, doctrine), how NPCs learn, pre-history, emergence, difficulty modes |
 
 ## Tuning
 
 Every balance number lives in `data/tuning/*.json` with a label, an allowed range and a `placeholder`/`calibrated` status, so a balance dashboard can be generated from those files (roadmap M2.5).
 
 ```bash
-npm run calibrate   # true breakthrough odds for the reference candidates
-npm test            # pins the intended lethality so tuning cannot drift silently
+npm run calibrate                 # true breakthrough odds for the reference candidates
+npm run laws                      # the laws of three sample worlds, and one attempt in each
+npm run laws -- "Crimson Winter"  # the laws of any seed
+npm test                          # pins lethality, determinism and the world-law constraints
 ```
 
 Requires Node.js 20 or newer. There are no dependencies.

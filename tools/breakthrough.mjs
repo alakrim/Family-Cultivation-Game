@@ -40,7 +40,9 @@ const floorDiv = (a, b) => Math.floor(a / b);
 const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
 
 // roots: { fire: 2, wood: 1 } means a double Fire root and a single Wood root.
-export function harmony(roots, t = DEFAULT_TUNING) {
+// voidLight is a world law (docs/03): 'always clash' is what everyone is taught;
+// 'balanced is strong' (the reference rule) and 'never clash' are the variants.
+export function harmony(roots, t = DEFAULT_TUNING, voidLight = 'balanced is strong') {
   const phases = [...new Set(Object.keys(roots).filter((e) => roots[e] > 0 && PHASE[e]).map((e) => PHASE[e]))].sort();
   let score = 0;
   for (let i = 0; i < phases.length; i++)
@@ -49,7 +51,8 @@ export function harmony(roots, t = DEFAULT_TUNING) {
       const b = phases[j];
       score += GENERATES[a] === b || GENERATES[b] === a ? t['harmony.generating'] : t['harmony.overcoming'];
     }
-  if ((roots.void ?? 0) > 0 && (roots.light ?? 0) > 0) score += roots.void === roots.light ? t['harmony.voidLightBalanced'] : t['harmony.voidLightUneven'];
+  if ((roots.void ?? 0) > 0 && (roots.light ?? 0) > 0 && voidLight !== 'never clash')
+    score += roots.void === roots.light && voidLight === 'balanced is strong' ? t['harmony.voidLightBalanced'] : t['harmony.voidLightUneven'];
   return score;
 }
 
@@ -59,7 +62,7 @@ export function modifiers(c, t = DEFAULT_TUNING) {
   const h = t['hidden.range'];
   const parts = {
     rootDepth: t[`depth.${Math.min(depth, 5)}`],
-    rootHarmony: harmony(roots, t),
+    rootHarmony: harmony(roots, t, c.voidLight),
     base: floorDiv(Math.min(Math.max((c.base ?? 100) - 100, 0), t['base.overshootCap']), t['base.perPoint']),
     heartDemons: -floorDiv(Math.max((c.heartDemons ?? t['heartDemons.free']) - t['heartDemons.free'], 0), t['heartDemons.perPoint']),
     elixir: t[`elixir.${c.elixir ?? 'proper'}`],
@@ -67,7 +70,10 @@ export function modifiers(c, t = DEFAULT_TUNING) {
     timing: t['timing.perStep'] * (c.timing ?? 0),
     method: -floorDiv(100 - (c.methodComplete ?? 100), t['method.perPoint']),
     daoInjuries: -t['daoInjury.penalty'] * (c.daoInjuries ?? 0),
-    // Hidden laws: not visible to anyone in the world.
+    // This world's own laws (tides, comet, company, ground...): computed by
+    // tools/laws.mjs from the situation, unknown to everyone in the world.
+    world: c.world ?? 0,
+    // Hidden personal factors: not visible to anyone in the world.
     comprehension: clamp(c.comprehension ?? 0, -h, h),
     fortune: clamp(c.fortune ?? 0, -h, h),
   };
@@ -78,8 +84,8 @@ export function modifiers(c, t = DEFAULT_TUNING) {
 
 // d3x: three d20 results (1..20). deviationDie: one d20 (1..20).
 export function resolveBreakthrough(c, crossing, d3x, deviationDie, t = DEFAULT_TUNING) {
-  // Hidden law: above Spirit Refinement a region sustains only so many; with
-  // no room left, heaven and earth do not answer. Nobody knows this for certain.
+  // World law (capacity): above Spirit Refinement a region sustains only so
+  // many; with no room left, heaven and earth do not answer.
   if (c.noRoom && (crossing === 'yangspirit' || crossing === 'returnvoid')) return { margin: -Infinity, outcome: 'death', deviated: false };
 
   const intent = c.intent ?? 'standard';
@@ -101,7 +107,7 @@ export function resolveBreakthrough(c, crossing, d3x, deviationDie, t = DEFAULT_
     floorDiv(Math.max((c.heartDemons ?? t['heartDemons.free']) - t['deviation.heartDemonsFree'], 0), t['deviation.heartDemonsPerPoint']) +
     (c.elixir === 'blood' ? t['deviation.blood'] : 0) +
     (c.relic ? t['deviation.relic'] : 0);
-  const deviated = outcome !== 'death' && deviationDie <= k;
+  const deviated = outcome !== 'death' && !c.noDeviation && deviationDie <= k;
   return { margin, outcome, deviated };
 }
 
