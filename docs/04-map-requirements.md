@@ -29,7 +29,7 @@ The simulation needs a **county graph with terrain facts**, as integers, once pe
 
 ### 2.1 Counties
 
-- **The unit of territory**, as in Crusader Kings. For v1, aim for **150 to 300 land counties** per world, about 4 to 8 counties per region. Make the count a generator option.
+- **The unit of territory**, as in Crusader Kings. The playable world (`02` §3) is one **province** of about **75 land counties**, grouped in three **circuits** (regions) of about 25. Make both counts generator options, and keep larger worlds (up to about 300 counties) possible for later.
 - **The partition is fixed for the life of the world.** Ownership changes recolour counties; they never redraw or renumber them. Today ATLAS derives provinces from realm anchors, and `provinceMap` is a `Uint8Array` (at most 255). Both must change: counties must not depend on who owns them, and ids need at least 16 bits.
 - **Stable ids**, `0..n-1`, in a deterministic order (for example, sorted by centre point).
 - **Shapes follow the land.** Mountain ranges, big rivers and coasts are natural borders. Counties are smaller in fertile lowlands and larger in mountains, deserts and tundra.
@@ -54,7 +54,7 @@ How the simulation uses them, so you know what matters:
 
 ### 2.3 Regions and landmarks
 
-- **Regions** are geographic groupings (a basin, a range, a stretch of coast, an island). They are not political. They give the player names to think with, and the simulation uses them for things like "room at the top", which is counted per region (`03` §3.1).
+- **Regions** are the circuits: geographic groupings of about 25 counties (a basin, a range, a stretch of coast, an island). They are not political. They give the player names to think with, and the simulation uses them for things like "room at the top", which is counted per region (`03` §3.1).
 - **Landmarks** are named natural features with a position and a county: peaks, waterfalls, gorges, caves, hot springs, lakes, volcanoes, ancient forests, cliffs, islands and passes. The simulation decides which ones hold spirit veins or grotto-heavens; the map only says where they are.
 
 ### 2.4 Names
@@ -134,6 +134,6 @@ Until M1 lands, the simulation runs on a crude placeholder generator with the sa
 
 ## 8. Open questions for the owner
 
-1. **World size:** one region of about 150 counties for the first playable, or a continent of about 300?
+1. **World size:** `02` §3 sets one province of about 75 counties. Is that still right for the first playable, or should it be bigger?
 2. **Seas:** should sea travel exist in v1, or should the first worlds be one landmass?
 3. **Names:** placeholder syllable names for now, or will you provide name lists (Chinese-inspired place names)?

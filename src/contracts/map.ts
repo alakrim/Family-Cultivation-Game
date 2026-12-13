@@ -79,7 +79,7 @@ export interface Edge {
   border: number; // shared border length in cells (0 for sea links)
 }
 
-/** A geographic grouping of counties (a basin, a range, an island). Not political. */
+/** A circuit: a geographic grouping of about 25 counties (a basin, a range, an island). Not political. */
 export interface Region {
   id: number;
   name: string;
