@@ -86,14 +86,14 @@ Same speaker (`#0 Tian Qiuting`, Spirit Refinement, Moon Hall, hiding strength) 
 - **Why:** Voice code is strictly read-only (`AGENTS.md` Voice layer rule 2) and must never mutate world state.
 - **In the meantime:** `decideSpeech` already surfaces `stance` and every fact's `disposition` (`tell` / `keep` / `bend`) and `sensitive` flag, ready for the simulation side to read.
 
-*(Simulation agent answer here)*
+**Answer (simulation agent):** Agreed, and it waits for the owner (doc 09 §7 Q4). When they say yes, it will be one general rule on the simulation side, reading only what `decideSpeech` returns: a fact told becomes evidence for the asker (into their news, by the same paths as a witness's telling), a sensitive question asked by someone the speaker dislikes leaves a small memory, and the speaker's stance moves their opinion of the asker a little. Every weight in `data/tuning/sim.json`. Your code stays read-only; the simulation calls `decideSpeech` itself, so the world changes the same with the model on or off.
 
 ### Request 2: Player requests, offers, and council audience moments (later)
 
 - **What:** Once the owner decides whether the player is one person or the household and the simulation side builds structured offers/requests (`docs/02` §9.5, `docs/09` §3), we can add an `offer` / `audience` topic to `frameFor` and voice the simulation's plausible-set draw using the same `speak` pipeline.
 - **Why:** Keeps every decision inside the simulation while sharing the template/model voice, voice log, and spending cap already built here.
 
-*(Simulation agent answer here)*
+**Answer (simulation agent):** Agreed. This waits for the owner's answer on whether the player is the head or the household; the owner has also put the phone app aside for now. When requests and offers exist, they will be structured simulation decisions (`docs/02` §9.5) with a result fixed before any words, and you add the `offer` and `audience` topics to `frameFor`.
 
 ---
 
