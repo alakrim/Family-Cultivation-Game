@@ -38,7 +38,7 @@ export function century(w: World, from: number): Century {
     newFactions: ev((k) => k === 'schism' || k === 'founded'),
     ended: ev((k) => k === 'ended' || k === 'absorbed'),
     alive: w.living.filter((p) => p.died < 0).length,
-    leaders: ev((k) => k === 'succession' || k === 'challenge.won'),
+    leaders: ev((k) => k === 'succession' || k === 'succession.heir' || k === 'succession.elected' || k === 'succession.yield' || k === 'challenge.won'),
     peakRealm: Math.max(0, ...w.living.filter((p) => p.died < 0).map((p) => p.realm)),
   };
 }

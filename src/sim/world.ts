@@ -5,7 +5,7 @@ import type { Geography } from '../contracts/map.ts';
 import type { CountyState, Element, Faction, FactionKind, Person, Realm, Vein, World } from './types.ts';
 import { REALM_KEYS } from './types.ts';
 import { generatePlaceholderGeography } from './geo/placeholder.ts';
-import { cursor, div, str32, clamp } from './util.ts';
+import { cursor, div, str32, clamp, rand } from './util.ts';
 import { surname, sectName, companyName } from './names.ts';
 import { DEFAULT_SIM_TUNING, t, type Tuning } from './tuning.ts';
 import { ELEMENTS, newPerson, marry, rollRoots, rollPersonality, inheritPersonality, lifespanFor } from './people.ts';
@@ -174,6 +174,10 @@ export function createWorld(seedText: string | number, options: WorldOptions = {
     if (seat === undefined) continue;
     const years = c.range(t(T, 'world.sectAgeMin'), t(T, 'world.sectAgeMax'));
     const f = newFaction(w, 'sect', sectName(seed, s), seat, -years);
+    // Most sects follow the strongest; some keep a named heir; a few let the elders choose.
+    const custom = rand(seed, 'WORLD/sect-succession', s) % 100;
+    if (custom < t(T, 'succession.sectHeirPercent')) f.succession = 'heir';
+    else if (custom < t(T, 'succession.sectHeirPercent') + t(T, 'succession.sectCouncilPercent')) f.succession = 'council';
     for (const nb of byValue(adjacency[seat].filter(free)).slice(0, 1 + c.below(2))) w.counties[nb].owner = f.id;
     const lean = w.counties[seat].veins[0]?.element ?? null;
     const master = founder(w, T, f, surname(seed, 'sect', s, 0), c.chance(30), 4, c.range(1, 4), c.range(220, 420), seat, lean);

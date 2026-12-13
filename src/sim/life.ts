@@ -184,7 +184,7 @@ function household(w: World, a: Person, b: Person): number | null {
   const wantsToKeep = (p: Person, other: Person) => {
     if (p.faction < 0) return false;
     const f = w.factions[p.faction];
-    if (f.leader === p.id) return true; // a leader does not leave the faction they lead
+    if (f.leader === p.id || f.heir === p.id) return true; // a leader, or their named heir, does not leave
     if (f.kind !== 'family') return p.faction >= 0 && other.faction < 0; // sects keep members; rogues and commoners move in
     const doctrine = factionInheritance(f);
     if (doctrine === 'father') return !p.female;

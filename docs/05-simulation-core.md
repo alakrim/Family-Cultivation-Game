@@ -1,6 +1,6 @@
 # 05: The Simulation Core
 
-> **Status:** Draft 3 for owner review. Draft 3 adds blood and roof in families (§5.4), from the owner's answers, and re-measures everything. Draft 2 added beliefs about other factions (§5.3) and stewards who hold the land (§4, §5.2). This is the first running version of the living world described in `00-north-star.md` and `02-simulation-architecture.md`. It runs 300 years of a 75-county province in about 2.5 seconds on the development machine. Every number is a placeholder in `data/tuning/sim.json`. The numbers in this doc come from `npm run world`, `npm run equilibrium` and `npm run leaders`.
+> **Status:** Draft 3 for owner review. Draft 3 adds, from the owner's answers, blood and roof in families (§5.4) and customs of succession in sects (§5.5), and re-measures everything. Draft 2 added beliefs about other factions (§5.3) and stewards who hold the land (§4, §5.2). This is the first running version of the living world described in `00-north-star.md` and `02-simulation-architecture.md`. It runs 300 years of a 75-county province in about 2.5 seconds on the development machine. Every number is a placeholder in `data/tuning/sim.json`. The numbers in this doc come from `npm run world`, `npm run equilibrium`, `npm run leaders` and `npm run succession`.
 > **Code:** `src/sim/` (see §11 for the file map). **Tests:** `tests/sim-*.test.ts`.
 
 ---
@@ -87,8 +87,8 @@ Every councillor scores every option from **their own** personality, memories an
 
 | Mechanism | Rule |
 |---|---|
-| Succession | Families pass by blood first (§5.4), then to the head's children, grandchildren, siblings and nephews, then the strongest. Sects and companies go to the strongest |
-| Challenge | Where the strongest leads, a member stronger than the leader may challenge them. It takes ambition of at least 60, loyalty below 50 and a poor opinion of the leader. The duel is decided by strength, and 40% are to the death |
+| Succession | Families pass by blood first (§5.4), then to the head's children, grandchildren, siblings and nephews, then the strongest. Sects follow their own custom (§5.5). Companies go to the strongest |
+| Challenge | Only where the custom is that the strongest leads: a member stronger than the leader may challenge them. It takes ambition of at least 60, loyalty below 50 and a poor opinion of the leader. The duel is decided by strength, and 40% are to the death |
 | Stewards | The leader gives each county beyond the seat to the member they trust most: their own opinion of them (kin, like minds, old debts) plus a weight for realm. So leaders favour their kin and friends without a rule saying so |
 | Dissent | Elders overruled by a wide margin hold it against the leader. Strong members left out of the council grow restless as far as their ambition outruns their loyalty; a steward more than 15 days from the seat, twice as fast. Dissent fades and resets with a new leader |
 | Schism | An ambitious, strong, discontented member may break away. Followers are those who think more of the rebel than of the leader, plus the rebel's household. **The rebels take the counties they hold as stewards.** The new faction copies the old records and starts with a quarter of the stones and a feud |
@@ -138,16 +138,37 @@ How fit a member is to head a family:
 
 The chronicle marks each case: "…who married into the Hou family, now leads it. Its own blood call it a disgrace." If the in-law came from another faction: "Its own blood whisper that the Wei family is swallowing them."
 
-Measured over 200 years (a throwaway script counting chronicle events):
+`npm run succession` (12 seeds, 300 years):
 
-| Seed | Family successions | Taken by someone who married in | Handed back to the blood |
-|---|---|---|---|
-| Crimson Winter | 27 | 6 | 0 |
-| Jade River | 24 | 3 | 1 |
-| Ash Moon | 19 | 1 | 0 |
-| Equilibrium 1 | 14 | 3 | 1 |
+| Changes of head | To one who married in | …of them from another faction | To blood raised elsewhere | Handed back to the blood |
+|---|---|---|---|---|
+| 420 | 58 | 7 | 9 | 18 |
 
-In-law rule happens, about one family succession in eight, but only when the blood has run out of grown members. It is rare enough to be news.
+In-law rule happens in about one change of head in seven, and only when the blood has no grown member left. It is rare enough to be news. Seven times in twelve worlds, the in-law came from another faction: the soft annexation the owner described.
+
+### 5.5 Customs of succession (sects)
+
+The owner's answer: usually the strongest leads, but doctrine plays a role, and a few sects are led by a chosen heir or some other arrangement. Each sect has a **custom**. A starting sect's custom comes from its past (rolled: 20% a named heir, 15% an election, the rest the strongest). A sect that breaks away keeps the custom it grew up with.
+
+| Custom | Who leads next | What it does to the sect |
+|---|---|---|
+| The strongest | The strongest member | Anyone who outgrows the leader may challenge them (§5.2) |
+| A named heir | Whom the master names. Each year the master weighs every grown cultivator by their **own** opinion of them (kin, friends, debts), their realm and their youth, and names the best. They change their mind only for someone clearly better. A named heir, like a leader, does not marry out | No challenges. A member **stronger** than the heir resents the master each year, as far as their ambition outruns their loyalty. That feeds schisms |
+| An election | The strongest grown cultivators each vote: for themself if their ambition outruns their loyalty, otherwise for whom they think best, by their own opinion and the candidate's realm. Most votes win; a tie goes to the stronger | No challenges. A well-liked elder can beat a stronger one |
+
+`npm run succession` (12 seeds, 300 years; sects and companies):
+
+| Custom | Factions | Changes of leader | New leader not the strongest | Challenges | Schisms from them |
+|---|---|---|---|---|---|
+| The strongest | 112 | 391 | 67 (17%) | 2 | 73 |
+| A named heir | 46 | 110 | 34 (31%) | 0 | 35 |
+| An election | 27 | 79 | 31 (39%) | 0 | 17 |
+
+"Not the strongest" is checked a year after each change, so even "the strongest" shows 17% from breakthroughs and deaths in that year. Against that floor, heirs and elections pick someone else about twice as often. Heir sects split the most: 0.76 schisms per sect against 0.65 for the others. That is the resentment of those passed over.
+
+A real line of named heirs, from seed "Equilibrium 2": the old master of Star Gate names Han Yu in year 0; Han Yu succeeds three years later and names Hua Haoheng; Hua Haoheng succeeds in year 19 and names Lei Ming, then changes his mind for Yu Jinrong in year 34; Yu Jinrong succeeds in year 65 and names Ning Xingning, who succeeds in year 112. Five masters in 112 years, each chosen by the one before. One member, Lan Xi, broke away along the way, in year 96.
+
+`tests/sim-succession.test.ts` checks that a named heir succeeds, that a named heir stays home, that elders can elect a well-liked member over the strongest, and that challenges happen only where the strongest leads.
 
 ## 6. Conflict
 
@@ -180,18 +201,18 @@ A simulated world can die in three ways: it **stagnates** (nothing happens), it 
 
 | Measure | Century 1 | Century 2 | Century 3 |
 |---|---|---|---|
-| Factions alive | 6 / 9 / 13 | 6 / 13 / 16 | 8 / 13 / 18 |
-| Of them families | 1 / 4 / 8 | 0 / 3 / 10 | 0 / 3 / 13 |
-| Largest faction's share of counties (%) | 16 / 28 / 34 | 17 / 33 / 48 | 25 / 32 / 50 |
-| Wars declared | 26 / 33 / 35 | 15 / 27 / 30 | 11 / 25 / 42 |
-| Counties changing hands | 41 / 53 / 76 | 26 / 44 / 65 | 11 / 41 / 70 |
-| New factions (schisms, foundings) | 1 / 3 / 5 | 3 / 7 / 8 | 2 / 4 / 9 |
-| Factions ended | 8 / 11 / 14 | 1 / 5 / 8 | 1 / 3 / 7 |
-| People alive | 278 / 430 / 956 | 315 / 621 / 1986 | 243 / 826 / 2123 |
-| Changes of leader | 21 / 28 / 42 | 16 / 24 / 46 | 12 / 28 / 52 |
+| Factions alive | 8 / 10 / 14 | 7 / 12 / 13 | 8 / 12 / 17 |
+| Of them families | 1 / 4 / 8 | 1 / 3 / 11 | 1 / 3 / 11 |
+| Largest faction's share of counties (%) | 18 / 24 / 32 | 22 / 36 / 46 | 25 / 34 / 54 |
+| Wars declared | 28 / 33 / 37 | 12 / 26 / 39 | 11 / 26 / 37 |
+| Counties changing hands | 44 / 58 / 73 | 23 / 49 / 65 | 11 / 49 / 74 |
+| New factions (schisms, foundings) | 1 / 5 / 7 | 2 / 5 / 6 | 2 / 4 / 10 |
+| Factions ended | 6 / 11 / 14 | 1 / 5 / 7 | 1 / 3 / 6 |
+| People alive | 278 / 396 / 956 | 282 / 612 / 1739 | 317 / 848 / 1953 |
+| Changes of leader | 21 / 30 / 36 | 15 / 23 / 46 | 15 / 29 / 39 |
 | Highest realm alive | 4 / 4 / 5 | 4 / 4 / 5 | 4 / 4 / 5 |
 
-**Result:** of the 36 centuries, none stagnated and none collapsed (fewer than 4 factions or 150 people), and none ended under a great power holding 60% of the land; the most any faction held was 50%. One weak point: in one seed every family had died out by year 200 (founding by rogues later brings some back). Families are the most fragile kind of faction (§10).
+**Result:** of the 36 centuries, none stagnated and none collapsed (fewer than 4 factions or 150 people), and none ended under a great power holding 60% of the land; the most any faction held was 54%. Families are the most fragile kind of faction: some seeds are down to one (§10).
 
 In Draft 2, one century did end with a great power holding 65%. It did not last. Followed for 600 years (Draft 2 rules), the two seeds whose largest faction passed 55% went:
 
@@ -226,19 +247,19 @@ Nothing else changes: not the elders, not the land, not the rules. The table cou
 
 | Event | Hawkish leaders | As rolled | Dovish leaders |
 |---|---|---|---|
-| Wars declared | 81 | 66 | 22 |
-| Counties taken in war | 145 | 103 | 31 |
-| Empty counties claimed | 119 | 86 | 41 |
-| Raids that succeeded | 14 | 13 | 3 |
-| Peace bought with a county | 14 | 20 | 5 |
-| Peace bought with tribute | 14 | 21 | 17 |
-| Alliances | 2 | 4 | 0 |
-| Revolts | 32 | 9 | 3 |
-| Schisms | 6 | 6 | 9 |
-| Deaths in battle | 908 | 772 | 252 |
+| Wars declared | 86 | 67 | 25 |
+| Counties taken in war | 148 | 106 | 29 |
+| Empty counties claimed | 111 | 90 | 46 |
+| Raids that succeeded | 13 | 12 | 1 |
+| Peace bought with a county | 13 | 24 | 8 |
+| Peace bought with tribute | 18 | 20 | 18 |
+| Alliances | 3 | 4 | 1 |
+| Revolts | 31 | 7 | 2 |
+| Schisms | 4 | 10 | 10 |
+| Deaths in battle | 910 | 715 | 259 |
 
-Under hawkish leaders, the same factions in the same worlds declare nearly 4 times as many wars as under dovish ones. Nobody wrote the consequences:
-- **Conquerors overextend:** ten times as many revolts.
+Under hawkish leaders, the same factions in the same worlds declare more than 3 times as many wars as under dovish ones. Nobody wrote the consequences:
+- **Conquerors overextend:** fifteen times as many revolts.
 - **Gentle leaders keep fewer of the ambitious in line:** more schisms.
 
 `tests/sim-world.test.ts` guards this: hawks must fight more than twice as often as doves.
@@ -254,7 +275,7 @@ Under hawkish leaders, the same factions in the same worlds declare nearly 4 tim
 | No hermits yet | People outside factions are only rogues who join or found factions. A hermit who answers as himself (doc 00) needs individual goals and the dialogue layer | Personal goals for unaffiliated cultivators |
 | Few reach high realms | In 300 years the highest realm alive is Spirit Refinement, sometimes Yang Spirit; nobody reaches Return to the Void | Owner's call (§12 Q4) |
 | Names don't change | A family keeps its founder's name even when in-laws lead it | Owner's call |
-| Families are fragile | In one seed of 12, every family had died out by year 200. Families depend on births and marriages; sects recruit | Watch it as the owner's answers land (§12) |
+| Families are fragile | In some seeds only one family is left by year 200. Families depend on births and marriages; sects recruit | Watch it as the owner's answers land (§12) |
 | Speed | About 2.5 s for 300 years of a whole province on the development machine; unmeasured on a phone | Measure on a phone with the map |
 
 ## 11. Files
@@ -277,6 +298,7 @@ Under hawkish leaders, the same factions in the same worlds declare nearly 4 tim
 | `tools/world.ts` | `npm run world` |
 | `tools/equilibrium.ts` | `npm run equilibrium` |
 | `tools/leaders.ts` | `npm run leaders` |
+| `tools/succession.ts` | `npm run succession` |
 
 ## 12. Decisions and questions for the owner
 
@@ -290,7 +312,7 @@ Under hawkish leaders, the same factions in the same worlds declare nearly 4 tim
 |---|---|---|---|
 | 1 | Great powers | Make scarcity and consequences real. Battles past Foundation are very serious. A Spirit Refinement expert deters even a faction with a stronger one, because the gaps inside that realm are small. A fight between two of them lays waste to the land around it and wounds the winner unless one clearly outclasses the other. High cultivation is not about land: Spirit Refinement and above need specific things land does not give, and more land is a burden (more to manage, feed and defend) | Next. Needs the owner's word on what those "specific things" are |
 | 2 | Mortal kin | The player's choice. A merciful head who keeps many mortal kin pays for it | Next |
-| 3 | Sect leadership | Usually the strongest, but doctrine plays a role. A few sects are led by a chosen heir or another arrangement | Next |
+| 3 | Sect leadership | Usually the strongest, but doctrine plays a role. A few sects are led by a chosen heir or another arrangement | **Done (§5.5)** |
 | 4 | The pace of the heights | Leave it as it is for now | Done |
 | 5 | The player's council | Yes, but not as numbers on a screen. Victories and a rising name make the young look up to the leader, almost to worship. Defeats and little affection with the elders can end in betrayal with very little warning. A family's elders are usually of its blood, so they start closer | Next |
 | 6 | Family names / in-laws | A married-in head is taboo: soft annexation. Their children leading feels somewhat off if they were not raised under that roof | **Done (§5.4)** |

@@ -13,7 +13,8 @@
     "lanes": "node tools/check-lanes.mjs",
     "world": "node tools/world.ts",
     "equilibrium": "node tools/equilibrium.ts",
-    "leaders": "node tools/leaders.ts"
+    "leaders": "node tools/leaders.ts",
+    "succession": "node tools/succession.ts"
   },
   "engines": {
     "node": ">=22.18"

@@ -33,6 +33,7 @@ npm run ascent         # who climbs past Foundation, and on what beliefs (docs/0
 npm run world -- "Crimson Winter" 300 [--why]   # run a world and read its history (docs/05)
 npm run equilibrium    # stagnation, collapse, hegemony over many seeds (docs/05 §8)
 npm run leaders        # same factions, different leaders (docs/05 §9)
+npm run succession     # who comes to lead: blood, heirs, elections (docs/05 §5.4–5.5)
 npm run lanes -- sim   # files changed outside the simulation lane
 ```
 

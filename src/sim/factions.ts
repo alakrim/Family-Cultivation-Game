@@ -428,7 +428,63 @@ function chooseSuccessor(w: World, f: Faction, people: Person[]): Person | null 
       return strongest(tier);
     }
   }
+  if (f.succession === 'heir' && f.heir !== undefined && f.heir >= 0) {
+    const heir = people.find((p) => p.id === f.heir);
+    if (heir && age(w, heir) >= 16) return heir;
+  }
   return strongest(candidates);
+}
+
+/**
+ * The elders choose: the strongest grown cultivators each vote for whom they think
+ * best: their own opinion of each, and each one's strength. Those whose ambition
+ * outruns their loyalty vote for themselves. The most votes win; a tie goes to the stronger.
+ */
+export function elect(w: World, T: Tuning, f: Faction, people: Person[]): { winner: Person; votes: number; of: number } | null {
+  const electors = people
+    .filter((p) => p.id !== f.leader && p.realm >= 2 && age(w, p) >= 18)
+    .sort((a, b) => b.realm - a.realm || b.layer - a.layer || a.born - b.born || a.id - b.id)
+    .slice(0, t(T, 'council.size') + 1);
+  if (!electors.length) return null;
+  const votes = new Map<number, number>();
+  for (const v of electors) {
+    let best = electors[0];
+    let bestScore = -Infinity;
+    for (const c of electors) {
+      const s = (c.id === v.id ? v.personality.ambition - v.personality.loyalty : opinion(w, v, c)) + c.realm * t(T, 'council.electRealmWeight');
+      if (s > bestScore) [best, bestScore] = [c, s];
+    }
+    votes.set(best.id, (votes.get(best.id) ?? 0) + 1);
+  }
+  const ranked = electors.slice().sort((a, b) => (votes.get(b.id) ?? 0) - (votes.get(a.id) ?? 0) || b.realm - a.realm || b.layer - a.layer || a.id - b.id);
+  return { winner: ranked[0], votes: votes.get(ranked[0].id) ?? 0, of: electors.length };
+}
+
+/**
+ * Under the 'heir' custom the leader names an heir each year: whom they think best,
+ * from their own opinion (kin, like minds, debts) and the candidate's strength and youth.
+ * The strong who are passed over resent the leader for it, as far as their ambition
+ * outruns their loyalty.
+ */
+function nameHeir(w: World, T: Tuning, f: Faction, people: Person[]): void {
+  if (f.succession !== 'heir' || f.leader < 0) return;
+  const leader = w.people[f.leader];
+  const pool = people.filter((p) => p.id !== leader.id && p.realm >= 1 && age(w, p) >= 16);
+  if (!pool.length) {
+    f.heir = -1;
+    return;
+  }
+  const worth = (p: Person) => opinion(w, leader, p) + p.realm * t(T, 'heir.realmWeight') + div(Math.max(0, 100 - age(w, p)) * t(T, 'heir.youthWeight'), 100);
+  let heir = pool.slice().sort((a, b) => worth(b) - worth(a) || a.id - b.id)[0];
+  // Naming an heir is a promise: the leader changes it only for someone clearly better.
+  const current = pool.find((p) => p.id === f.heir);
+  if (current && worth(heir) - worth(current) < t(T, 'heir.changeMargin')) heir = current;
+  if (heir.id !== f.heir) record(w, 'heir.named', { people: [heir.id, leader.id], factions: [f.id], notability: f.kind === 'sect' ? 2 : 1 });
+  f.heir = heir.id;
+  for (const p of people) {
+    if (p.id === heir.id || p.id === leader.id || p.realm <= heir.realm) continue;
+    p.dissent += div(Math.max(0, p.personality.ambition - p.personality.loyalty) * t(T, 'heir.passedOver'), 100);
+  }
 }
 
 function endFaction(w: World, f: Faction, reason: string): void {
@@ -447,19 +503,26 @@ function endFaction(w: World, f: Faction, reason: string): void {
 function setLeader(w: World, f: Faction, next: Person, people: Person[]): void {
   const before = f.tenure && f.tenure.decisions >= 3 ? div(f.tenure.aggressive * 100, f.tenure.decisions) : null;
   f.leader = next.id;
+  if (f.heir === next.id) f.heir = -1;
   f.tenure = { leader: next.id, since: w.year, aggressive: 0, decisions: 0, before, legitimacy: legitimacy(w, next, f) };
   for (const p of people) p.dissent = 0;
 }
 
 function succession(w: World, T: Tuning, f: Faction, people: Person[]): void {
   const old = f.leader;
-  const next = chooseSuccessor(w, f, people);
+  const elected = f.succession === 'council' ? elect(w, T, f, people) : null;
+  const next = elected?.winner ?? chooseSuccessor(w, f, people);
   if (!next) {
     endFaction(w, f, 'no one was left to lead it');
     return;
   }
+  const named = f.succession === 'heir' && f.heir === next.id;
   setLeader(w, f, next, people);
-  if (old >= 0) record(w, 'succession', { people: [next.id, old], factions: [f.id], notability: f.kind === 'sect' ? 3 : 2 });
+  if (old >= 0) {
+    if (named) record(w, 'succession.heir', { people: [next.id, old], factions: [f.id], notability: f.kind === 'sect' ? 3 : 2 });
+    else if (elected) record(w, 'succession.elected', { people: [next.id, old], factions: [f.id], x: `${elected.votes} of ${elected.of}`, notability: f.kind === 'sect' ? 3 : 2 });
+    else record(w, 'succession', { people: [next.id, old], factions: [f.id], x: { family: 'head', sect: 'master', mercenary: 'captain' }[f.kind], notability: f.kind === 'sect' ? 3 : 2 });
+  }
   // Rule by one who married in is taboo: the family's blood read it as their birth family swallowing them.
   const legit = f.tenure!.legitimacy;
   if (legit === 0) {
@@ -648,6 +711,7 @@ export function factionYear(w: World, T: Tuning): void {
       if (!heard.has(p.id) && p.realm >= t(T, 'schism.minRealm')) p.dissent += div(Math.max(0, p.personality.ambition - p.personality.loyalty) * t(T, 'dissent.unheard') * (farAway.has(p.id) ? 2 : 1), 100);
       p.dissent = Math.max(0, p.dissent - t(T, 'dissent.decay'));
     }
+    nameHeir(w, T, f, people);
     challenge(w, T, f, people);
     people = living(w, f.id);
     for (const r of Object.values(f.relations)) {

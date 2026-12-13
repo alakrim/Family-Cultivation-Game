@@ -1566,6 +1566,55 @@
    "min": 0,
    "max": 100,
    "status": "placeholder"
+  },
+  "succession.sectHeirPercent": {
+   "label": "Chance a starting sect keeps a named heir as its custom (percent)",
+   "value": 20,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "succession.sectCouncilPercent": {
+   "label": "Chance a starting sect lets its elders elect the next master (percent)",
+   "value": 15,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "heir.realmWeight": {
+   "label": "How much a leader weighs each realm of a candidate when naming an heir, against their own opinion",
+   "value": 30,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "heir.youthWeight": {
+   "label": "How much a leader weighs youth (years left before 100) when naming an heir, per 100 years",
+   "value": 20,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "heir.passedOver": {
+   "label": "Dissent a year for a member stronger than the named heir, per 100 points of ambition over loyalty",
+   "value": 40,
+   "min": 0,
+   "max": 200,
+   "status": "placeholder"
+  },
+  "council.electRealmWeight": {
+   "label": "How much an elector weighs each realm of a candidate, against their own opinion",
+   "value": 10,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "heir.changeMargin": {
+   "label": "How much better than the named heir someone must look before the leader names them instead",
+   "value": 40,
+   "min": 0,
+   "max": 200,
+   "status": "placeholder"
   }
  }
 }

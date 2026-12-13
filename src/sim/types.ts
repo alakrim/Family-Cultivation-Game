@@ -77,7 +77,12 @@ export interface Person {
 }
 
 export type FactionKind = 'family' | 'sect' | 'mercenary';
-export type Succession = 'eldest' | 'strongest' | 'council';
+/**
+ * Who leads next: the eldest line of the blood (families), the strongest (with challenges),
+ * an heir the leader names, or whoever the elders elect. A custom, not a law: it is the
+ * faction's own, inherited by those who break away.
+ */
+export type Succession = 'eldest' | 'strongest' | 'heir' | 'council';
 
 export interface Relation {
   value: number; // -100 (blood feud) .. 100 (sworn allies)
@@ -99,6 +104,8 @@ export interface Faction {
   founder?: number; // person id of its founder, if known (a family's blood descends from them)
   leader: number; // person id, -1 if none
   succession: Succession;
+  /** Under the 'heir' custom: whom the leader has named, or -1. */
+  heir?: number;
   seat: number; // county id, -1 if landless
   stones: number; // spirit stones
   grain: number;
