@@ -6,7 +6,6 @@ import { renderBarChart, renderLineChart } from './charts.js';
 import { computeShareGroupSum, formatProbabilityReadout, isProbabilityParam } from './probabilities.js';
 
 const DRAFT_STORAGE_KEY = 'cultivation-dashboard-draft-v1';
-const TUNED_STORAGE_KEY = 'cultivation-dashboard-tuned-v1';
 const STATIC_BUNDLE = typeof window !== 'undefined' && window.__DASHBOARD_STATIC__ ? window.__DASHBOARD_STATIC__ : null;
 
 const REALM_COLORS = [
@@ -41,7 +40,6 @@ const state = {
   activeTab: 'numbers',
   tuning: null, // { order, files, totals }
   draft: {}, // { [fileName]: { [paramId]: integerValue } }
-  tunedByUser: {}, // { [fileName]: { [paramId]: { savedValue, previousValue, tunedAt } } }
   selectedFile: 'sim', // fileName or 'all'
   selectedGroup: null,
   searchQuery: '',
@@ -149,32 +147,8 @@ function saveDraftToStorage() {
   } catch {}
 }
 
-function loadTunedFromStorage() {
-  try {
-    const raw = localStorage.getItem(TUNED_STORAGE_KEY);
-    if (!raw) return {};
-    const parsed = JSON.parse(raw);
-    return parsed && typeof parsed === 'object' ? parsed : {};
-  } catch {
-    return {};
-  }
-}
-
-function saveTunedToStorage() {
-  try {
-    const hasAny = Object.values(state.tunedByUser).some((m) => m && Object.keys(m).length > 0);
-    if (!hasAny) localStorage.removeItem(TUNED_STORAGE_KEY);
-    else localStorage.setItem(TUNED_STORAGE_KEY, JSON.stringify(state.tunedByUser));
-  } catch {}
-}
-
-function isParamTuned(fileName, id, param) {
-  if (param?.status === 'tuned') return true;
-  return Boolean(state.tunedByUser[fileName]?.[id]);
-}
-
-function countLocalTuned() {
-  return Object.values(state.tunedByUser).reduce((acc, m) => acc + (m ? Object.keys(m).length : 0), 0);
+function isParamTuned(_fileName, _id, param) {
+  return param?.status === 'tuned';
 }
 
 function countTunedInFile(fileName) {
@@ -500,12 +474,7 @@ function renderNumbersList() {
   const container = document.getElementById('numbers-list');
   const summaryEl = document.getElementById('numbers-summary');
   const docBar = document.getElementById('file-doc-bar');
-  const clearTunedBtn = document.getElementById('btn-clear-tuned');
   if (!state.tuning) return;
-
-  if (clearTunedBtn) {
-    clearTunedBtn.hidden = !(state.filterMode === 'tuned' && countLocalTuned() > 0);
-  }
 
   const hasQuery = state.searchQuery.trim().length > 0;
   const globalFilter =
@@ -2030,21 +1999,12 @@ async function confirmSaveToDisk() {
         hashes: getCurrentHashes(),
       }),
     });
-    for (const d of res.diffs ?? []) {
-      if (!state.tunedByUser[d.file]) state.tunedByUser[d.file] = {};
-      state.tunedByUser[d.file][d.id] = {
-        savedValue: d.newValue,
-        previousValue: d.oldValue,
-        tunedAt: Date.now(),
-      };
-    }
-    saveTunedToStorage();
     state.tuning = res.tuning;
     reconcileDraftAgainstTuning(state.draft);
     renderNumbersTab();
     closeSaveModal();
     const fileCount = res.savedFiles.length;
-    showToast(`Saved ${res.savedCount} ${res.savedCount === 1 ? 'change' : 'changes'} across ${fileCount} ${fileCount === 1 ? 'file' : 'files'}. Marked as Tuned.`, 'success');
+    showToast(`Saved ${res.savedCount} ${res.savedCount === 1 ? 'change' : 'changes'} across ${fileCount} ${fileCount === 1 ? 'file' : 'files'}. Status updated to "tuned" on disk.`, 'success');
   } catch (err) {
     if (err.status === 409 && err.payload?.code === 'STALE_FILE') {
       renderSaveModalPreview({
@@ -2114,16 +2074,6 @@ async function boot() {
       document.querySelectorAll('.filter-row .chip').forEach((c) => c.classList.toggle('is-active', c === chip));
       renderNumbersList();
     });
-  });
-
-  document.getElementById('btn-clear-tuned').addEventListener('click', () => {
-    const count = countLocalTuned();
-    if (count === 0) return;
-    if (!window.confirm(`Clear the "Tuned" highlight from ${count} saved ${count === 1 ? 'number' : 'numbers'}? Your saved values on disk will not change.`)) return;
-    state.tunedByUser = {};
-    saveTunedToStorage();
-    renderNumbersTab();
-    showToast('Cleared browser tuned marks. Saved numbers on disk were not changed.');
   });
 
   document.getElementById('btn-reset-file').addEventListener('click', () => {
@@ -2220,7 +2170,6 @@ async function boot() {
       ? [STATIC_BUNDLE.tuning, STATIC_BUNDLE.experiments]
       : await Promise.all([apiJson('/api/tuning'), apiJson('/api/experiments')]);
     state.tuning = tuningData;
-    state.tunedByUser = loadTunedFromStorage();
     state.experiments = expData.experiments ?? [];
     if (state.experiments.length > 0) {
       state.selectedExperimentId =

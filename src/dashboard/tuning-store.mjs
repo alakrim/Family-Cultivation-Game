@@ -179,6 +179,7 @@ export function findParamValueSpans(raw) {
     expectChar('{');
     skipWs();
     let valueSpan = null;
+    let statusSpan = null;
     if (raw[i] === '}') {
       i++;
       return valueSpan;
@@ -188,6 +189,9 @@ export function findParamValueSpans(raw) {
       expectChar(':');
       if (key === 'value') {
         valueSpan = readNumberSpan();
+      } else if (key === 'status') {
+        const s = readString();
+        statusSpan = { start: s.start, end: s.end, value: s.value };
       } else {
         skipValue();
       }
@@ -196,7 +200,7 @@ export function findParamValueSpans(raw) {
         i++;
       } else if (raw[i] === '}') {
         i++;
-        return valueSpan;
+        return valueSpan ? { ...valueSpan, statusSpan } : null;
       } else {
         throw new SyntaxError(`Unexpected char '${raw[i]}' in param object at offset ${i}`);
       }
@@ -251,13 +255,16 @@ export function findParamValueSpans(raw) {
 }
 
 /**
- * Replaces only the changed parameter values in `raw` JSON text.
+ * Replaces only the changed parameter values (and sets their status to "tuned" in place,
+ * per docs/07 §3.4) in `raw` JSON text. Every other byte stays identical.
  * Returns { changed, text, changedIds }.
  */
 export function patchTuningFileText(raw, valueMap) {
   const parsed = JSON.parse(raw);
   const spans = findParamValueSpans(raw);
   const edits = [];
+  const changedIdSet = new Set();
+  const changedIds = [];
 
   for (const [id, nextValue] of Object.entries(valueMap)) {
     const param = parsed.params?.[id];
@@ -272,7 +279,14 @@ export function patchTuningFileText(raw, valueMap) {
 
     const span = spans.get(id);
     if (!span) throw new Error(`Could not locate "value" token for "${id}"`);
+    changedIdSet.add(id);
+    changedIds.push(id);
     edits.push({ id, start: span.start, end: span.end, nextText: String(nextValue) });
+
+    // Set status to "tuned" in place for any saved value change (including calibrated -> tuned).
+    if (span.statusSpan && param.status !== 'tuned') {
+      edits.push({ id, start: span.statusSpan.start, end: span.statusSpan.end, nextText: '"tuned"' });
+    }
   }
 
   if (edits.length === 0) {
@@ -285,7 +299,7 @@ export function patchTuningFileText(raw, valueMap) {
     next = next.slice(0, e.start) + e.nextText + next.slice(e.end);
   }
 
-  // Verify structural integrity: valid JSON and only the intended values changed.
+  // Verify structural integrity: valid JSON and only the intended values & tuned statuses changed.
   const reparsed = JSON.parse(next);
   const beforeKeys = Object.keys(parsed.params);
   const afterKeys = Object.keys(reparsed.params);
@@ -295,14 +309,16 @@ export function patchTuningFileText(raw, valueMap) {
   for (const id of beforeKeys) {
     const a = parsed.params[id];
     const b = reparsed.params[id];
-    const expectedValue = edits.some((e) => e.id === id) ? valueMap[id] : a.value;
+    const wasChanged = changedIdSet.has(id);
+    const expectedValue = wasChanged ? valueMap[id] : a.value;
+    const expectedStatus = wasChanged && a.status !== undefined ? 'tuned' : a.status;
     if (
       b.value !== expectedValue ||
       b.label !== a.label ||
       b.min !== a.min ||
       b.max !== a.max ||
       b.unit !== a.unit ||
-      b.status !== a.status ||
+      b.status !== expectedStatus ||
       b.hidden !== a.hidden
     ) {
       throw new Error(`Internal verification failed for "${id}"`);
@@ -312,7 +328,7 @@ export function patchTuningFileText(raw, valueMap) {
   return {
     changed: true,
     text: next,
-    changedIds: edits.map((e) => e.id).reverse(),
+    changedIds,
   };
 }
 
