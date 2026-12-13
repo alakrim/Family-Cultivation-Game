@@ -17,6 +17,11 @@ The project is at the **design stage (M0)**. Nothing here is final; every docume
 | [`docs/01-cultivation-system.md`](docs/01-cultivation-system.md) | What cultivators know versus what is true; the realms; the ten spiritual roots (depth, mixing, harmony, careers, bloodlines); methods, elixirs and spirit veins; why breakthroughs kill, with exact odds and what the player sees instead; doctrines; the hidden laws; heart demons and qi deviation; the ancients; grotto-heavens |
 | [`docs/02-simulation-architecture.md`](docs/02-simulation-architecture.md) | Stack (TypeScript + Capacitor) for a map-first game with management screens, layers, world model and level of detail, time controls, determinism, agents, social systems (observer-relative Face, rumours, feuds, marriage), events and cascades, the AI voice layer (dialogue only) with a worked marriage-proposal example, what the game needs from the map, saves and testing, the tuning dashboard, the performance budget, the roadmap |
 | [`docs/03-world-laws.md`](docs/03-world-laws.md) | Seeded world laws: what is fixed and what varies, the library of 22 laws (5 core), generation and constraints, sample worlds, how people learn the laws from their situation (teaching, senses, records), why powerful lineages are sure more often, who climbs past Foundation and on what beliefs, records that grow with appointed jobs, asking (or attacking) anyone, how NPCs learn, pre-history, emergence |
+| [`docs/04-map-requirements.md`](docs/04-map-requirements.md) | What the game needs from the map: the geography contract (counties, edges, regions, landmarks), the per-tick projection, events, look and feel, milestones with acceptance tests, and what the map must never do |
+
+## Working with several agents
+
+A map agent and a simulation agent work here at the same time, each in its own lane. See [`AGENTS.md`](AGENTS.md).
 
 ## Tuning
 
@@ -31,7 +36,7 @@ npm run ascent                    # who climbs past Foundation, and on what beli
 npm test                          # pins lethality, determinism and the world-law constraints
 ```
 
-Requires Node.js 20 or newer. There are no dependencies.
+Requires Node.js 22.18 or newer (it runs the TypeScript in `src/` directly). There are no dependencies.
 
 ## Map
 
