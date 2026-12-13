@@ -44,9 +44,12 @@ test('two matched experts: the land is laid waste and the winner is wounded', ()
   const ca = set(a);
   const cd = set(d);
   const county = w.counties.find((c) => c.owner === d.id)!;
+  // The defender's expert lives where the blow falls; the attacker's chose this fight and marched.
+  cd.county = county.id;
+  ca.county = county.id;
   const before = county.mortals;
   const veins = county.veins.reduce((s, v) => s + v.grade, 0);
-  battle(w, T, a, d, county.id, 'war', 'test');
+  battle(w, T, a, d, county.id, 'war', 'test', new Set([ca.id]));
   const duel = w.chronicle.find((e) => e.kind === 'duel.high');
   assert.ok(duel, 'the experts fought each other');
   assert.ok(county.mortals * 100 <= before * (100 - T['duel.devastation']) + 100, `mortals ${before} -> ${county.mortals}`);
@@ -55,6 +58,21 @@ test('two matched experts: the land is laid waste and the winner is wounded', ()
   assert.deepEqual(new Set([winner.id, loser.id]), new Set([ca.id, cd.id]));
   assert.ok((winner.woundedUntil ?? -1) > w.year, 'no clear advantage, so the winner is wounded');
   assert.ok(loser.died >= 0 || (loser.woundedUntil ?? -1) > w.year, 'the loser is dead or wounded');
+});
+
+test('experts keep to their cultivation: no duel unless both are there by their own choice', () => {
+  const w = createWorld('Heights Test B');
+  runYears(w, 10);
+  const [a, d] = w.factions.filter((f) => f.ended < 0 && members(w, f).length >= 2 && w.counties.some((c) => c.owner === f.id));
+  for (const f of [a, d]) {
+    for (const p of members(w, f)) if (p.realm >= 4) p.realm = 3;
+    members(w, f)[0].realm = 4;
+  }
+  const county = w.counties.find((c) => c.owner === d.id)!;
+  members(w, a)[0].county = county.id;
+  members(w, d)[0].county = county.id;
+  battle(w, T, a, d, county.id, 'war', 'test'); // the attacker's expert did not choose it
+  assert.equal(w.chronicle.filter((e) => e.kind === 'duel.high').length, 0);
 });
 
 test('a council weighs a rival\'s great cultivator before making war', () => {

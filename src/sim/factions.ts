@@ -14,7 +14,7 @@ import { force, battle } from './conflict.ts';
 import { believed } from './intel.ts';
 import { hasSteward } from './economy.ts';
 import { isBlood, legitimacy, kinIn, closeKin } from './lineage.ts';
-import { distanceToSeat } from './reach.ts';
+import { distanceToSeat, travelDays } from './reach.ts';
 import { appointArchivist, factionInheritance, raiseBeliefs, upbringing } from './knowledge.ts';
 import { surname, sectName } from './names.ts';
 import { acclaim, fadeRenown, renownRegard } from './standing.ts';
@@ -85,6 +85,7 @@ interface Situation {
   shortage: boolean;
   best: number; // our greatest realm
   champion: number; // our strongest fighter
+  fields: Map<number, number>; // where a fight with each neighbour would be
   powers: Map<number, number>;
   prizes: Map<number, number>; // the best county each neighbour holds within our reach, by value
   threat: number; // the worst power edge a hostile neighbour has over us, in tens of percent
@@ -145,16 +146,20 @@ function score(w: World, T: Tuning, f: Faction, p: Person, o: DecisionOption, s:
   // Peril at the heights: a rival's greatest cultivator, known by fame. Outmatched, we would be cut down;
   // matched, our best must fight theirs, the land fought over is laid waste, and even the winner may be
   // wounded. The one who would have to fight weighs it most.
+  // Experts keep to their cultivation and defend where they live, known to be the seat: a blow
+  // elsewhere may not bring them out, so it carries only part of the peril, and no ruin.
   let peril = 0;
   let ruin = 0;
   if ((o.kind === 'raid' || o.kind === 'war') && o.target >= 0) {
     const theirBest = believed(w, T, f, o.target).best ?? 0;
     if (theirBest >= t(T, 'duel.minRealm')) {
+      const home = s.fields.get(o.target) === w.factions[o.target].seat;
       if (s.best < theirBest) peril = t(T, 'decision.peril.outmatched') + pc(q.prudence, 'decision.peril.prudence');
       else if (s.best === theirBest) {
         peril = t(T, 'decision.peril.duel') + pc(q.prudence, 'decision.peril.prudence') + (p.id === s.champion ? t(T, 'decision.peril.self') : 0);
-        ruin = t(T, 'duel.devastation');
+        if (home) ruin = t(T, 'duel.devastation');
       }
+      if (!home) peril = div(peril * t(T, 'decision.peril.away'), 100);
     }
   }
   let u = -peril;
@@ -214,7 +219,9 @@ function situation(w: World, T: Tuning, f: Faction, near: number[]): Situation {
   }
   const mineForce = force(w, T, f.id);
   const champ = mineForce.fighters.slice().sort((x, y) => personPower(w, T, y) - personPower(w, T, x) || x.id - y.id)[0];
-  return { own, losses, shortage: !!f.shortage, powers, prizes, threat: clamp(threat, 0, 10), unrest, best: mineForce.best, champion: champ ? champ.id : -1 };
+  const fields = new Map<number, number>();
+  for (const g of near) fields.set(g, battlefield(w, T, f, w.factions[g]));
+  return { own, losses, shortage: !!f.shortage, powers, prizes, threat: clamp(threat, 0, 10), unrest, best: mineForce.best, champion: champ ? champ.id : -1, fields };
 }
 
 /** Run a council: every voice scores every option; the weighted sum decides. */
@@ -313,6 +320,26 @@ function accepts(w: World, T: Tuning, g: Faction, kind: 'peace' | 'ally', other:
   return yes > no;
 }
 
+/**
+ * Where a raid or war on `g` would be fought: its most valuable county next to ours, preferring
+ * those our people can march to. A landless enemy is fought where most of its people are.
+ */
+export function battlefield(w: World, T: Tuning, f: Faction, g: Faction): number {
+  const theirs = w.counties.filter((c) => c.owner === g.id).map((c) => c.id);
+  if (!theirs.length) {
+    const where = new Map<number, number>();
+    for (const p of living(w, g.id)) where.set(p.county, (where.get(p.county) ?? 0) + 1);
+    if (!where.size) return -1;
+    return [...where].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0][0];
+  }
+  const mine = new Set(ownCounties(w, f.id));
+  const reach = theirs.filter((c) => mine.has(c) || w.adjacency[c].some((nb) => mine.has(nb)));
+  const from = f.seat >= 0 ? travelDays(w, f.seat) : null;
+  const marchable = from ? reach.filter((c) => from[c] <= t(T, 'muster.marchDays')) : reach;
+  const pool = marchable.length ? marchable : reach.length ? reach : theirs;
+  return pool.sort((a, b) => countyValue(w, b) - countyValue(w, a) || a - b)[0];
+}
+
 export function act(w: World, T: Tuning, f: Faction, d: Decision): void {
   const o = d.chosen;
   const reason = why(w, f, d);
@@ -344,18 +371,8 @@ export function act(w: World, T: Tuning, f: Faction, d: Decision): void {
     case 'raid':
     case 'war': {
       const g = w.factions[o.target];
-      const theirs = w.counties.filter((c) => c.owner === g.id).map((c) => c.id);
-      const mine = new Set(ownCounties(w, f.id));
-      const reach = theirs.filter((c) => mine.has(c) || w.adjacency[c].some((nb) => mine.has(nb)));
-      let target: number;
-      if (theirs.length) target = (reach.length ? reach : theirs).sort((a, b) => countyValue(w, b) - countyValue(w, a) || a - b)[0];
-      else {
-        // A landless enemy is fought where most of its people are.
-        const where = new Map<number, number>();
-        for (const p of living(w, g.id)) where.set(p.county, (where.get(p.county) ?? 0) + 1);
-        if (!where.size) break;
-        target = [...where].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0][0];
-      }
+      const target = battlefield(w, T, f, g);
+      if (target < 0) break;
       if (o.kind === 'war') {
         const r1 = relation(w, f.id, g.id);
         const r2 = relation(w, g.id, f.id);
@@ -367,7 +384,9 @@ export function act(w: World, T: Tuning, f: Faction, d: Decision): void {
           record(w, 'war.declared', { factions: [f.id, g.id], why: reason, notability: 2 });
         }
       }
-      battle(w, T, f, g, target, o.kind, reason);
+      // An expert marches only to a fight they wanted themselves.
+      const willing = new Set(d.votes.filter((v) => v.choice === o.label && w.people[v.person].realm >= t(T, 'duel.minRealm')).map((v) => v.person));
+      battle(w, T, f, g, target, o.kind, reason, willing);
       break;
     }
     case 'peace': {
@@ -645,9 +664,16 @@ function appointStewards(w: World, T: Tuning, f: Faction, people: Person[]): voi
   const leader = w.people[f.leader];
   const held = w.counties.filter((c) => c.owner === f.id && c.id !== f.seat);
   const busy = new Set<number>();
+  // Experts keep to their cultivation: they hold no county, and one who did comes home.
+  const expert = t(T, 'duel.minRealm');
+  for (const c of held) {
+    if (!hasSteward(w, c) || w.people[c.steward].realm < expert) continue;
+    if (f.seat >= 0) w.people[c.steward].county = f.seat;
+    c.steward = -1;
+  }
   for (const c of held) if (hasSteward(w, c)) busy.add(c.steward);
   const pool = people
-    .filter((p) => p.id !== f.leader && p.realm >= 2 && age(w, p) >= 18 && !busy.has(p.id) && p.id !== f.archivist)
+    .filter((p) => p.id !== f.leader && p.realm >= 2 && p.realm < expert && age(w, p) >= 18 && !busy.has(p.id) && p.id !== f.archivist)
     .map((p) => ({ p, trust: opinion(w, leader, p) + p.realm * t(T, 'steward.perRealm') }))
     .sort((a, b) => b.trust - a.trust || a.p.id - b.p.id);
   for (const c of held) {

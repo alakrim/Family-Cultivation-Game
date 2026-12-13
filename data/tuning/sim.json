@@ -1986,6 +1986,76 @@
    "min": 0,
    "max": 100,
    "status": "placeholder"
+  },
+  "muster.days": {
+   "label": "Days of travel within which defenders rally to a battle, and levies are raised",
+   "value": 6,
+   "min": 0,
+   "max": 60,
+   "status": "placeholder"
+  },
+  "muster.marchDays": {
+   "label": "Days of travel from which attackers can march to a battle",
+   "value": 30,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "rule.leader": {
+   "label": "Share of a leader's time spent ruling the seat (percent)",
+   "value": 10,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "rule.perCounty": {
+   "label": "More of a leader's time per county held beyond the seat (percent)",
+   "value": 3,
+   "min": 0,
+   "max": 50,
+   "status": "placeholder"
+  },
+  "rule.steward": {
+   "label": "Share of a steward's time spent holding their county (percent)",
+   "value": 25,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "rule.unrest": {
+   "label": "Time spent on local quarrels, per 100 unrest in a county one must settle (percent)",
+   "value": 20,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "rule.max": {
+   "label": "Most of anyone's time that ruling can take (percent)",
+   "value": 75,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "upkeep.county": {
+   "label": "Spirit stones a year to hold each county beyond the seat",
+   "value": 5,
+   "min": 0,
+   "max": 200,
+   "status": "placeholder"
+  },
+  "upkeep.unrest": {
+   "label": "More spirit stones a year per 100 unrest in a held county",
+   "value": 10,
+   "min": 0,
+   "max": 200,
+   "status": "placeholder"
+  },
+  "decision.peril.away": {
+   "label": "Share of the peril left when the fight would not be where the rival's expert lives (percent)",
+   "value": 25,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
   }
  }
 }

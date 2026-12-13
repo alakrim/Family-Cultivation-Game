@@ -11,6 +11,7 @@ import { die, relation, remember } from './life.ts';
 import { learnFromBattle } from './intel.ts';
 import { acclaim, acclaimBattle } from './standing.ts';
 import { personPower } from './power.ts';
+import { travelDays } from './reach.ts';
 
 export interface Force {
   fighters: Person[];
@@ -18,15 +19,40 @@ export interface Force {
   best: number; // highest realm among fighters
 }
 
-export function force(w: World, T: Tuning, f: number): Force {
-  const fighters = w.living.filter((p) => p.faction === f && alive(p) && p.realm >= 1 && age(w, p) >= 16);
+/** Where a fight is, and who is in it: without it, a faction's whole strength. */
+export interface Muster {
+  county: number;
+  side: 'attack' | 'defend';
+  willing?: Set<number>; // experts who chose this fight themselves
+}
+
+/**
+ * Who can fight. With a muster, only those who can be there (docs/05 §6.2): defenders who live
+ * within a few days of the battle, attackers who can march to it, but not the stewards who hold
+ * their counties. Experts keep to their cultivation: they defend only the county they live in,
+ * and march only to a fight they chose. Levies come from the side's counties near the battle.
+ */
+export function force(w: World, T: Tuning, f: number, at?: Muster): Force {
+  let fighters = w.living.filter((p) => p.faction === f && alive(p) && p.realm >= 1 && age(w, p) >= 16);
+  const near = at ? travelDays(w, at.county) : null;
+  if (at && near) {
+    const expert = t(T, 'duel.minRealm');
+    const holding = new Set(w.counties.filter((c) => c.owner === f && c.steward >= 0).map((c) => c.steward));
+    const reach = t(T, at.side === 'defend' ? 'muster.days' : 'muster.marchDays');
+    fighters = fighters.filter((p) => {
+      if (p.realm >= expert) return at.side === 'defend' ? p.county === at.county : !!at.willing?.has(p.id) && near[p.county] <= reach;
+      if (at.side === 'attack' && holding.has(p.id)) return false;
+      return near[p.county] <= reach;
+    });
+  }
   let total = 0;
   let best = 0;
   for (const p of fighters) {
     total += personPower(w, T, p);
     if (p.realm > best) best = p.realm;
   }
-  for (const c of w.counties) if (c.owner === f) total += div(c.mortals, t(T, 'combat.levyPerMortals'));
+  const levyReach = t(T, 'muster.days');
+  for (const c of w.counties) if (c.owner === f && (!near || near[c.id] <= levyReach)) total += div(c.mortals, t(T, 'combat.levyPerMortals'));
   return { fighters, total, best };
 }
 
@@ -94,7 +120,7 @@ function highDuel(w: World, T: Tuning, a: Faction, d: Faction, A: Force, D: Forc
   for (const side of [A, D]) {
     if (!side.fighters.includes(lose)) continue;
     side.fighters = side.fighters.filter((p) => p !== lose);
-    side.total = side.fighters.reduce((s, p) => s + personPower(w, T, p), 0) + levy(w, T, lf.id);
+    side.total = side.fighters.reduce((s, p) => s + personPower(w, T, p), 0) + levy(w, T, lf.id, county);
     side.best = side.fighters.reduce((m, p) => Math.max(m, p.realm), 0);
   }
   devastate(w, T, county, key);
@@ -102,7 +128,10 @@ function highDuel(w: World, T: Tuning, a: Faction, d: Faction, A: Force, D: Forc
   record(w, 'duel.high', { people: [win.id, lose.id], factions: [wf.id, lf.id], county, x: outcome, notability: 3 });
 }
 
-const levy = (w: World, T: Tuning, f: number) => w.counties.reduce((s, c) => (c.owner === f ? s + div(c.mortals, t(T, 'combat.levyPerMortals')) : s), 0);
+const levy = (w: World, T: Tuning, f: number, county: number) => {
+  const near = travelDays(w, county);
+  return w.counties.reduce((s, c) => (c.owner === f && near[c.id] <= t(T, 'muster.days') ? s + div(c.mortals, t(T, 'combat.levyPerMortals')) : s), 0);
+};
 
 /** A fight between experts lays waste to the land: the county most, its neighbours less; its veins may be broken. */
 function devastate(w: World, T: Tuning, county: number, key: number): void {
@@ -115,10 +144,10 @@ function devastate(w: World, T: Tuning, county: number, key: number): void {
   for (const v of w.counties[county].veins) if (v.grade > 1 && rand(w.seed, 'DUEL/vein', key, v.element) % 100 < t(T, 'duel.veinBreak')) v.grade--;
 }
 
-export function battle(w: World, T: Tuning, a: Faction, d: Faction, county: number, kind: 'raid' | 'war', why: string): BattleResult {
+export function battle(w: World, T: Tuning, a: Faction, d: Faction, county: number, kind: 'raid' | 'war', why: string, willing: Set<number> = new Set()): BattleResult {
   const key = rand(w.seed, 'BATTLE', w.year, w.tick, a.id, d.id, county);
-  const A = force(w, T, a.id);
-  const D = force(w, T, d.id);
+  const A = force(w, T, a.id, { county, side: 'attack', willing });
+  const D = force(w, T, d.id, { county, side: 'defend' });
   const minRealm = t(T, 'duel.minRealm');
   const aBest = A.best;
   const dBest = D.best;

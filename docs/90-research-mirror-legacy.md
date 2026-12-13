@@ -2,7 +2,8 @@
 
 > **Status:** Reference, not design. Gathered at the owner's request, to learn why *The Mirror Legacy* (玄鉴仙族, Xuanjian Xianzu) feels deep and why its old cultivators feel like old monsters. Nothing here is lore for this game. We take **mechanisms**, never names, places or cosmology.
 > **Reliability:** Low to medium. The research agent could not open web pages: this environment's network blocked every host it tried. It worked from search-result summaries of fan wikis, Zhihu, Tieba, Qidian Q&A and Baidu Baike. English sources had almost nothing on mechanics. Points marked *(interpretation)* are inference, not sourced.
-> **To go deeper:** allow these hosts in the environment's network settings and re-run: `baike.baidu.com`, `9433.com.cn` (the fan wiki, likely the best single source), `zhihu.com`, `m.qidian.com`, `www.11xfx.com`.
+> **To go deeper:** the owner allowed `baike.baidu.com`, `9433.com.cn`, `zhihu.com`, `m.qidian.com` and `www.11xfx.com`. Baidu Baike, Zhihu and the fan wiki refuse automated requests, and we do not get around that. A second pass (§6) still worked from search snippets of fan posts.
+> **Use:** the owner has since said to fill gaps from this book (doc 05 §12, Draft 4 Q1). We still take structures, not names.
 
 ---
 
@@ -63,7 +64,33 @@ What reviewers credit, all opinion:
 
 **What this doc must not do:** name seats, lineages, cosmologies or places for our world. What the "specific things" are is the owner's decision (doc 05 §12).
 
-## 6. Open questions for the owner
+## 6. Second pass: seats and objects
+
+Medium reliability for seats: several fan posts agree (Zhihu question 658502945, Tieba threads 9365005091 and 11003183261), none checked against the text. Low for the rest.
+
+**Three kinds of seat.**
+
+| Seat | Holders | How it is reached |
+|---|---|---|
+| Main seat (果位) of a dao | Exactly one | Only while it has no holder. Reaching for a held one comes to nothing |
+| Lesser seat (余位) under a main seat | Several | Only with the main holder's consent; the holder ranks above |
+| Border seat (闰位) between two daos | — | Links two daos; the way open when the main seat is held and consent is refused |
+
+- Usually main > border > lesser in strength, with exceptions.
+- Gold nature (金性) is forged first; the seat completes it.
+- A holder's gold nature outlasts them unless found by those who keep the dead. What becomes of an ownerless one was not found.
+
+**Objects and fights.**
+- Purple Mansion cultivators fight to the death over a single spirit object, and do it themselves rather than send underlings (one review).
+- Abilities are grouped by element. Some abilities can stand in for others (a fan list).
+- Wounds cost lifespan and can close off a breakthrough for good (a story summary).
+- An unwritten rule keeps fights at the top off mortals' heads (one post).
+
+**Rarity.** A fan pyramid: a handful at the very top, about a dozen at a near-main-seat level, more than that on lesser and border seats. No counts per region or per family were found.
+
+**Not found:** seclusion, how families govern land, what more territory costs, quantities of objects.
+
+## 7. Open questions for the owner
 
 1. **What do Spirit Refinement and above need?** The research suggests unique, contested objects or positions, with a fit to the cultivator. What they are in this world is yours to decide. Some shapes it could take, without lore: a fixed set of places, a fixed set of techniques or inheritances, or objects that exist in a fixed number.
 2. **Should we allow the research hosts** so the agent can read the fan wiki in full, for fight aftermath, economy and succession customs?

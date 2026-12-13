@@ -78,7 +78,10 @@ export function economy(w: World, T: Tuning): void {
       f.stones += Math.min(band.get(f.id) ?? 0, div(mortals, t(T, 'mercenary.mortalsPerJob'))) * t(T, 'mercenary.escortPay');
     }
     const wars = Object.values(f.relations).filter((r) => r.war).length;
-    const need = div((upkeep.get(f.id) ?? 0) * (100 + Math.min(wars, 3) * t(T, 'upkeep.warPercent')), 100);
+    // Every county beyond the seat must be kept, and a restless one costs more to keep.
+    let land = 0;
+    for (const c of w.counties) if (c.owner === f.id && c.id !== f.seat) land += t(T, 'upkeep.county') + div(c.unrest * t(T, 'upkeep.unrest'), 100);
+    const need = div((upkeep.get(f.id) ?? 0) * (100 + Math.min(wars, 3) * t(T, 'upkeep.warPercent')), 100) + land;
     f.shortage = f.stones < need;
     f.stones = Math.max(0, f.stones - need);
   }

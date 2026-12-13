@@ -18,8 +18,33 @@ import { odds } from '../../tools/ascent.mjs';
 
 const ROOT_SPEED = (T: Tuning, depth: number) => (depth <= 0 ? t(T, 'roots.speed.neutral') : t(T, `roots.speed.depth${Math.min(depth, 5)}`));
 
-/** This year's cultivation speed in percent, from roots, vein, resources and talent. */
-export function speed(w: World, T: Tuning, p: Person, vein: Element | null): number {
+/**
+ * Time spent ruling, in percent (docs/05 §6.2). A leader rules the seat, more for every county
+ * held, and settles the quarrels of the seat and of counties no steward holds. A steward holds
+ * one county and settles its quarrels. Time spent ruling is time not spent cultivating.
+ */
+export function rulingShares(w: World, T: Tuning): Map<number, number> {
+  const out = new Map<number, number>();
+  const quarrels = (unrest: number) => div(unrest * t(T, 'rule.unrest'), 100);
+  for (const f of w.factions) {
+    if (f.ended >= 0 || f.leader < 0) continue;
+    let share = t(T, 'rule.leader');
+    let held = 0;
+    for (const c of w.counties) {
+      if (c.owner !== f.id) continue;
+      held++;
+      const steward = c.steward >= 0 && c.id !== f.seat && alive(w.people[c.steward]) && w.people[c.steward].faction === f.id;
+      if (steward) out.set(c.steward, Math.min(t(T, 'rule.max'), t(T, 'rule.steward') + quarrels(c.unrest)));
+      else share += quarrels(c.unrest);
+    }
+    share += Math.max(0, held - 1) * t(T, 'rule.perCounty');
+    out.set(f.leader, Math.min(t(T, 'rule.max'), share));
+  }
+  return out;
+}
+
+/** This year's cultivation speed in percent, from roots, vein, resources, talent and the time left from ruling. */
+export function speed(w: World, T: Tuning, p: Person, vein: Element | null, ruling = 0): number {
   if (p.realm < 2) return 100;
   let s = ROOT_SPEED(T, depthIn(p, p.method));
   if (vein && p.method) {
@@ -30,10 +55,12 @@ export function speed(w: World, T: Tuning, p: Person, vein: Element | null): num
   }
   const short = p.faction < 0 || w.factions[p.faction].shortage;
   if (short) s = div(s * t(T, 'cultivation.shortage'), 100);
+  s = div(s * (100 - ruling), 100);
   return Math.max(10, div(s * (100 + p.comprehension * t(T, 'cultivation.perComprehension')), 100));
 }
 
 export function cultivate(w: World, T: Tuning): void {
+  const ruling = rulingShares(w, T);
   for (const p of w.living) {
     if (!alive(p) || p.realm < 1 || !p.rooted) continue;
     if (p.realm >= 6) continue;
@@ -42,7 +69,7 @@ export function cultivate(w: World, T: Tuning): void {
     const key = REALM_KEYS[p.realm];
     const layers = t(T, `layers.${key}`);
     if (p.layer >= layers && p.progress >= 1000) continue; // at the wall: waiting to break through
-    p.progress += div(1000 * speed(w, T, p, vein), 100 * t(T, `yearsPerLayer.${key}`));
+    p.progress += div(1000 * speed(w, T, p, vein, ruling.get(p.id) ?? 0), 100 * t(T, `yearsPerLayer.${key}`));
     while (p.progress >= 1000 && p.layer < layers) {
       p.layer++;
       p.progress -= 1000;
