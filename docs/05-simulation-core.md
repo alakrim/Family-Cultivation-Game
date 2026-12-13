@@ -237,7 +237,7 @@ The owner's answer: victories and a rising name should make the young look up to
 | Coups that failed | 1 | 4 | 13 |
 | Leaders still leading at the end | 68 of 150 | 66 of 150 | 55 of 150 |
 
-After victories, most members are devoted and the devoted report plots. After defeats, nobody tells, and four times as many leaders face a breakaway or a blade. There is about one whisper per plot.
+After victories, most members are devoted and the devoted report plots. After defeats, nobody tells, and there are more than four times as many breakaways and coups as under leaders left as they are (59 against 13). There is about one whisper per plot.
 
 A real betrayal, from seed "Jade River":
 
