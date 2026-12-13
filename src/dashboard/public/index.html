@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tuning Dashboard — Family Cultivation Game</title>
+  <meta name="description" content="Local developer tuning dashboard for Family Cultivation Game: inspect and adjust balance numbers, run saved vs changed experiments, watch one simulated world, and save clean diffs.">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23b33a2c'/%3E%3Ctext x='16' y='23' text-anchor='middle' font-family='Georgia,serif' font-size='19' font-weight='700' fill='%23fffdfa'%3E%E8%AA%BF%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="topbar" role="banner">
+    <div class="topbar-brand">
+      <div class="brand-mark" aria-hidden="true">調</div>
+      <div class="brand-copy">
+        <h1 class="brand-title">Tuning Dashboard</h1>
+        <p class="brand-subtitle">Family Cultivation Game · local workbench</p>
+      </div>
+    </div>
+
+    <nav class="main-nav" role="tablist" aria-label="Dashboard sections">
+      <button id="tab-numbers" class="nav-tab is-active" role="tab" aria-selected="true" aria-controls="panel-numbers" data-tab="numbers">
+        Numbers
+        <span id="nav-numbers-count" class="nav-count">0</span>
+      </button>
+      <button id="tab-experiments" class="nav-tab" role="tab" aria-selected="false" aria-controls="panel-experiments" data-tab="experiments">
+        Experiments
+        <span id="nav-experiments-count" class="nav-count">0</span>
+      </button>
+      <button id="tab-world" class="nav-tab" role="tab" aria-selected="false" aria-controls="panel-world" data-tab="world">
+        One World
+      </button>
+    </nav>
+
+    <div class="topbar-actions">
+      <div id="worker-status" class="worker-pill" title="Parallel worker slots currently running">
+        <span class="worker-dot" aria-hidden="true"></span>
+        <span id="worker-status-text">Idle</span>
+      </div>
+      <button id="btn-reload-disk" class="btn btn-ghost" type="button" title="Reload saved numbers from data/tuning/">
+        Reload
+      </button>
+      <button id="btn-review-save" class="btn btn-primary" type="button">
+        Review &amp; Save
+        <span id="unsaved-badge" class="badge-count is-zero">0</span>
+      </button>
+    </div>
+  </header>
+
+  <div id="global-banner" class="global-banner" role="status" aria-live="polite" hidden></div>
+
+  <main class="workspace" id="main-content">
+    <!-- ================================================================ TAB 1: NUMBERS -->
+    <section id="panel-numbers" class="tab-panel is-active" role="tabpanel" aria-labelledby="tab-numbers">
+      <div class="split-layout">
+        <aside class="sidebar" aria-label="Tuning files and groups">
+          <div class="sidebar-section">
+            <h2 class="sidebar-heading">Tuning Files</h2>
+            <p class="sidebar-note">Unsaved edits stay in your browser until you click <strong>Review &amp; Save</strong>.</p>
+            <ul id="file-list" class="nav-list" role="listbox" aria-label="Tuning files"></ul>
+          </div>
+          <div class="sidebar-section sidebar-groups">
+            <div class="sidebar-heading-row">
+              <h2 class="sidebar-heading">Groups</h2>
+              <span id="group-count-label" class="muted-small"></span>
+            </div>
+            <ul id="group-list" class="group-list"></ul>
+          </div>
+        </aside>
+
+        <div class="content-pane">
+          <div class="pane-header numbers-toolbar">
+            <div class="search-wrap">
+              <label class="sr-only" for="numbers-search">Search parameters by id or description</label>
+              <input id="numbers-search" class="input search-input" type="search" placeholder="Search by id or label (e.g. seclusion.calm, death.qi, illness)…" autocomplete="off">
+              <button id="numbers-search-clear" class="search-clear" type="button" aria-label="Clear search" hidden>&times;</button>
+            </div>
+
+            <div class="filter-row" role="group" aria-label="Filter parameters">
+              <button class="chip is-active" data-filter="all" type="button">All</button>
+              <button class="chip" data-filter="probability" type="button">Probabilities</button>
+              <button class="chip" data-filter="placeholder" type="button">Placeholders</button>
+              <button class="chip" data-filter="tuned" type="button">Tuned</button>
+              <button class="chip" data-filter="calibrated" type="button">Calibrated</button>
+              <button class="chip" data-filter="hidden" type="button">Hidden laws</button>
+              <button class="chip" data-filter="changed" type="button">Changed</button>
+            </div>
+
+            <div class="status-legend" aria-label="Color guide">
+              <span class="legend-key"><span class="legend-dot is-placeholder"></span>Placeholder</span>
+              <span class="legend-key"><span class="legend-dot is-tuned"></span>Tuned by you</span>
+              <span class="legend-key"><span class="legend-dot is-calibrated"></span>Calibrated</span>
+              <span class="legend-key"><span class="legend-dot is-changed"></span>Unsaved edit</span>
+            </div>
+
+            <div class="toolbar-meta">
+              <span id="numbers-summary" class="muted-small">Loading tuning files…</span>
+              <div class="toolbar-meta-actions">
+                <button id="btn-clear-tuned" class="btn btn-ghost btn-sm" type="button" hidden>Clear tuned marks</button>
+                <button id="btn-reset-file" class="btn btn-subtle btn-sm" type="button" hidden>Reset this file</button>
+                <button id="btn-reset-all" class="btn btn-danger-ghost btn-sm" type="button" hidden>Reset all changes</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="file-doc-bar" class="doc-bar" hidden></div>
+          <div id="numbers-list" class="numbers-list" aria-live="polite"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================ TAB 2: EXPERIMENTS -->
+    <section id="panel-experiments" class="tab-panel" role="tabpanel" aria-labelledby="tab-experiments" hidden>
+      <div class="split-layout">
+        <aside class="sidebar" aria-label="Experiment scripts">
+          <div class="sidebar-section">
+            <h2 class="sidebar-heading">Experiments</h2>
+            <p class="sidebar-note">Each script runs as its own process. Saved runs use files on disk; Changed runs use your unsaved edits.</p>
+            <ul id="experiment-list" class="exp-list"></ul>
+          </div>
+        </aside>
+
+        <div class="content-pane" id="experiment-detail">
+          <div class="empty-state">Select an experiment on the left to configure and run it.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================ TAB 3: ONE WORLD -->
+    <section id="panel-world" class="tab-panel" role="tabpanel" aria-labelledby="tab-world" hidden>
+      <div class="world-layout">
+        <div class="card world-controls-card">
+          <div class="world-controls-header">
+            <div>
+              <h2 class="section-title">Watch One World Unfold</h2>
+              <p class="section-desc">Run a single deterministic world and watch its realm pyramid, factions, wars, deaths and chronicle every 10 years.</p>
+            </div>
+            <div class="seed-presets" aria-label="Example world seeds">
+              <span class="muted-small">Try seed:</span>
+              <button type="button" class="chip chip-sm" data-seed-preset="Crimson Winter">Crimson Winter</button>
+              <button type="button" class="chip chip-sm" data-seed-preset="Moon Crane">Moon Crane</button>
+              <button type="button" class="chip chip-sm" data-seed-preset="Ashen Peak">Ashen Peak</button>
+            </div>
+          </div>
+
+          <form id="world-form" class="world-form">
+            <div class="field">
+              <label for="world-seed">World seed</label>
+              <input id="world-seed" class="input" type="text" value="Crimson Winter" required>
+            </div>
+
+            <div class="field field-sm">
+              <label for="world-years">Years</label>
+              <div class="years-input-row">
+                <input id="world-years" class="input input-num" type="number" min="10" max="1000" step="10" value="300" required>
+                <div class="year-presets">
+                  <button type="button" class="chip chip-sm" data-years-preset="100">100</button>
+                  <button type="button" class="chip chip-sm" data-years-preset="300">300</button>
+                  <button type="button" class="chip chip-sm" data-years-preset="500">500</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="world-mode">Numbers to use</label>
+              <select id="world-mode" class="input select">
+                <option value="saved">Saved (on disk)</option>
+                <option value="changed">Changed (with your edits)</option>
+                <option value="compare">Compare Saved vs Changed</option>
+              </select>
+            </div>
+
+            <div class="world-form-actions">
+              <button id="btn-world-run" class="btn btn-primary" type="submit">Run World</button>
+              <button id="btn-world-cancel" class="btn btn-danger-ghost" type="button" hidden>Cancel</button>
+            </div>
+          </form>
+
+          <div id="world-overrides-strip" class="overrides-strip" hidden></div>
+          <div id="world-progress-wrap" class="progress-wrap" hidden>
+            <div class="progress-meta">
+              <span id="world-progress-label">Starting…</span>
+              <span id="world-progress-time" class="mono muted-small">0.0s</span>
+            </div>
+            <div class="progress-track"><div id="world-progress-bar" class="progress-bar"></div></div>
+          </div>
+        </div>
+
+        <div id="world-output" class="world-output">
+          <div class="card empty-state">
+            Run a world above to see its realm pyramid, factions, wars, deaths by cause, chronicle and state hash.
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ================================================================ SAVE & DIFF MODAL -->
+  <div id="save-modal-backdrop" class="modal-backdrop" hidden>
+    <div id="save-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="save-modal-title">
+      <div class="modal-header">
+        <div>
+          <h2 id="save-modal-title" class="modal-title">Review &amp; Save Tuning Changes</h2>
+          <p class="modal-subtitle">Only the changed <code>value</code> integers are updated in place. Every other byte stays identical. Nothing is committed to git.</p>
+        </div>
+        <button id="btn-close-modal" class="icon-btn" type="button" aria-label="Close dialog">&times;</button>
+      </div>
+      <div id="save-modal-body" class="modal-body"></div>
+      <div class="modal-footer" id="save-modal-footer">
+        <button id="btn-modal-copy-diff" class="btn btn-ghost" type="button" hidden>Copy changes list</button>
+        <button id="btn-modal-cancel" class="btn btn-ghost" type="button">Close</button>
+        <button id="btn-modal-reload-keep" class="btn btn-subtle" type="button" hidden>Reload disk &amp; keep my edits</button>
+        <button id="btn-modal-confirm-save" class="btn btn-primary" type="button">Save Changes to Disk</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-region" class="toast-region" aria-live="polite"></div>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
