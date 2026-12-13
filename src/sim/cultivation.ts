@@ -10,6 +10,7 @@ import { record } from './chronicle.ts';
 import { die } from './life.ts';
 import { useTreasure, heldTreasure, seatGate, takeSeat } from './treasures.ts';
 import { chosenVein, believedVein, believedPeak, observeYear } from './knowledge.ts';
+import { secluded } from './seclusion.ts';
 // @ts-ignore: plain JavaScript modules
 import { applyLaws, veinRelation } from '../../tools/laws.mjs';
 // @ts-ignore
@@ -59,6 +60,7 @@ export function speed(w: World, T: Tuning, p: Person, vein: Element | null, ruli
   const short = p.faction < 0 || w.factions[p.faction].shortage;
   if (short) s = div(s * t(T, 'cultivation.shortage'), 100);
   s = div(s * (100 - ruling), 100);
+  if (secluded(w, p) && p.secluded!.why === 'gains') s = div(s * (100 + t(T, 'seclusion.gains.speed')), 100);
   return Math.max(10, div(s * (100 + p.comprehension * t(T, 'cultivation.perComprehension')), 100));
 }
 

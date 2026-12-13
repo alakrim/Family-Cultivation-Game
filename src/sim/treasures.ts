@@ -23,6 +23,7 @@ import { opinion } from './factions.ts';
 import { knowledgeOf } from './projection.ts';
 import { travelDays } from './reach.ts';
 import { personPower } from './power.ts';
+import { secluded } from './seclusion.ts';
 
 const lying = (tr: Treasure) => !tr.used && tr.holder < 0 && tr.keeper < 0;
 
@@ -176,7 +177,7 @@ export function treasureYear(w: World, T: Tuning): void {
  * favours goes. A lone seeker may take a while to find it; rivals fight for it.
  */
 function seek(w: World, T: Tuning, list: Treasure[]): void {
-  const seekers = w.living.filter((p) => needsTreasure(w, T, p));
+  const seekers = w.living.filter((p) => needsTreasure(w, T, p) && !secluded(w, p));
   if (!seekers.length || !list.some(lying)) return;
   const sight = new Map<number, number[]>();
   const knows = (p: Person, tr: Treasure) => {

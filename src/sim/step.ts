@@ -10,6 +10,7 @@ import { economy } from './economy.ts';
 import { factionYear, factionDecisions } from './factions.ts';
 import { observeOthers } from './intel.ts';
 import { treasureYear } from './treasures.ts';
+import { seclusion } from './seclusion.ts';
 
 export const XUN_PER_YEAR = 36;
 
@@ -37,6 +38,7 @@ export function step(w: World, T: Tuning = DEFAULT_SIM_TUNING): void {
   }
   factionDecisions(w, T, xun);
   if (xun === 24) {
+    seclusion(w, T);
     treasureYear(w, T);
     cultivate(w, T);
     breakthroughs(w, T);

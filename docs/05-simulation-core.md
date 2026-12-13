@@ -1,6 +1,6 @@
 # 05: The Simulation Core
 
-> **Status:** Draft 4 for owner review. Draft 4 adds the heights (§6.1): small gaps between experts of one realm, duels that lay the land waste and wound the winner, and councils that fear a rival's great cultivator. It makes pay real (§4): escort work is limited, and the unpaid leave. It makes land a burden and keeps experts to their cultivation (§6.2). It makes the heights need rare treasures and few seats (§6.3). It checks families by what they can provide (§2.2) and lets people work for a living (§4). Draft 3 added, from the owner's answers, blood and roof in families (§5.4), customs of succession in sects (§5.5), the price of mortal kin (§2.1) and a leader's standing: renown, devotion, plots and coups (§5.6). It re-measures everything. Draft 2 added beliefs about other factions (§5.3) and stewards who hold the land (§4, §5.2). This is the first running version of the living world described in `00-north-star.md` and `02-simulation-architecture.md`. It runs 300 years of a 75-county province in about 4.5 seconds on the development machine (§10). Every number is a placeholder in `data/tuning/sim.json`. The numbers in this doc come from `npm run world`, `npm run provision`, `npm run equilibrium`, `npm run leaders`, `npm run succession`, `npm run mercy`, `npm run standing`, `npm run heights`, `npm run land` and `npm run treasures`.
+> **Status:** Draft 4 for owner review. Draft 4 adds the heights (§6.1): small gaps between experts of one realm, duels that lay the land waste and wound the winner, and councils that fear a rival's great cultivator. It makes pay real (§4): escort work is limited, and the unpaid leave. It makes land a burden and keeps experts to their cultivation (§6.2). It makes the heights need rare treasures and few seats (§6.3). It checks families by what they can provide (§2.2) and lets people work for a living (§4). People now go into seclusion (doc 06 §3.6). Draft 3 added, from the owner's answers, blood and roof in families (§5.4), customs of succession in sects (§5.5), the price of mortal kin (§2.1) and a leader's standing: renown, devotion, plots and coups (§5.6). It re-measures everything. Draft 2 added beliefs about other factions (§5.3) and stewards who hold the land (§4, §5.2). This is the first running version of the living world described in `00-north-star.md` and `02-simulation-architecture.md`. It runs 300 years of a 75-county province in about 4.5 seconds on the development machine (§10). Every number is a placeholder in `data/tuning/sim.json`. The numbers in this doc come from `npm run world`, `npm run provision`, `npm run equilibrium`, `npm run leaders`, `npm run succession`, `npm run mercy`, `npm run standing`, `npm run heights`, `npm run land` and `npm run treasures`.
 > **Code:** `src/sim/` (see §11 for the file map). **Tests:** `tests/sim-*.test.ts`.
 
 ---
@@ -458,22 +458,22 @@ A simulated world can die in three ways: it **stagnates** (nothing happens), it 
 
 | Measure | Century 1 | Century 2 | Century 3 |
 |---|---|---|---|
-| Factions alive | 7 / 12 / 16 | 8 / 13 / 16 | 9 / 16 / 20 |
-| Of them families | 1 / 7 / 10 | 1 / 5 / 11 | 0 / 4 / 12 |
-| Largest faction's share of counties (%) | 16 / 28 / 30 | 20 / 36 / 46 | 24 / 38 / 58 |
-| Wars declared | 19 / 28 / 31 | 8 / 19 / 26 | 7 / 16 / 36 |
-| Counties changing hands | 37 / 43 / 60 | 17 / 29 / 46 | 10 / 25 / 49 |
-| New factions (schisms, foundings) | 0 / 3 / 6 | 3 / 3 / 9 | 2 / 5 / 9 |
-| Factions ended | 5 / 8 / 13 | 2 / 4 / 6 | 1 / 3 / 6 |
-| People alive | 358 / 590 / 968 | 484 / 811 / 1773 | 609 / 852 / 1581 |
-| Changes of leader | 14 / 27 / 37 | 7 / 18 / 23 | 7 / 13 / 30 |
-| Highest realm alive | 4 / 4 / 4 | 4 / 4 / 4 | 4 / 4 / 4 |
+| Factions alive | 7 / 13 / 18 | 5 / 13 / 19 | 8 / 15 / 21 |
+| Of them families | 3 / 7 / 11 | 1 / 6 / 10 | 1 / 4 / 14 |
+| Largest faction's share of counties (%) | 18 / 28 / 33 | 24 / 33 / 44 | 25 / 33 / 50 |
+| Wars declared | 22 / 26 / 32 | 0 / 13 / 27 | 1 / 12 / 26 |
+| Counties changing hands | 34 / 46 / 59 | 0 / 25 / 46 | 1 / 20 / 42 |
+| New factions (schisms, foundings) | 1 / 2 / 6 | 0 / 4 / 8 | 1 / 5 / 9 |
+| Factions ended | 2 / 7 / 11 | 2 / 3 / 7 | 0 / 3 / 6 |
+| People alive | 401 / 533 / 919 | 536 / 912 / 1405 | 708 / 988 / 1970 |
+| Changes of leader | 15 / 31 / 36 | 4 / 16 / 26 | 3 / 14 / 29 |
+| Highest realm alive | 4 / 4 / 5 | 4 / 4 / 5 | 4 / 4 / 5 |
 
-**Result:** of the 36 centuries, none stagnated and none collapsed (fewer than 4 factions or 150 people), and none ended under a great power holding 60% of the land; the most any faction held was 58%, close to the line. Compared with Draft 3 (same script):
-- **More factions.** A median of 16 factions at year 300, against 12. A small house faces only the part of a great sect's strength that can reach it (§6.2).
+**Result:** of the 36 centuries, one stagnated and none collapsed (fewer than 4 factions or 150 people), and none ended under a great power holding 60% of the land; the most any faction held was 50%. The stagnant century is seed "Equilibrium 10", years 100–199: eight powers, each with a Spirit Refinement expert, deterred one another and kept to themselves. Seclusion made it likelier: a council whose expert is withdrawn starts no fight, and its rivals do not know (doc 06 §3.6). Compared with Draft 3 (same script):
+- **More factions.** A median of 15 factions at year 300, against 12. A small house faces only the part of a great sect's strength that can reach it (§6.2).
 - **Families: about as many as in Draft 3.** A median of 4 at year 300, against 3. Fewer than just before provision (6): poor, landless families now fade (§2.2). One seed ended with none.
-- **As much war, but in the lower world.** Wars per century 28 / 19 / 16, against 28 / 19 / 15. Experts deter attacks on their homes (§6.1), stay out of border fights, and fight each other over treasures instead (§6.3).
-- **Growth checked.** The median alive at year 300 is 852, against 782 in Draft 3 and 1,118 before provision (§2.2).
+- **As much war at first, a little less later, and in the lower world.** Median wars per century 26 / 13 / 12, against 28 / 19 / 15. Experts deter attacks on their homes (§6.1), stay out of border fights, and fight each other over treasures instead (§6.3).
+- **Growth checked.** The median alive at year 300 is 988, against 782 in Draft 3 and 1,118 before provision (§2.2).
 
 **How it was tuned.** Deterrence alone (§6.1) first made the world too quiet: wars after the first century fell to a median of 6 and 7, and one century stagnated. Halving the peril, limiting escort pay and letting the unpaid leave (§4) brought wars back to 10 a century. Making land a burden and keeping experts home (§6.2) brought the lower world's wars back to Draft 3's level.
 

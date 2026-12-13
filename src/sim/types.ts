@@ -71,6 +71,9 @@ export interface Person {
   seat?: number; // a seat of their element: 2 the main seat, 1 a lesser one (docs/05 §6.3)
   marryOut?: boolean; // in hard times, means to marry into another household
   working?: boolean; // spent part of last year working for stones
+  /** Withdrawn from the world for a while, and why (seclusion.ts, docs/06 §3.6). */
+  secluded?: { why: 'wounds' | 'bottleneck' | 'art' | 'gains'; since: number; until: number };
+  arts?: number; // percent added to their strength in a fight, from arts honed in seclusion
   lifespan: number; // years
   personality: Personality;
   comprehension: number; // hidden, -3..3

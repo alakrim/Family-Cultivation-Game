@@ -12,6 +12,7 @@ import { learnFromBattle } from './intel.ts';
 import { acclaim, acclaimBattle } from './standing.ts';
 import { personPower } from './power.ts';
 import { travelDays } from './reach.ts';
+import { secluded } from './seclusion.ts';
 
 export interface Force {
   fighters: Person[];
@@ -33,7 +34,8 @@ export interface Muster {
  * and march only to a fight they chose. Levies come from the side's counties near the battle.
  */
 export function force(w: World, T: Tuning, f: number, at?: Muster): Force {
-  let fighters = w.living.filter((p) => p.faction === f && alive(p) && p.realm >= 1 && age(w, p) >= 16);
+  // The secluded fight in no battle: their people are without them (docs/06 §3.6).
+  let fighters = w.living.filter((p) => p.faction === f && alive(p) && p.realm >= 1 && age(w, p) >= 16 && !secluded(w, p));
   const near = at ? travelDays(w, at.county) : null;
   if (at && near) {
     const expert = t(T, 'duel.minRealm');
@@ -157,6 +159,7 @@ export function battle(w: World, T: Tuning, a: Faction, d: Faction, county: numb
   const key = rand(w.seed, 'BATTLE', w.year, w.tick, a.id, d.id, county);
   const A = force(w, T, a.id, { county, side: 'attack', willing });
   const D = force(w, T, d.id, { county, side: 'defend' });
+  if (w.living.some((p) => p.faction === d.id && p.county === county && p.realm >= t(T, 'duel.minRealm') && secluded(w, p) && alive(p))) w.stats['battle.expertSecluded'] = (w.stats['battle.expertSecluded'] ?? 0) + 1;
   const minRealm = t(T, 'duel.minRealm');
   const aBest = A.best;
   const dBest = D.best;

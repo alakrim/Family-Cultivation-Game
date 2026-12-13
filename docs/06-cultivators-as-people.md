@@ -1,7 +1,7 @@
 # 06: Cultivators as People
 
-> **Status:** Draft 2. Draft 1 was a proposal; the owner answered questions 1–5 (§8). Nothing in §3–§6 is built yet. §1 describes and measures what exists. The numbers come from `npm run lives` (6 seeds, 300 years). Read `00-north-star.md` first, especially §2: the world is a mystery to the player.
-> **Code that exists:** `src/sim/people.ts` (temperament), `src/sim/life.ts` (memories), `src/sim/knowledge.ts` (beliefs), `src/sim/reports.ts` (what a leader has been told), `tools/lives.ts`.
+> **Status:** Draft 2. Draft 1 was a proposal; the owner answered questions 1–5 (§8). Seclusion is built (§3.6, `npm run seclusion`); the rest of §3–§6 is not yet. §1 describes and measures what exists. The numbers come from `npm run lives` (6 seeds, 300 years). Read `00-north-star.md` first, especially §2: the world is a mystery to the player.
+> **Code that exists:** `src/sim/people.ts` (temperament), `src/sim/life.ts` (memories), `src/sim/knowledge.ts` (beliefs), `src/sim/reports.ts` (what a leader has been told), `src/sim/seclusion.ts`, `tools/lives.ts`, `tools/seclusion.ts`.
 
 The owner: "I think we should start focusing on the cultivators, personalities, goals, plans, traits, fears, etc." And: the player hears a rumour of a Spirit Refinement expert roaming two counties away. If they know who it is and are on very good terms with that expert's faction, gifts or an invitation to wine are an opportunity. If the expert is unknown, reaching out is more likely to end in death.
 
@@ -142,10 +142,52 @@ Plans are steps over years, as `02` §6.4 promised. The first ones, all general:
 
 | Plan | Steps | Who sees it |
 |---|---|---|
-| Seclusion | Withdraw for some years. Progress comes faster; they miss councils and duties; they can be disturbed | Their household knows. A breakthrough omen tells everyone nearby (exists: omens) |
+| Seclusion (built, §3.6) | Withdraw for some years, for a reason. They miss councils and duties | Their household knows. A breakthrough omen tells everyone nearby (exists: omens) |
 | Journey | Travel to a county for a reason: a treasure, a master, a visit, flight. Come back, or not | Those who live where they pass (§4) |
 | Approach | Go, or send someone, to a person with an offer and an ask (§5) | Those present |
 | Vengeance | Wait until stronger, then strike or plot | Those who are told |
+
+### 3.6 Seclusion (built)
+
+The owner: "It depends on what they're going through: there's seclusion to heal from wounds, seclusion for improving on specific arts, seclusion for minor improvements, for bottlenecks. Put placeholders for now; I will fine-tune this later on the dashboard." Every number below is a placeholder in `data/tuning/sim.json` (`seclusion.*`).
+
+| Reason | Who goes | What it does | How long |
+|---|---|---|---|
+| **To heal** | A wounded cultivator, 80% of the time | The wound heals in half the time left | Until healed |
+| **At a bottleneck** | One at the top of their realm who does not feel ready to cross: they failed lately, or their heart demons are above 10. Up to 40% a year, the more the more prudent. Not one who still lacks the treasure they need (`05` §6.3) | Heart demons fall by 6 a year, which betters their odds (`01` §8). They may cross while withdrawn | Until they cross, or 3 years and 2 more per realm above Qi Condensation |
+| **To hone an art** | One free to grow (below) who is proud or hard | 5% more strength in a fight when it ends, up to 30% | 2 years, and 2 more per realm above Qi Condensation |
+| **For small gains** | One free to grow who is ambitious or careful | Cultivation 40% faster while withdrawn | 1 year, and 2 more per realm above Qi Condensation |
+
+**Free to grow:** a cultivator from Qi Condensation up who holds no post (leaders and stewards withdraw only to heal or at a bottleneck). The chance a year rises with the realm (4% at Qi Condensation, 8% at Foundation, 20% at Spirit Refinement, more above) and with ambition. It falls to 30% of that while their faction is at war.
+
+**While withdrawn,** heart demons fall by 2 a year (6 at a bottleneck). They sit in no council, fight in no battle, hold no county, do no work and seek no treasure. From Foundation up, the chronicle notes who went in and why. Their household knows; no one else does yet (§4).
+
+`npm run seclusion -- 6 300`, each cultivator counted once a year:
+
+| Realm | Cultivator-years | Withdrawn | To heal | At a bottleneck | To hone an art | For small gains |
+|---|---|---|---|---|---|---|
+| Qi Condensation | 414,915 | 2% | 0% | 1% | 1% | 0% |
+| Foundation | 223,550 | 6% | 0% | 0% | 4% | 2% |
+| Spirit Refinement and above | 31,675 | 24% | 1% | 0% | 10% | 13% |
+
+Of the years of those at Spirit Refinement and above: 24% withdrawn, 30% holding a post, 19% waiting for a treasure, 27% free. Against worlds where no one withdraws:
+
+| At year 300, all seeds | As tuned | No one withdraws |
+|---|---|---|
+| Foundation and above alive | 1,369 | 1,250 |
+| Spirit Refinement and above alive | 206 | 200 |
+| Average heart demons of cultivators (Qi Condensation up) | 5 | 8 |
+| Deaths in breakthroughs | 1,385 | 1,515 |
+| Deaths in battle | 3,348 | 3,652 |
+| Battles where the defenders had an expert withdrawn | 22 | 0 |
+| Seclusions: to heal / at a bottleneck / art / gains | 97 / 2,186 / 7,222 / 7,646 | none |
+
+What it does:
+- **Experts are usually occupied** (owner, `05` §6.2): three years in four, withdrawn, holding a post or waiting for a treasure.
+- **Calmer hearts, fewer deaths at the wall.** Heart demons had no way down before; now 9% fewer die breaking through.
+- **A withdrawn expert leaves their people open.** 22 battles were fought at home while the defenders' expert was away.
+- **One-sided caution.** A council whose only expert is withdrawn sees itself outmatched and starts no fight. Its rivals do not know (nothing tells them yet), so they stay deterred too. In one seed, eight powers, each with an expert, kept to themselves for a century (`05` §8). Once a seclusion can be seen or rumoured (§4), it becomes an opening.
+- **Bottlenecks at the heights are rare** because from Spirit Refinement up, what stands at the wall is the missing treasure, not the heart.
 
 ## 4. Being seen: the mystery from the inside
 
@@ -192,8 +234,10 @@ What the player does day to day comes from the same rules as everyone: cultivate
 
 ## 7. Build order (proposal)
 
+Seclusion came first, because the owner answered it (§3.6).
+
 1. **Wants and fears**, weighed each year, with no new behaviour yet. A script shows what people want and fear by realm, age and temperament. The choices people already make then read from them.
-2. **Seclusion and journeys.** Experts spend much of their time withdrawn or travelling for their wants: rare, and usually occupied (owner, `05` §6.2).
+2. **Journeys.** Experts travel for their wants: rare, and usually occupied (owner, `05` §6.2).
 3. **Being seen.** Strangers noticed, reports, rumours that spread with doubt.
 4. **Approaches.** Gifts, invitations and requests, answered by the one approached.
 5. **Marks.** Life moves temperament; names for what people are.

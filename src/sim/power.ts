@@ -27,5 +27,6 @@ export function personPower(w: World, T: Tuning, p: Person): number {
   const tb = table(T);
   let base = div(tb.base[p.realm] * (100 + (p.layer - 1) * tb.step[p.realm]), 100);
   if (p.seat === 1) base = div(base * tb.lesser, 100); // a lesser seat stands below the main one
+  if (p.arts) base = div(base * (100 + p.arts), 100); // arts honed in seclusion
   return (p.woundedUntil ?? -1) > w.year ? div(base * tb.wound, 100) : base;
 }

@@ -47,6 +47,7 @@ npm run land                      # what holding land costs a faction: time, qua
 npm run treasures                 # rare treasures and seats: who seeks, who fights, who waits
 npm run provision                 # what a household's plenty or hunger does to its people
 npm run lives                     # whether temperament shapes a cultivator's life
+npm run seclusion                 # who withdraws, why, and what it costs their people
 npm test                          # pins lethality, determinism, world laws and the simulation core
 ```
 

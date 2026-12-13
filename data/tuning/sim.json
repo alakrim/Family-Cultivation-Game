@@ -2343,6 +2343,153 @@
    "min": 0,
    "max": 100,
    "status": "placeholder"
+  },
+  "seclusion.chance.qi": {
+   "label": "Seclusion to grow: chance a year a Qi Condensation cultivator free of posts withdraws (percent, at ambition 100; half at 0)",
+   "value": 4,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "seclusion.chance.foundation": {
+   "label": "Seclusion to grow: chance a year at Foundation (percent, at ambition 100; half at 0)",
+   "value": 8,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "seclusion.chance.refinement": {
+   "label": "Seclusion to grow: chance a year at Spirit Refinement (percent, at ambition 100; half at 0)",
+   "value": 20,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "seclusion.chance.yangspirit": {
+   "label": "Seclusion to grow: chance a year at Yang Spirit (percent, at ambition 100; half at 0)",
+   "value": 25,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "seclusion.chance.returnvoid": {
+   "label": "Seclusion to grow: chance a year at Return to the Void (percent, at ambition 100; half at 0)",
+   "value": 30,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "seclusion.atWar": {
+   "label": "While their faction is at war, the chance to withdraw to grow is this share of the usual (percent)",
+   "value": 30,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "seclusion.wounds.chance": {
+   "label": "Chance a wounded cultivator withdraws to heal (percent a year)",
+   "value": 80,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "seclusion.wounds.heal": {
+   "label": "A wound heals this much sooner in seclusion (percent of the time left)",
+   "value": 50,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "seclusion.bottleneck.chance": {
+   "label": "Chance a cultivator at the wall, not ready to cross, withdraws to prepare (percent a year, at prudence 100; half at 0)",
+   "value": 40,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "seclusion.bottleneck.heart": {
+   "label": "Heart demons above which a cultivator at the wall does not feel ready to cross",
+   "value": 10,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "seclusion.bottleneck.calm": {
+   "label": "Heart demons that fall each year in seclusion at a bottleneck",
+   "value": 6,
+   "min": 0,
+   "max": 50,
+   "status": "placeholder"
+  },
+  "seclusion.calm": {
+   "label": "Heart demons that fall each year in any other seclusion",
+   "value": 2,
+   "min": 0,
+   "max": 50,
+   "status": "placeholder"
+  },
+  "seclusion.gains.speed": {
+   "label": "Seclusion for small gains: cultivation this much faster while withdrawn (percent)",
+   "value": 40,
+   "min": 0,
+   "max": 300,
+   "status": "placeholder"
+  },
+  "seclusion.art.power": {
+   "label": "Seclusion to hone an art: strength in a fight gained when it ends (percent)",
+   "value": 5,
+   "min": 0,
+   "max": 50,
+   "status": "placeholder"
+  },
+  "seclusion.art.max": {
+   "label": "Most strength in a fight that arts honed in seclusion can add (percent)",
+   "value": 30,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "seclusion.years.wounds": {
+   "label": "Seclusion to heal: years at Qi Condensation, at most (it ends when the wound heals)",
+   "value": 2,
+   "min": 1,
+   "max": 20,
+   "status": "placeholder"
+  },
+  "seclusion.years.bottleneck": {
+   "label": "Seclusion at a bottleneck: years at Qi Condensation, at most (it ends when they cross)",
+   "value": 3,
+   "min": 1,
+   "max": 30,
+   "status": "placeholder"
+  },
+  "seclusion.years.art": {
+   "label": "Seclusion to hone an art: years at Qi Condensation",
+   "value": 2,
+   "min": 1,
+   "max": 30,
+   "status": "placeholder"
+  },
+  "seclusion.years.gains": {
+   "label": "Seclusion for small gains: years at Qi Condensation",
+   "value": 1,
+   "min": 1,
+   "max": 30,
+   "status": "placeholder"
+  },
+  "seclusion.years.perRealm": {
+   "label": "Seclusion lasts this many years longer for each realm above Qi Condensation",
+   "value": 2,
+   "min": 0,
+   "max": 20,
+   "status": "placeholder"
+  },
+  "seclusion.recordRealm": {
+   "label": "Seclusions from this realm up are written in the chronicle (3 = Foundation)",
+   "value": 3,
+   "min": 2,
+   "max": 7,
+   "status": "placeholder"
   }
  }
 }

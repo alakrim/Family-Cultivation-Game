@@ -27,6 +27,7 @@
     "heir.named": "{p1} named {p0} heir to {f0}.",
     "turned.out": "{p0} turned {x} mortal kin out of the household of {f0}.",
     "deserted": "Unpaid, {x} cultivators left {f0} to seek their fortunes elsewhere.",
+    "secluded": "{pf0} went into seclusion {x}.",
     "plot.whisper": "{p2} tells {p3} that {p0} and {p1} of {f0} have been seen together more than usual.",
     "report.whisper": "{p2} says {p0} and {p1} have been seen together more than usual.",
     "plot.told": "{p2} told {p1} of a plot against them by {p0}{y}. {p0} was {x}.",
