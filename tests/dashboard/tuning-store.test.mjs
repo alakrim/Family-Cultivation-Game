@@ -88,7 +88,7 @@ test('tuning store: round trip with no changes leaves identical bytes for all fi
   }
 });
 
-test('tuning store: one change in each of the five files produces an exact one-line diff', () => {
+test('tuning store: one change in each file updates value and sets status to "tuned" in place (including calibrated -> tuned)', () => {
   const dir = copyTuningFilesToTemp();
   try {
     const beforeTexts = Object.fromEntries(
@@ -97,11 +97,11 @@ test('tuning store: one change in each of the five files produces an exact one-l
     const loaded = loadAllTuning(dir);
     const hashes = Object.fromEntries(TUNING_FILES.map((name) => [name, loaded.files[name].hash]));
 
-    // Pick one parameter in each file, including a negative value in breakthrough.json.
+    // Pick one parameter in each file, including a negative value and a "calibrated" param in breakthrough.json.
     const picks = {
       sim: { id: 'seclusion.calm', delta: 1 },
       roots: { id: 'chance.commoner', delta: 1 },
-      breakthrough: { id: 'elixir.none', delta: 1 }, // negative (-15 -> -14)
+      breakthrough: { id: 'difficulty.foundation', delta: 1 }, // status: "calibrated" -> "tuned"
       laws: { id: 'optional.min', delta: 1 },
       knowledge: { id: 'senses.mortal', delta: -1 },
     };
@@ -118,18 +118,34 @@ test('tuning store: one change in each of the five files produces an exact one-l
 
     for (const [file, { id, delta }] of Object.entries(picks)) {
       const afterText = readFileSync(join(dir, `${file}.json`), 'utf8');
-      assert.equal(countDiffLines(beforeTexts[file], afterText), 1, `${file}.json must have a 1-line diff`);
-      assert.equal(afterText.endsWith('\n'), beforeTexts[file].endsWith('\n'), `${file}.json trailing newline`);
-      const parsedAfter = JSON.parse(afterText);
       const parsedBefore = JSON.parse(beforeTexts[file]);
+      const parsedAfter = JSON.parse(afterText);
+      const span = findParamValueSpans(beforeTexts[file]).get(id);
+      const sameLine =
+        !span.statusSpan ||
+        parsedBefore.params[id].status === 'tuned' ||
+        !beforeTexts[file].slice(Math.min(span.start, span.statusSpan.start), Math.max(span.end, span.statusSpan.end)).includes('\n');
+      const expectedLines = sameLine ? 1 : 2;
+      assert.equal(countDiffLines(beforeTexts[file], afterText), expectedLines, `${file}.json must only change value and status lines`);
+      assert.equal(afterText.endsWith('\n'), beforeTexts[file].endsWith('\n'), `${file}.json trailing newline`);
       assert.equal(parsedAfter.params[id].value, parsedBefore.params[id].value + delta);
+      assert.equal(parsedAfter.params[id].status, 'tuned', `${file}.${id} must become "tuned" on save`);
       // Every other field on the changed param must stay identical.
       assert.equal(parsedAfter.params[id].label, parsedBefore.params[id].label);
       assert.equal(parsedAfter.params[id].min, parsedBefore.params[id].min);
       assert.equal(parsedAfter.params[id].max, parsedBefore.params[id].max);
-      assert.equal(parsedAfter.params[id].status, parsedBefore.params[id].status);
       assert.equal(parsedAfter.params[id].unit, parsedBefore.params[id].unit);
     }
+
+    // Saving an already-tuned parameter again keeps "tuned" and touches only the 1 value line.
+    const loaded2 = loadAllTuning(dir);
+    const hashes2 = Object.fromEntries(TUNING_FILES.map((name) => [name, loaded2.files[name].hash]));
+    const btBefore2 = readFileSync(join(dir, 'breakthrough.json'), 'utf8');
+    const curVal = loaded2.files.breakthrough.params['difficulty.foundation'].value;
+    saveTuningChanges(dir, { changes: { breakthrough: { 'difficulty.foundation': curVal + 1 } }, hashes: hashes2 });
+    const btAfter2 = readFileSync(join(dir, 'breakthrough.json'), 'utf8');
+    assert.equal(countDiffLines(btBefore2, btAfter2), 1, 're-saving an already-tuned param changes only its value line');
+    assert.equal(JSON.parse(btAfter2).params['difficulty.foundation'].status, 'tuned');
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

@@ -58,6 +58,7 @@
   - Change the status word in place, the same way as the value: no other byte moves. A number saved again keeps `tuned`.
   - Nothing else changes a status: not opening, not running a world, not a save that leaves the value as it was.
   - Doc 07 §3.4 and §7 Q2 now say this. You can drop the browser-only list once the file carries the status.
+- **Done (dashboard agent):** Updated `src/dashboard/tuning-store.mjs` (`findParamValueSpans` / `patchTuningFileText`) to update `"status"` to `"tuned"` in place whenever a parameter's value changes on save (including `"calibrated"` → `"tuned"`, touching zero other bytes, and leaving unchanged values untouched). Dropped the temporary browser-only `localStorage` tuned list from `app.js` and `index.html`, and updated `tests/dashboard/tuning-store.test.mjs` to cover all cases.
 
 ### 2. Permanent single-link web dashboard (GitHub Pages + browser-runnable simulation)
 

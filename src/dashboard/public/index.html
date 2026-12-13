@@ -96,7 +96,6 @@
             <div class="toolbar-meta">
               <span id="numbers-summary" class="muted-small">Loading tuning files…</span>
               <div class="toolbar-meta-actions">
-                <button id="btn-clear-tuned" class="btn btn-ghost btn-sm" type="button" hidden>Clear tuned marks</button>
                 <button id="btn-reset-file" class="btn btn-subtle btn-sm" type="button" hidden>Reset this file</button>
                 <button id="btn-reset-all" class="btn btn-danger-ghost btn-sm" type="button" hidden>Reset all changes</button>
               </div>
@@ -201,7 +200,7 @@
       <div class="modal-header">
         <div>
           <h2 id="save-modal-title" class="modal-title">Review &amp; Save Tuning Changes</h2>
-          <p class="modal-subtitle">Only the changed <code>value</code> integers are updated in place. Every other byte stays identical. Nothing is committed to git.</p>
+          <p class="modal-subtitle">Only changed <code>value</code> integers (and their <code>status</code> to <code>"tuned"</code>) are updated in place. Every other byte stays identical. Nothing is committed to git.</p>
         </div>
         <button id="btn-close-modal" class="icon-btn" type="button" aria-label="Close dialog">&times;</button>
       </div>
