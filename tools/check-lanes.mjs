@@ -10,7 +10,7 @@ import { readFileSync } from 'node:fs';
 
 export const LANES = {
   map: [/^src\/map\//, /^tests\/map\//, /^demo\/map\//, /^vendor\/atlas\//, /^docs\/map-notes\.md$/, /^package\.json$/],
-  sim: [/^src\/sim\//, /^src\/contracts\//, /^tools\//, /^data\//, /^tests\/[^/]+$/, /^docs\/0[0-4]-/, /^README\.md$/, /^CLAUDE\.md$/, /^AGENTS\.md$/, /^package\.json$/, /^package-lock\.json$/, /^\.gitignore$/],
+  sim: [/^src\/sim\//, /^src\/contracts\//, /^tools\//, /^data\//, /^tests\/[^/]+$/, /^docs\/[0-9][0-9]-/, /^README\.md$/, /^CLAUDE\.md$/, /^AGENTS\.md$/, /^package\.json$/, /^package-lock\.json$/, /^\.gitignore$/],
 };
 
 export function outsideLane(lane, files) {

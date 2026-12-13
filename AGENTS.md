@@ -20,7 +20,7 @@ The map agent makes the world visible: it integrates the ATLAS renderer and prov
 
 **Read-only for you:**
 - `src/contracts/**`: if the contract must change, write a request in `docs/map-notes.md` under "Contract change requests". Explain the change and why, and keep working against the current contract.
-- `src/sim/**`, `tools/**`, `data/**`, `tests/*` (files directly in `tests/`), `docs/00`–`04`, `README.md`, `CLAUDE.md`, `AGENTS.md`.
+- `src/sim/**`, `tools/**`, `data/**`, `tests/*` (files directly in `tests/`), the numbered docs (`docs/00-…`, `docs/01-…`, …), `README.md`, `CLAUDE.md`, `AGENTS.md`.
 
 **Rules of the lane:**
 1. **The map is a view, not a mind.** Never write simulation state, never decide anything the simulation decides (movement, combat, travel time beyond the geography's `days`, who owns what). Report what the player touched as `MapEvent`s.
@@ -35,7 +35,7 @@ The map agent makes the world visible: it integrates the ATLAS renderer and prov
 ### Simulation agent
 
 The simulation agent owns the simulation, the rules and the world laws.
-- **Lane:** `src/sim/**`, `src/contracts/**`, `tools/**`, `data/**`, `tests/*`, `docs/00`–`04`, `README.md`, `CLAUDE.md`, `AGENTS.md`, and `package.json` except `map:` scripts.
+- **Lane:** `src/sim/**`, `src/contracts/**`, `tools/**`, `data/**`, `tests/*`, the numbered docs (`docs/00-…`, `docs/01-…`, …), `README.md`, `CLAUDE.md`, `AGENTS.md`, and `package.json` except `map:` scripts.
 - **It does not touch** the map agent's lane (`src/map/**`, `tests/map/**`, `demo/map/**`, `vendor/atlas/**`, `docs/map-notes.md`).
 - **It answers contract change requests** in `docs/map-notes.md`, under the request.
 
