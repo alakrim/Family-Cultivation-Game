@@ -19,6 +19,7 @@ The project is between design and its first playable core. **The simulation core
 | [`docs/03-world-laws.md`](docs/03-world-laws.md) | Seeded world laws: what is fixed and what varies, the library of 22 laws (5 core), generation and constraints, sample worlds, how people learn the laws from their situation (teaching, senses, records), why powerful lineages are sure more often, who climbs past Foundation and on what beliefs, records that grow with appointed jobs, asking (or attacking) anyone, how NPCs learn, pre-history, emergence |
 | [`docs/04-map-requirements.md`](docs/04-map-requirements.md) | What the game needs from the map: the geography contract (counties, edges, regions, landmarks), the per-tick projection, events, look and feel, milestones with acceptance tests, and what the map must never do |
 | [`docs/05-simulation-core.md`](docs/05-simulation-core.md) | **The running simulation.** The year, people, cultivation, economy and reach, councils that decide from their members' temperaments, succession, challenges, schisms, conflict and peace terms, what the map sees, whether worlds stay alive (measured), and whether behaviour comes from the people (measured) |
+| [`docs/06-cultivators-as-people.md`](docs/06-cultivators-as-people.md) | **People with minds of their own (proposal).** What a cultivator is today and whether temperament shapes a life (measured), then wants, fears, plans, marks, being seen by others, and gifts and invitations between people |
 
 ## Working with several agents
 
@@ -45,6 +46,7 @@ npm run heights                   # whether great cultivators deter attack, and 
 npm run land                      # what holding land costs a faction: time, quarrels, spread, upkeep
 npm run treasures                 # rare treasures and seats: who seeks, who fights, who waits
 npm run provision                 # what a household's plenty or hunger does to its people
+npm run lives                     # whether temperament shapes a cultivator's life
 npm test                          # pins lethality, determinism, world laws and the simulation core
 ```
 

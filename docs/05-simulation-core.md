@@ -587,7 +587,7 @@ Under hawkish leaders, the same factions in the same worlds declare nearly 4 tim
 | 2 | Mortal kin | The player's choice. A merciful head who keeps many mortal kin pays for it | **Done (§2.1)**. Mercy pays off in cultivators over 60 years but leaves the household short of stones most often. Is that the trade you want, or should mercy be a plainer loss? |
 | 3 | Sect leadership | Usually the strongest, but doctrine plays a role. A few sects are led by a chosen heir or another arrangement | **Done (§5.5)** |
 | 4 | The pace of the heights | Leave it as it is for now | Done |
-| 5 | The player's council | Yes, but not as numbers on a screen. Victories and a rising name make the young look up to the leader, almost to worship. Defeats and little affection with the elders can end in betrayal with very little warning. A family's elders are usually of its blood, so they start closer | **Done (§5.6)** for every leader. The player's own intents come later. Should the player see the whispers at all, or only what their spies and the devoted report? |
+| 5 | The player's council | Yes, but not as numbers on a screen. Victories and a rising name make the young look up to the leader, almost to worship. Defeats and little affection with the elders can end in betrayal with very little warning. A family's elders are usually of its blood, so they start closer | **Done (§5.6)** for every leader. The player's own intents come later. What the player hears of plots: Draft 4, question 8 |
 | 6 | Family names / in-laws | A married-in head is taboo: soft annexation. Their children leading feels somewhat off if they were not raised under that roof | **Done (§5.4)** |
 
 **The owner's answers to Draft 4's questions:**

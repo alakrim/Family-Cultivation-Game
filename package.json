@@ -20,7 +20,8 @@
     "heights": "node tools/heights.ts",
     "land": "node tools/land.ts",
     "treasures": "node tools/treasures.ts",
-    "provision": "node tools/provision.ts"
+    "provision": "node tools/provision.ts",
+    "lives": "node tools/lives.ts"
   },
   "engines": {
     "node": ">=22.18"
