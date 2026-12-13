@@ -133,6 +133,7 @@ export function newPerson(w: World, T: Tuning, f: NewPerson): Person {
     nextAttempt: 0,
   };
   w.people.push(p);
+  w.living.push(p);
   if (p.father >= 0) w.people[p.father].children.push(id);
   if (p.mother >= 0) w.people[p.mother].children.push(id);
   return p;
@@ -159,9 +160,9 @@ export function isCloseKin(w: World, a: Person, b: Person): boolean {
 
 /** Living members of a faction, in id order. */
 export function members(w: World, faction: number): Person[] {
-  return w.people.filter((p) => p.faction === faction && p.died < 0);
+  return w.living.filter((p) => p.faction === faction && p.died < 0);
 }
 
 export function cultivators(w: World, faction: number): Person[] {
-  return w.people.filter((p) => p.faction === faction && p.died < 0 && p.realm >= 2);
+  return w.living.filter((p) => p.faction === faction && p.died < 0 && p.realm >= 2);
 }

@@ -34,7 +34,7 @@ export function speed(w: World, T: Tuning, p: Person, vein: Element | null): num
 }
 
 export function cultivate(w: World, T: Tuning): void {
-  for (const p of w.people) {
+  for (const p of w.living) {
     if (!alive(p) || p.realm < 1 || !p.rooted) continue;
     if (p.realm >= 6) continue;
     const vein = p.realm >= 2 ? chosenVein(w, p) : null;
@@ -93,7 +93,7 @@ function wantsToTry(w: World, T: Tuning, p: Person, chance: number): boolean {
 }
 
 export function breakthroughs(w: World, T: Tuning): void {
-  for (const p of w.people) {
+  for (const p of w.living) {
     if (!alive(p) || !p.rooted || p.realm < 1 || p.realm >= 6) continue;
     const layers = t(T, `layers.${REALM_KEYS[p.realm]}`);
     if (p.layer < layers || p.progress < 1000 || w.year < p.nextAttempt) continue;
@@ -110,7 +110,7 @@ export function breakthroughs(w: World, T: Tuning): void {
     // Acted out on beliefs: at the solar term they believe is their peak, on the vein they chose.
     const term = believedPeak(p) >= 0 ? believedPeak(p) : 0;
     const region = w.geo.counties[p.county].region;
-    const occupants = w.people.filter((q) => alive(q) && q.realm >= target && w.geo.counties[q.county].region === region).length;
+    const occupants = w.living.filter((q) => alive(q) && q.realm >= target && w.geo.counties[q.county].region === region).length;
     const kin = [p.father, p.mother, p.spouse, ...p.children].some((k) => k >= 0 && alive(w.people[k]) && w.people[k].county === p.county);
     const guard = p.faction >= 0 ? w.people.find((q) => alive(q) && q.faction === p.faction && q.realm > p.realm && q.county === p.county && q.id !== p.id) : undefined;
     const candidate = { roots: p.roots, method: p.method ?? 'earth', elixir, heartDemons: p.heartDemons, daoInjuries: p.daoInjuries, comprehension: p.comprehension, fortune: p.fortune, protector: guard ? guard.method ?? 'earth' : undefined };

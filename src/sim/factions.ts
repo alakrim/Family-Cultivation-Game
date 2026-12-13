@@ -4,17 +4,17 @@
 // leader brings new scores, so a faction's course can change overnight.
 
 import type { Decision, DecisionOption, Faction, Person, World } from './types.ts';
-import { TRAITS } from './types.ts';
+import { TRAITS, REALM_KEYS } from './types.ts';
 import { cursor, div, clamp, rand } from './util.ts';
 import { t, type Tuning } from './tuning.ts';
 import { age, alive, newPerson, rollRoots, fullName } from './people.ts';
 import { record } from './chronicle.ts';
-import { relation, foundFamily, remember } from './life.ts';
+import { relation, foundFamily, remember, die } from './life.ts';
 import { force, battle } from './conflict.ts';
 import { appointArchivist, factionInheritance, raiseBeliefs, upbringing } from './knowledge.ts';
 import { surname, sectName } from './names.ts';
 
-const living = (w: World, f: number) => w.people.filter((p) => p.faction === f && alive(p));
+const living = (w: World, f: number) => w.living.filter((p) => p.faction === f && alive(p));
 const ownCounties = (w: World, f: number) => w.counties.filter((c) => c.owner === f).map((c) => c.id);
 const countyValue = (w: World, id: number) => w.geo.counties[id].fertility + w.counties[id].veins.reduce((a, v) => a + v.grade * v.grade * 4, 0);
 
@@ -63,7 +63,9 @@ interface Situation {
   losses: number; // our people killed in battle in the last ten years
   shortage: boolean;
   powers: Map<number, number>;
+  prizes: Map<number, number>; // the best county each neighbour holds within our reach, by value
   threat: number; // the worst power edge a hostile neighbour has over us, in tens of percent
+  unrest: number; // the most restless county we hold
 }
 
 function neighbours(w: World, f: Faction, people: Person[]): number[] {
@@ -110,25 +112,30 @@ function score(w: World, T: Tuning, f: Faction, p: Person, o: DecisionOption, s:
   const pc = (trait: number, id: string) => div(trait * t(T, id), 100);
   const noise = (rand(w.seed, 'COUNCIL/noise', key, p.id, o.kind, o.target) % (2 * t(T, 'council.noise') + 1)) - t(T, 'council.noise');
   const theirs = o.target >= 0 && o.kind !== 'expand' ? s.powers.get(o.target) ?? 0 : 0;
-  const edge = theirs + s.own > 0 ? div(div(s.own * 1000, s.own + theirs) - 500, 100) : 0;
+  // Strength says whether a fight can be won, not whether it is worth having: its pull is capped, its warning is not.
+  const edge = Math.min(t(T, 'decision.edgeCap'), theirs + s.own > 0 ? div(div(s.own * 1000, s.own + theirs) - 500, 100) : 0);
   const share = theirs + s.own > 0 ? div(s.own * 100, s.own + theirs) : 50;
   const rel = o.target >= 0 && o.kind !== 'expand' ? f.relations[o.target]?.value ?? 0 : 0;
   const g = o.target >= 0 && o.kind !== 'expand' ? grudge(p, o.target) : 0;
   let u = 0;
   switch (o.kind) {
     case 'consolidate':
-      u = t(T, 'decision.consolidate.base') + pc(q.prudence, 'decision.consolidate.prudence') + s.losses * t(T, 'decision.consolidate.lossPerDeath');
+      u = t(T, 'decision.consolidate.base') + pc(q.prudence, 'decision.consolidate.prudence') + s.losses * t(T, 'decision.consolidate.lossPerDeath') + div(s.unrest * t(T, 'decision.consolidate.unrest'), 100);
       break;
     case 'expand':
       u = pc(q.ambition, 'decision.expand.ambition') + pc(q.greed, 'decision.expand.greed') + pc(q.prudence, 'decision.expand.prudence') + div(countyValue(w, o.target), 10) * t(T, 'decision.expand.value');
       break;
     case 'raid':
-      u = t(T, 'decision.raid.base') + pc(q.greed, 'decision.raid.greed') + pc(q.ruthlessness, 'decision.raid.ruthlessness') + pc(q.prudence, 'decision.raid.prudence') + pc(g, 'decision.raid.grudge') + edge * t(T, 'decision.raid.edge') + pc(rel, 'decision.raid.relation') + (s.shortage ? t(T, 'decision.raid.shortage') : 0);
+      // Loot within reach, as far as the raider can guess it, times the chance of getting it.
+      const loot = div(Math.min(w.factions[o.target].stones, t(T, 'decision.raid.lootCap')) * t(T, 'decision.raid.loot') * share, 100000);
+      u = t(T, 'decision.raid.base') + loot + pc(q.greed, 'decision.raid.greed') + pc(q.ruthlessness, 'decision.raid.ruthlessness') + pc(q.prudence, 'decision.raid.prudence') + pc(g, 'decision.raid.grudge') + edge * t(T, 'decision.raid.edge') + pc(rel, 'decision.raid.relation') + (s.shortage ? t(T, 'decision.raid.shortage') : 0);
       if (share < t(T, 'decision.acceptRatio')) u -= 1000;
       break;
     case 'war': {
       const ongoing = f.relations[o.target]?.war ? t(T, 'decision.war.ongoing') : 0;
-      u = t(T, 'decision.war.base') + ongoing + pc(q.ambition, 'decision.war.ambition') + pc(q.ruthlessness, 'decision.war.ruthlessness') + pc(q.pride, 'decision.war.pride') + pc(q.prudence, 'decision.war.prudence') + pc(g, 'decision.war.grudge') + edge * t(T, 'decision.war.edge') + pc(rel, 'decision.war.relation');
+      // What could be won, times the chance of winning it.
+      const prize = div((s.prizes.get(o.target) ?? 0) * t(T, 'decision.war.prize') * share, 1000);
+      u = t(T, 'decision.war.base') + ongoing + prize + pc(q.ambition, 'decision.war.ambition') + pc(q.ruthlessness, 'decision.war.ruthlessness') + pc(q.pride, 'decision.war.pride') + pc(q.prudence, 'decision.war.prudence') + pc(g, 'decision.war.grudge') + edge * t(T, 'decision.war.edge') + pc(rel, 'decision.war.relation');
       if (share < t(T, 'decision.acceptRatio') && !ongoing) u -= 1000;
       break;
     }
@@ -139,7 +146,7 @@ function score(w: World, T: Tuning, f: Faction, p: Person, o: DecisionOption, s:
       u = t(T, 'decision.ally.base') + pc(q.prudence, 'decision.ally.prudence') + pc(q.loyalty, 'decision.ally.loyalty') + pc(rel, 'decision.ally.relation') + pc(q.pride, 'decision.ally.pride') + s.threat * t(T, 'decision.ally.threat');
       break;
     case 'recruit': {
-      const cultivators = w.people.filter((x) => x.faction === f.id && alive(x) && x.realm >= 2).length;
+      const cultivators = w.living.filter((x) => x.faction === f.id && alive(x) && x.realm >= 2).length;
       u = t(T, 'decision.recruit.base') + pc(q.ambition, 'decision.recruit.ambition') + (cultivators < 8 ? t(T, 'decision.recruit.understaffed') : 0) + (f.stones >= t(T, 'recruit.cost') * t(T, 'recruit.youths') ? 0 : -200);
       break;
     }
@@ -153,8 +160,16 @@ function situation(w: World, T: Tuning, f: Faction, near: number[]): Situation {
   const own = force(w, T, f.id).total;
   let threat = 0;
   for (const g of near) if ((f.relations[g]?.value ?? 0) < 0) threat = Math.max(threat, div(((powers.get(g) ?? 0) - own) * 10, Math.max(1, own)));
-  const losses = w.people.filter((p) => p.faction === f.id && p.cause === 'battle' && p.died >= w.year - 10).length;
-  return { own, losses, shortage: !!f.shortage, powers, threat: clamp(threat, 0, 10) };
+  const losses = (f.fallen ?? []).filter((y) => y > w.year - 10).length;
+  const unrest = w.counties.reduce((m, c) => (c.owner === f.id ? Math.max(m, c.unrest) : m), 0);
+  const mine = new Set(ownCounties(w, f.id));
+  const prizes = new Map<number, number>();
+  for (const c of w.counties) {
+    if (c.owner < 0 || c.owner === f.id || !near.includes(c.owner)) continue;
+    if (mine.size && !w.adjacency[c.id].some((nb) => mine.has(nb))) continue;
+    prizes.set(c.owner, Math.max(prizes.get(c.owner) ?? 0, countyValue(w, c.id)));
+  }
+  return { own, losses, shortage: !!f.shortage, powers, prizes, threat: clamp(threat, 0, 10), unrest };
 }
 
 /** Run a council: every voice scores every option; the weighted sum decides. */
@@ -223,7 +238,16 @@ function recruit(w: World, T: Tuning, f: Faction): number {
   return afford;
 }
 
-function accepts(w: World, T: Tuning, g: Faction, kind: 'peace' | 'ally', other: number): boolean {
+/** What the weaker side offers for peace: the county the other wants most, or else a share of its stones. */
+function offerTerms(w: World, T: Tuning, f: Faction, g: Faction): { county: number; tribute: number } {
+  if (force(w, T, f.id).total >= force(w, T, g.id).total) return { county: -1, tribute: 0 };
+  const theirs = new Set(ownCounties(w, g.id));
+  const border = ownCounties(w, f.id).filter((c) => c !== f.seat && w.adjacency[c].some((nb) => theirs.has(nb)));
+  if (border.length) return { county: border.sort((a, b) => countyValue(w, a) - countyValue(w, b) || a - b)[0], tribute: 0 };
+  return { county: -1, tribute: div(f.stones * t(T, 'peace.tributePercent'), 100) };
+}
+
+function accepts(w: World, T: Tuning, g: Faction, kind: 'peace' | 'ally', other: number, terms = { county: -1, tribute: 0 }): boolean {
   const people = living(w, g.id);
   if (!people.length) return false;
   const near = neighbours(w, g, people);
@@ -233,7 +257,8 @@ function accepts(w: World, T: Tuning, g: Faction, kind: 'peace' | 'ally', other:
   let yes = 0;
   let no = 0;
   for (const { p, weight } of council(w, T, g, people)) {
-    const u = score(w, T, g, p, { kind, target: other, label: kind }, s, key);
+    const gain = terms.county >= 0 ? t(T, 'decision.peace.termsCounty') : terms.tribute > 0 ? t(T, 'decision.peace.termsTribute') : 0;
+    const u = score(w, T, g, p, { kind, target: other, label: kind }, s, key) + gain;
     const alt = kind === 'peace' ? score(w, T, g, p, { kind: 'war', target: other, label: 'war' }, s, key) : 0;
     if (u > alt) yes += weight;
     else no += weight;
@@ -251,6 +276,9 @@ export function act(w: World, T: Tuning, f: Faction, d: Decision): void {
     if (o.kind === 'raid' || o.kind === 'war') ten.aggressive++;
   }
   switch (o.kind) {
+    case 'consolidate':
+      for (const c of w.counties) if (c.owner === f.id) c.unrest = Math.max(0, c.unrest - t(T, 'unrest.consolidate'));
+      break;
     case 'expand':
       if (w.counties[o.target].owner < 0) {
         w.counties[o.target].owner = f.id;
@@ -297,7 +325,8 @@ export function act(w: World, T: Tuning, f: Faction, d: Decision): void {
     }
     case 'peace': {
       const g = w.factions[o.target];
-      if (accepts(w, T, g, 'peace', f.id)) {
+      const terms = offerTerms(w, T, f, g);
+      if (accepts(w, T, g, 'peace', f.id, terms)) {
         for (const [x, y] of [
           [f.id, g.id],
           [g.id, f.id],
@@ -307,7 +336,14 @@ export function act(w: World, T: Tuning, f: Faction, d: Decision): void {
           r.truceUntil = w.year + t(T, 'relation.truceYears');
           r.value = clamp(r.value + t(T, 'relation.peace'), -100, 100);
         }
-        record(w, 'peace', { factions: [f.id, g.id], why: reason, notability: 2 });
+        if (terms.county >= 0) {
+          w.counties[terms.county].owner = g.id;
+          record(w, 'peace.county', { factions: [f.id, g.id], county: terms.county, why: reason, notability: 2 });
+        } else if (terms.tribute > 0) {
+          f.stones -= terms.tribute;
+          g.stones += terms.tribute;
+          record(w, 'peace.tribute', { factions: [f.id, g.id], x: terms.tribute, why: reason, notability: 2 });
+        } else record(w, 'peace', { factions: [f.id, g.id], why: reason, notability: 2 });
       } else record(w, 'peace.refused', { factions: [f.id, g.id], notability: 1 });
       break;
     }
@@ -358,12 +394,20 @@ function endFaction(w: World, f: Faction, reason: string): void {
   f.ended = w.year;
   f.endReason = reason;
   for (const c of w.counties) if (c.owner === f.id) c.owner = -1;
-  for (const p of w.people) if (alive(p) && p.faction === f.id) p.faction = -1;
+  for (const p of w.living) if (alive(p) && p.faction === f.id) p.faction = -1;
   for (const other of w.factions) {
     const r = other.relations[f.id];
     if (r) r.war = r.alliance = false;
   }
   record(w, 'ended', { factions: [f.id], x: reason, notability: 2 });
+}
+
+/** A new leader: grievances against the old one lapse, and the old course is noted to compare with. */
+function setLeader(w: World, f: Faction, next: Person, people: Person[]): void {
+  const before = f.tenure && f.tenure.decisions >= 3 ? div(f.tenure.aggressive * 100, f.tenure.decisions) : null;
+  f.leader = next.id;
+  f.tenure = { leader: next.id, since: w.year, aggressive: 0, decisions: 0, before };
+  for (const p of people) p.dissent = 0;
 }
 
 function succession(w: World, T: Tuning, f: Faction, people: Person[]): void {
@@ -373,11 +417,75 @@ function succession(w: World, T: Tuning, f: Faction, people: Person[]): void {
     endFaction(w, f, 'no one was left to lead it');
     return;
   }
-  const before = f.tenure && f.tenure.decisions >= 3 ? div(f.tenure.aggressive * 100, f.tenure.decisions) : null;
-  f.leader = next.id;
-  f.tenure = { leader: next.id, since: w.year, aggressive: 0, decisions: 0, before };
-  for (const p of people) p.dissent = 0;
+  setLeader(w, f, next, people);
   if (old >= 0) record(w, 'succession', { people: [next.id, old], factions: [f.id], notability: f.kind === 'sect' ? 3 : 2 });
+}
+
+/**
+ * Where the strongest leads, someone who has grown stronger than the leader may
+ * say so. Whether they do comes from who they are: ambitious, not loyal, and not
+ * fond of the leader. The duel is decided by strength, with luck.
+ */
+function challenge(w: World, T: Tuning, f: Faction, people: Person[]): void {
+  if (f.succession !== 'strongest' || f.leader < 0) return;
+  const leader = w.people[f.leader];
+  const rivals = people
+    .filter((p) => p.id !== leader.id && p.realm > leader.realm && age(w, p) >= 20 && p.personality.ambition >= t(T, 'challenge.ambition') && p.personality.loyalty < t(T, 'challenge.loyalty') && opinion(w, p, leader) < 0)
+    .sort((a, b) => b.realm - a.realm || b.personality.ambition - a.personality.ambition || a.id - b.id);
+  if (!rivals.length) return;
+  const rival = rivals[0];
+  const pa = t(T, `power.${REALM_KEYS[rival.realm]}`);
+  const pd = t(T, `power.${REALM_KEYS[leader.realm]}`);
+  const key = rand(w.seed, 'CHALLENGE', w.year, f.id, rival.id);
+  const won = key % 1000 < div(pa * 1000, pa + pd);
+  const loser = won ? leader : rival;
+  const fatal = rand(w.seed, 'CHALLENGE/fatal', key) % 100 < t(T, 'challenge.deathPercent');
+  if (won) setLeader(w, f, rival, people);
+  record(w, won ? 'challenge.won' : 'challenge.lost', { people: [rival.id, leader.id], factions: [f.id], x: fatal ? ', and did not survive it' : '', notability: 2 });
+  if (fatal) die(w, T, loser, 'duel', { killer: (won ? rival : leader).id, county: loser.county });
+  else {
+    loser.faction = -1; // the loser leaves
+    remember(loser, { year: w.year, kind: 'humiliated', person: (won ? rival : leader).id, faction: f.id, weight: -50 });
+  }
+}
+
+/**
+ * A household feeds only so many mortal kin. When there are more grown mortals
+ * than its land supports, those furthest from the head's line move out to live
+ * among the commoners; their own children are no longer followed.
+ */
+function movesOut(w: World, T: Tuning, f: Faction, people: Person[]): void {
+  const room = t(T, 'family.mortalsPerCounty') * Math.max(1, ownCounties(w, f.id).length);
+  const grown = people.filter((p) => p.realm === 0 && age(w, p) >= 16 && p.id !== f.leader);
+  if (grown.length <= room) return;
+  const head = w.people[f.leader];
+  const close = new Set<number>([head.spouse, head.father, head.mother, ...head.children]);
+  const distance = (p: Person) => (close.has(p.id) ? 0 : close.has(p.father) || close.has(p.mother) ? 1 : 2);
+  const order = grown.sort((a, b) => distance(b) - distance(a) || a.born - b.born || a.id - b.id);
+  for (const p of order.slice(0, grown.length - room)) {
+    p.faction = -1;
+    if (p.spouse >= 0 && w.people[p.spouse].faction === f.id && w.people[p.spouse].realm === 0) w.people[p.spouse].faction = -1;
+  }
+}
+
+/** Factions that fight the same enemy warm to each other: the beginning of a coalition. */
+function commonEnemies(w: World, T: Tuning): void {
+  for (const h of w.factions) {
+    if (h.ended >= 0) continue;
+    const foes = Object.entries(h.relations)
+      .filter(([k, r]) => r.war && w.factions[Number(k)].ended < 0)
+      .map(([k]) => Number(k))
+      .sort((a, b) => a - b);
+    for (let i = 0; i < foes.length; i++)
+      for (let j = i + 1; j < foes.length; j++)
+        for (const [x, y] of [
+          [foes[i], foes[j]],
+          [foes[j], foes[i]],
+        ]) {
+          const r = relation(w, x, y);
+          if (!r.war) r.value = clamp(r.value + t(T, 'relation.commonEnemy'), -100, 100);
+        }
+  }
 }
 
 function schism(w: World, T: Tuning, f: Faction, people: Person[]): void {
@@ -415,6 +523,7 @@ function schism(w: World, T: Tuning, f: Faction, people: Person[]): void {
 }
 
 export function factionYear(w: World, T: Tuning): void {
+  commonEnemies(w, T);
   for (const f of w.factions) {
     if (f.ended >= 0) continue;
     let people = living(w, f.id);
@@ -434,7 +543,15 @@ export function factionYear(w: World, T: Tuning): void {
       if (f.doctrine && f.doctrine !== now) record(w, 'doctrine', { factions: [f.id], x: now === 'stronger' ? 'the parent with more roots' : `the ${now}`, y: f.doctrine === 'stronger' ? 'the parent with more roots' : `the ${f.doctrine}`, notability: 2 });
       f.doctrine = now;
     }
-    for (const p of people) p.dissent = Math.max(0, p.dissent - t(T, 'dissent.decay'));
+    if (f.kind === 'family') movesOut(w, T, f, people);
+    // The strong who are not heard grow restless, as far as their ambition outruns their loyalty.
+    const heard = new Set(council(w, T, f, people).map((s) => s.p.id));
+    for (const p of people) {
+      if (!heard.has(p.id) && p.realm >= t(T, 'schism.minRealm')) p.dissent += div(Math.max(0, p.personality.ambition - p.personality.loyalty) * t(T, 'dissent.unheard'), 100);
+      p.dissent = Math.max(0, p.dissent - t(T, 'dissent.decay'));
+    }
+    challenge(w, T, f, people);
+    people = living(w, f.id);
     for (const r of Object.values(f.relations)) {
       if (r.value > t(T, 'relation.feudFloor') && !r.war) r.value += r.value > 0 ? -Math.min(r.value, t(T, 'relation.decay')) : Math.min(-r.value, t(T, 'relation.decay'));
     }

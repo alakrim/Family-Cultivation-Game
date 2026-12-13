@@ -13,15 +13,16 @@ export const XUN_PER_YEAR = 36;
 
 /** A compact, stable picture of the state, hashed once a year to catch any drift. */
 export function stateDigest(w: World): string {
-  const people = w.people.map((p) => `${p.id}:${p.died}:${p.faction}:${p.county}:${p.realm}.${p.layer}.${p.progress}:${p.spouse}:${p.dissent}:${p.memories.length}`).join('|');
+  const people = w.living.map((p) => `${p.id}:${p.died}:${p.faction}:${p.county}:${p.realm}.${p.layer}.${p.progress}:${p.spouse}:${p.dissent}:${p.memories.length}`).join('|');
   const factions = w.factions.map((f) => `${f.id}:${f.ended}:${f.leader}:${f.seat}:${f.stones}:${f.grain}:${f.archivist}:${Object.entries(f.relations).map(([k, r]) => `${k}=${r.value}${r.war ? 'w' : ''}${r.alliance ? 'a' : ''}`).join(',')}`).join('|');
   const counties = w.counties.map((c) => `${c.owner}:${c.mortals}:${c.unrest}`).join('|');
-  return `${w.year}#${w.chronicle.length}#${people}#${factions}#${counties}`;
+  return `${w.year}#${w.people.length}#${w.chronicle.length}#${people}#${factions}#${counties}`;
 }
 
 export function step(w: World, T: Tuning = DEFAULT_SIM_TUNING): void {
   const xun = w.tick % XUN_PER_YEAR;
   if (xun === 0) {
+    w.living = w.living.filter((p) => p.died < 0);
     deaths(w, T);
     growUp(w, T);
     births(w, T);

@@ -4,11 +4,19 @@
 
 import type { World } from './types.ts';
 import { REALM_KEYS } from './types.ts';
-import { div, clamp } from './util.ts';
+import { div, clamp, rand } from './util.ts';
 import { t, type Tuning } from './tuning.ts';
 import { alive } from './people.ts';
+import { record } from './chronicle.ts';
+import { distanceToSeat } from './reach.ts';
 
 export function economy(w: World, T: Tuning): void {
+  // Holding land takes people: a faction with too few members for its counties feels it in every one.
+  const held = new Map<number, number>();
+  const hands = new Map<number, number>();
+  for (const c of w.counties) if (c.owner >= 0) held.set(c.owner, (held.get(c.owner) ?? 0) + 1);
+  for (const p of w.living) if (p.faction >= 0 && alive(p) && p.realm >= 1 && held.has(p.faction)) hands.set(p.faction, (hands.get(p.faction) ?? 0) + 1);
+  const thin = (f: number) => Math.max(0, (held.get(f) ?? 0) - div(hands.get(f) ?? 0, t(T, 'reach.membersPerCounty')));
   // Income: taxes and veins.
   for (const c of w.counties) {
     const g = w.geo.counties[c.id];
@@ -16,12 +24,24 @@ export function economy(w: World, T: Tuning): void {
     const raided = c.lastRaided === w.year;
     if (raided) c.mortals = c.mortals - div(c.mortals * t(T, 'economy.raidLoss'), 1000);
     else c.mortals = Math.min(cap, c.mortals + div(c.mortals * t(T, 'economy.mortalGrowth'), 1000));
-    c.unrest = clamp(c.unrest + (raided ? 20 : -5), 0, 100);
-    if (c.owner < 0) continue;
+    if (c.owner < 0) {
+      c.unrest = clamp(c.unrest - t(T, 'unrest.calm'), 0, 100);
+      continue;
+    }
+    // Rule thins with distance from the seat: far counties pay less and grow restless.
+    const far = Math.max(0, distanceToSeat(w, c.id) - t(T, 'reach.freeDays'));
+    c.unrest = clamp(c.unrest + (raided ? t(T, 'unrest.raid') : 0) - t(T, 'unrest.calm') + div(far * t(T, 'unrest.perTenDays'), 10) + thin(c.owner) * t(T, 'unrest.perMissingHand'), 0, 100);
     const f = w.factions[c.owner];
+    if (c.unrest >= t(T, 'unrest.revoltAt') && c.id !== f.seat && rand(w.seed, 'REVOLT', w.year, c.id) % 100 < t(T, 'unrest.revoltChance')) {
+      c.owner = -1;
+      c.unrest = div(c.unrest, 2);
+      record(w, 'revolt', { factions: [f.id], county: c.id, notability: 2 });
+      continue;
+    }
     const harvest = div(c.mortals * g.fertility, 1000);
-    f.grain += div(harvest * t(T, 'economy.taxPercent'), 100);
-    for (const v of c.veins) f.stones += v.grade * v.grade * t(T, 'economy.veinStones');
+    const reach = Math.max(t(T, 'reach.minTax'), 100 - far * t(T, 'reach.taxLossPerDay'));
+    f.grain += div(div(harvest * t(T, 'economy.taxPercent'), 100) * reach * (200 - c.unrest), 20000);
+    for (const v of c.veins) f.stones += div(v.grade * v.grade * t(T, 'economy.veinStones') * reach, 100);
   }
   // Grain is traded for stones; mercenaries earn from escort work.
   for (const f of w.factions) {
@@ -33,7 +53,7 @@ export function economy(w: World, T: Tuning): void {
   // Upkeep: every cultivator draws stones; when there are not enough, everyone cultivates slower.
   const upkeep = new Map<number, number>();
   const band = new Map<number, number>();
-  for (const p of w.people) {
+  for (const p of w.living) {
     if (!alive(p) || p.faction < 0) continue;
     if (p.realm >= 2) upkeep.set(p.faction, (upkeep.get(p.faction) ?? 0) + t(T, `upkeep.${REALM_KEYS[Math.min(p.realm, 6)]}`));
     band.set(p.faction, (band.get(p.faction) ?? 0) + 1);

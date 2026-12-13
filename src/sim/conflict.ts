@@ -16,7 +16,7 @@ export interface Force {
 }
 
 export function force(w: World, T: Tuning, f: number): Force {
-  const fighters = w.people.filter((p) => p.faction === f && alive(p) && p.realm >= 1 && age(w, p) >= 16);
+  const fighters = w.living.filter((p) => p.faction === f && alive(p) && p.realm >= 1 && age(w, p) >= 16);
   let total = 0;
   let best = 0;
   for (const p of fighters) {
@@ -102,19 +102,20 @@ export function battle(w: World, T: Tuning, a: Faction, d: Faction, county: numb
 
 export function takeCounty(w: World, T: Tuning, a: Faction, d: Faction, county: number): void {
   w.counties[county].owner = a.id;
+  w.counties[county].unrest = Math.max(w.counties[county].unrest, t(T, 'unrest.conquest'));
   if (a.seat < 0) a.seat = county;
   record(w, 'county.taken', { factions: [a.id, d.id], county, notability: 2 });
   if (d.seat === county) {
     const rest = w.counties.filter((c) => c.owner === d.id).map((c) => c.id);
     d.seat = rest.length ? rest[0] : -1;
-    for (const p of w.people) if (alive(p) && p.faction === d.id && p.county === county) p.county = d.seat >= 0 ? d.seat : county;
+    for (const p of w.living) if (alive(p) && p.faction === d.id && p.county === county) p.county = d.seat >= 0 ? d.seat : county;
   }
   // A faction with no land and no one left who can fight is finished.
   const left = force(w, T, d.id);
   if (d.seat < 0 && left.fighters.length === 0) {
     d.ended = w.year;
     d.endReason = `destroyed by ${a.name}`;
-    for (const p of w.people) if (alive(p) && p.faction === d.id) p.faction = -1;
+    for (const p of w.living) if (alive(p) && p.faction === d.id) p.faction = -1;
     record(w, 'absorbed', { factions: [d.id, a.id], county, notability: 3 });
   }
 }

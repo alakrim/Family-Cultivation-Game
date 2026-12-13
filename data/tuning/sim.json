@@ -684,6 +684,90 @@
    "status": "placeholder",
    "unit": "permille"
   },
+  "reach.freeDays": {
+   "label": "Days of travel from the seat that rule reaches without loss",
+   "value": 15,
+   "min": 0,
+   "max": 60,
+   "status": "placeholder"
+  },
+  "reach.taxLossPerDay": {
+   "label": "Percent of tax and vein income lost per day beyond that",
+   "value": 2,
+   "min": 0,
+   "max": 10,
+   "status": "placeholder"
+  },
+  "reach.minTax": {
+   "label": "The least share of income a far county still pays (percent)",
+   "value": 20,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "reach.membersPerCounty": {
+   "label": "Cultivators a faction needs for each county it holds",
+   "value": 3,
+   "min": 1,
+   "max": 20,
+   "status": "placeholder"
+  },
+  "unrest.perMissingHand": {
+   "label": "Yearly unrest in every county, per county held beyond what its members can hold",
+   "value": 3,
+   "min": 0,
+   "max": 20,
+   "status": "placeholder"
+  },
+  "unrest.calm": {
+   "label": "Unrest that fades each year on its own",
+   "value": 5,
+   "min": 0,
+   "max": 30,
+   "status": "placeholder"
+  },
+  "unrest.raid": {
+   "label": "Unrest from being raided or fought over",
+   "value": 20,
+   "min": 0,
+   "max": 60,
+   "status": "placeholder"
+  },
+  "unrest.perTenDays": {
+   "label": "Yearly unrest per ten days of distance beyond the free reach",
+   "value": 5,
+   "min": 0,
+   "max": 30,
+   "status": "placeholder"
+  },
+  "unrest.conquest": {
+   "label": "Unrest of a county just conquered",
+   "value": 50,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "unrest.consolidate": {
+   "label": "Unrest calmed in every county when a faction keeps to itself for a year",
+   "value": 20,
+   "min": 0,
+   "max": 60,
+   "status": "placeholder"
+  },
+  "unrest.revoltAt": {
+   "label": "Unrest at which a county may throw off its ruler",
+   "value": 90,
+   "min": 50,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "unrest.revoltChance": {
+   "label": "Chance per year a county that restless revolts (percent)",
+   "value": 30,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
   "council.size": {
    "label": "Elders on a council besides the leader",
    "value": 4,
@@ -721,7 +805,7 @@
   },
   "decision.consolidate.base": {
    "label": "Consolidate: base appeal",
-   "value": 25,
+   "value": 15,
    "min": -100,
    "max": 100,
    "status": "placeholder"
@@ -739,6 +823,13 @@
    "value": 6,
    "min": 0,
    "max": 50,
+   "status": "placeholder"
+  },
+  "decision.consolidate.unrest": {
+   "label": "Wish to keep to itself per point of unrest in its most restless county (percent)",
+   "value": 60,
+   "min": 0,
+   "max": 200,
    "status": "placeholder"
   },
   "decision.expand.ambition": {
@@ -826,6 +917,20 @@
    "max": 100,
    "status": "placeholder"
   },
+  "decision.raid.loot": {
+   "label": "Wish to raid per hundred stones the target holds (times the chance of success)",
+   "value": 10,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "decision.raid.lootCap": {
+   "label": "Most stones a raider counts on, however rich the target",
+   "value": 2000,
+   "min": 0,
+   "max": 100000,
+   "status": "placeholder"
+  },
   "decision.raid.shortage": {
    "label": "Extra wish to raid when short of spirit stones",
    "value": 15,
@@ -896,10 +1001,17 @@
    "status": "placeholder"
   },
   "decision.war.ongoing": {
-   "label": "Extra wish to press a war already under way",
-   "value": 30,
+   "label": "Extra wish to press a war already under way (sunk cost)",
+   "value": 10,
    "min": 0,
    "max": 100,
+   "status": "placeholder"
+  },
+  "decision.war.prize": {
+   "label": "Wish for war per ten points of value of the best enemy county within reach",
+   "value": 3,
+   "min": 0,
+   "max": 20,
    "status": "placeholder"
   },
   "decision.peace.prudence": {
@@ -943,7 +1055,7 @@
   },
   "decision.peace.edge": {
    "label": "Peace: per 10% of power advantage",
-   "value": -30,
+   "value": -15,
    "min": -100,
    "max": 0,
    "status": "placeholder"
@@ -967,6 +1079,27 @@
    "value": 20,
    "min": 0,
    "max": 80,
+   "status": "placeholder"
+  },
+  "decision.peace.termsCounty": {
+   "label": "Wish to accept peace when a county is offered with it",
+   "value": 60,
+   "min": 0,
+   "max": 200,
+   "status": "placeholder"
+  },
+  "decision.peace.termsTribute": {
+   "label": "Wish to accept peace when tribute is offered with it",
+   "value": 30,
+   "min": 0,
+   "max": 200,
+   "status": "placeholder"
+  },
+  "peace.tributePercent": {
+   "label": "Share of its stones a weaker side offers as tribute for peace (percent)",
+   "value": 30,
+   "min": 0,
+   "max": 100,
    "status": "placeholder"
   },
   "decision.ally.prudence": {
@@ -1045,6 +1178,13 @@
    "status": "placeholder",
    "unit": "%"
   },
+  "decision.edgeCap": {
+   "label": "Most that superior strength adds to the wish to fight, in steps of ten percent of power share",
+   "value": 2,
+   "min": 0,
+   "max": 5,
+   "status": "placeholder"
+  },
   "dissent.minGap": {
    "label": "Score gap at which being overruled breeds dissent",
    "value": 15,
@@ -1065,6 +1205,34 @@
    "value": 5,
    "min": 0,
    "max": 50,
+   "status": "placeholder"
+  },
+  "dissent.unheard": {
+   "label": "Yearly dissent of a strong member outside the council, per point their ambition exceeds their loyalty (percent)",
+   "value": 15,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "challenge.ambition": {
+   "label": "Least ambition to challenge a weaker leader",
+   "value": 60,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "challenge.loyalty": {
+   "label": "Challengers have loyalty below this",
+   "value": 50,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "challenge.deathPercent": {
+   "label": "Chance a leadership duel is to the death (percent)",
+   "value": 40,
+   "min": 0,
+   "max": 100,
    "status": "placeholder"
   },
   "schism.dissent": {
@@ -1165,6 +1333,13 @@
    "value": 25,
    "min": -100,
    "max": 100,
+   "status": "placeholder"
+  },
+  "relation.commonEnemy": {
+   "label": "Yearly warming between factions at war with the same enemy",
+   "value": 6,
+   "min": 0,
+   "max": 30,
    "status": "placeholder"
   },
   "memory.fadePerYear": {
@@ -1320,6 +1495,13 @@
    "value": 4,
    "min": 1,
    "max": 50,
+   "status": "placeholder"
+  },
+  "family.mortalsPerCounty": {
+   "label": "Grown mortal kin a family household feeds per county it holds",
+   "value": 8,
+   "min": 1,
+   "max": 100,
    "status": "placeholder"
   }
  }

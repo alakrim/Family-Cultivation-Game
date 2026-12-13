@@ -113,6 +113,8 @@ export interface Faction {
   tenure?: { leader: number; since: number; aggressive: number; decisions: number; before: number | null };
   /** The doctrine on inheritance last announced, to notice when the records change it. */
   doctrine?: string;
+  /** The year each of its people fell in battle, the last ten years only. */
+  fallen?: number[];
 }
 
 export interface Vein {
@@ -165,7 +167,9 @@ export interface World {
   geo: Geography;
   adjacency: number[][]; // county -> neighbouring counties, sorted
   counties: CountyState[];
-  people: Person[];
+  people: Person[]; // everyone who ever lived, by id
+  /** Derived, never saved: everyone not long dead, in id order. Pruned once a year; still check alive(). */
+  living: Person[];
   factions: Faction[];
   chronicle: ChronicleEvent[];
   hashes: string[]; // one per completed year

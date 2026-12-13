@@ -155,6 +155,7 @@ export function createWorld(seedText: string | number, options: WorldOptions = {
     adjacency,
     counties: geo.counties.map((c): CountyState => ({ id: c.id, owner: -1, mortals: c.area * c.fertility * t(T, 'world.mortalsPerCell'), unrest: 0, veins: [], lastRaided: -100 })),
     people: [],
+    living: [],
     factions: [],
     chronicle: [],
     hashes: [],
