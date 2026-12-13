@@ -1742,11 +1742,25 @@
    "max": 10,
    "status": "placeholder"
   },
-  "plot.whisperPercent": {
-   "label": "Chance each recruit leaves a whisper in the chronicle (the only clue)",
-   "value": 25,
+  "plot.seenPercent": {
+   "label": "Chance one of the faction's people sees a plotter win someone over (percent); the plotter's guile halves it at most. The one who saw tells the leader as one who refuses a plotter would",
+   "value": 50,
    "min": 0,
    "max": 100,
+   "status": "placeholder"
+  },
+  "plot.heardNotice": {
+   "label": "Each whisper of a plot the leader has heard adds this to their chance a year to see through it (percent, for a leader of guile 100; half that at guile 0)",
+   "value": 15,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "report.years": {
+   "label": "Years a leader keeps in mind what their people told them",
+   "value": 10,
+   "min": 1,
+   "max": 50,
    "status": "placeholder"
   },
   "plot.noticePer": {

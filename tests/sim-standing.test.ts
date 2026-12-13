@@ -38,3 +38,37 @@ test('defeats breed plots and betrayal; victories breed devotion', () => {
   const strikes = (r: Record<string, number>) => r.schism + r.coup + r['coup.failed'];
   assert.ok(strikes(shame) > 2 * strikes(glory) + 2, `strikes ${strikes(shame)} after defeats vs ${strikes(glory)} after victories`);
 });
+
+test('a leader hears of a plot only if someone who saw it tells them', async () => {
+  const { seenBy, devoted } = await import('../src/sim/factions.ts');
+  const { remember } = await import('../src/sim/life.ts');
+  const { hear, heardLines } = await import('../src/sim/reports.ts');
+  const w = createWorld('Standing Test B');
+  runYears(w, 20);
+  const f = w.factions.find((x) => x.ended < 0 && w.living.filter((p) => p.faction === x.id && p.died < 0 && p.id !== x.leader && p.realm >= 1 && w.year - p.born >= 16).length >= 3)!;
+  const [by, q, s] = w.living.filter((p) => p.faction === f.id && p.died < 0 && p.id !== f.leader && p.realm >= 1 && w.year - p.born >= 16).slice(0, 3);
+  for (const p of [by, q, s]) p.county = f.seat;
+  by.personality.guile = 0;
+  const plot = { by: by.id, against: f.leader, since: w.year, members: [by.id], aim: 'breakaway' as const };
+  const sure = { ...T, 'plot.seenPercent': 100 };
+  // Loved: the one who saw it is devoted, and tells.
+  f.tenure!.renown = 100;
+  remember(s, { year: w.year, kind: 'helped', person: f.leader, faction: f.id, weight: 100 });
+  assert.ok(devoted(w, s, f));
+  assert.equal(seenBy(w, sure, f, plot, q, [by, q, s], new Set([by.id]))?.id, s.id);
+  // Hated: the one who saw it favours the plotter, and keeps quiet.
+  f.tenure!.renown = -100;
+  remember(s, { year: w.year, kind: 'humiliated', person: f.leader, faction: f.id, weight: -100 });
+  remember(s, { year: w.year, kind: 'humiliated', person: f.leader, faction: f.id, weight: -100 });
+  remember(s, { year: w.year, kind: 'helped', person: by.id, faction: f.id, weight: 100 });
+  assert.equal(seenBy(w, sure, f, plot, q, [by, q, s], new Set([by.id])), null);
+  // Nobody there to see it.
+  s.county = (f.seat + 1) % w.counties.length;
+  assert.equal(seenBy(w, sure, f, plot, q, [by, q, s], new Set([by.id])), null);
+  // What the leader heard is kept a while, with who said it.
+  hear(w, T, f, { kind: 'whisper', people: [by.id, q.id, s.id], faction: f.id });
+  assert.match(heardLines(w, f).at(-1)!, /says .* have been seen together more than usual/);
+  w.year += T['report.years'] + 1;
+  hear(w, T, f, { kind: 'whisper', people: [q.id, by.id, s.id], faction: f.id });
+  assert.equal(f.heard!.length, 1);
+});

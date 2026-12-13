@@ -263,23 +263,28 @@ The owner's answer: victories and a rising name should make the young look up to
 | Coming to light | A leader of ruthlessness 60 or more has the plotter put to death; a gentler one casts them out, and does not take them back |
 | Breakaway | A plotter who could not lead in the leader's place (in a family, one not of the blood raised there) plans to leave. Once a year has passed and someone has joined, they go, with all who favour them (§5.2) |
 | Coup | A plotter who could lead, and is ruthless, plans to kill the leader. Only the leader and the devoted stand in the way; the rest wait to see who wins. They strike when stronger than those guards, or after 6 years regardless. Strength decides, with luck. The killer leads; the dead leader's kin remember it |
-| Clues | Each recruitment leaves a whisper in the chronicle one time in four: "Ning Qingxin and He Yingzhu of Grey Lanterns have been seen together more than usual." That is all anyone sees until the plot comes to light or strikes |
+| Clues | The owner: a leader hears only what spies and devoted members report. When a plotter wins someone over, one of the faction's grown people where they met sees it half the time (less if the plotter is cunning: down to a quarter). The one who saw keeps quiet if they favour the plotter; tells if devoted; otherwise tells as one who refuses a plotter would, as far as they are loyal. The leader then has heard: "Tao Lan says Ning Qingxin and He Yingzhu have been seen together more than usual." Each whisper heard makes the leader likelier to see through the plot, as far as they are cunning. No one else hears it. Spies are not in the game yet |
+| What a leader has heard | Each faction keeps what its leader was told in the last 10 years, with who told it (`reports.ts`). It is not proof. For the player's faction, this is what the player reads; the same rule holds for every leader |
 
 `npm run standing -- 12 30` takes 12 worlds at year 30, gives every leader one record, and counts what their own people do over the next 30 years:
 
 | | Great victories (renown 100) | As they are | Bitter defeats (renown −100) |
 |---|---|---|---|
-| Members devoted to the leader at once (%) | 59 | 0 | 0 |
-| The young holding the leader in awe (chronicle) | 78 | 0 | 0 |
-| Whispers (the only clue) | 3 | 10 | 63 |
-| Plots told to the leader | 8 | 2 | 0 |
-| Plots the leader uncovered | 0 | 0 | 5 |
-| Breakaways | 2 | 6 | 26 |
-| Coups | 0 | 3 | 20 |
-| Coups that failed | 1 | 4 | 13 |
-| Leaders still leading at the end | 68 of 150 | 66 of 150 | 55 of 150 |
+| Members devoted to the leader at once (%) | 86 | 1 | 0 |
+| The young holding the leader in awe (chronicle) | 94 | 0 | 0 |
+| Whispers of plots reported to the leader | 1 | 0 | 1 |
+| Plots told to the leader by one asked to join | 6 | 8 | 1 |
+| Plots the leader uncovered | 0 | 0 | 7 |
+| …of them after hearing whispers | 0 | 0 | 0 |
+| Plots that struck with no whisper heard | 3 | 6 | 37 |
+| Breakaways | 1 | 3 | 18 |
+| Coups | 2 | 2 | 8 |
+| Coups that failed | 1 | 1 | 11 |
+| Leaders still leading at the end | 98 of 176 | 98 of 176 | 92 of 176 |
 
-After victories, most members are devoted and the devoted report plots. After defeats, nobody tells, and there are more than four times as many breakaways and coups as under leaders left as they are (59 against 13). There is about one whisper per plot.
+After victories, most members are devoted. Few plot, and those asked to join tell. After defeats, nobody tells, and there are about six times as many breakaways and coups as under leaders left as they are (37 against 6).
+
+**Whispers are rare, and that comes from the people.** Over 6 worlds of 300 years, plotters won someone over 412 times. 94 times no one else lived where they met; 107 times someone saw. 71 of those who saw favoured the plotter, because plots grow where the leader is disliked. 8 whispers reached a leader. A loved leader is warned by those who refuse the plotter; a disliked one hears almost nothing, and only spies could change that (not in yet).
 
 A real betrayal, from seed "Jade River":
 
@@ -548,6 +553,7 @@ Under hawkish leaders, the same factions in the same worlds declare nearly 4 tim
 | `src/sim/factions.ts` | Councils, decisions and their peril, peace terms, succession, challenges, stewards, dissent, plots, desertion, coalitions |
 | `src/sim/lineage.ts` | Blood, roof and close kin (§5.4) |
 | `src/sim/standing.ts` | Renown and admiration (§5.6); plots and coups are in `factions.ts` |
+| `src/sim/reports.ts` | What a faction's leader has been told, and by whom (§5.6) |
 | `src/sim/power.ts` | What one cultivator counts for: realm, layer, wounds, seat (§6.1) |
 | `src/sim/treasures.ts` | Rare treasures and seats (§6.3) |
 | `src/sim/conflict.ts` | Forces, battles, duels between experts, devastation, raids, conquest |
@@ -595,4 +601,4 @@ Under hawkish leaders, the same factions in the same worlds declare nearly 4 tim
 | 5 | Seats in play | Seats are for longer games | Decided: the pace stays |
 | 6 | Border seats and ownerless seats | Asked again in plainer words | Open |
 | 7 | Mercy toward mortal kin | Later | Parked |
-| 8 | Whispers of plots | The player hears only what spies and devoted members report | Next |
+| 8 | Whispers of plots | The player hears only what spies and devoted members report | **Done (§5.6)**. Devotion (opinion 100) is rare in ordinary worlds (under 1% of members), so I let anyone who saw tell as far as they are loyal, unless they favour the plotter. Is that what you meant by "devoted members", or only the truly devoted? |

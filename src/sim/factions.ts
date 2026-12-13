@@ -20,6 +20,7 @@ import { surname, sectName } from './names.ts';
 import { acclaim, fadeRenown, renownRegard } from './standing.ts';
 import { personPower } from './power.ts';
 import type { Plot } from './types.ts';
+import { hear } from './reports.ts';
 
 const living = (w: World, f: number) => w.living.filter((p) => p.faction === f && alive(p));
 const ownCounties = (w: World, f: number) => w.counties.filter((c) => c.owner === f).map((c) => c.id);
@@ -719,8 +720,9 @@ const strength = (w: World, T: Tuning, list: Person[]) => list.reduce((s, p) => 
  * Plots (owner's answer, docs/05 §5.6). Discontent does not break out at once: an
  * ambitious, restless member starts a plot and wins others over in secret, by what
  * each of them thinks of the plotter and of the leader. The devoted refuse and tell;
- * the loyal may tell. The leader may notice, as far as they are cunning. Only faint
- * whispers reach the chronicle until the plot comes to light or strikes.
+ * the loyal may tell. The devoted who see the plotters meet may tell the leader of it
+ * (owner: only what spies and devoted members report); the leader may see through it,
+ * as far as they are cunning and as much as they have heard.
  */
 function plots(w: World, T: Tuning, f: Faction, people: Person[]): void {
   const leader = w.people[f.leader];
@@ -763,15 +765,23 @@ function plots(w: World, T: Tuning, f: Faction, people: Person[]): void {
       if (l > 0 && !faithful) {
         pl.members.push(q.id);
         inPlot.add(q.id);
-        if (rand(w.seed, 'PLOT/whisper', w.year, pl.by, q.id) % 100 < t(T, 'plot.whisperPercent')) record(w, 'plot.whisper', { people: [pl.by, q.id], factions: [f.id], notability: 0 });
+        const witness = seenBy(w, T, f, pl, q, people, inPlot);
+        if (witness) {
+          pl.heard = (pl.heard ?? 0) + 1;
+          hear(w, T, f, { kind: 'whisper', people: [pl.by, q.id, witness.id], faction: f.id });
+          record(w, 'plot.whisper', { people: [pl.by, q.id, witness.id, f.leader], factions: [f.id], notability: 0 });
+        }
       } else if (faithful || rand(w.seed, 'PLOT/tell', w.year, pl.by, q.id) % 100 < div(q.personality.loyalty * t(T, 'plot.tellPercent'), 100)) {
         teller = q;
         break;
       }
     }
-    // The leader's own eye: the more who know, the likelier a cunning leader notices.
-    if (!teller && rand(w.seed, 'PLOT/notice', w.year, pl.by) % 100 < div(leader.personality.guile * pl.members.length * t(T, 'plot.noticePer'), 100)) teller = leader;
+    // The leader's own eye: the more who know, the likelier a cunning leader notices; each
+    // whisper heard makes it likelier, as far as the leader is cunning enough to read it.
+    const eye = div(leader.personality.guile * pl.members.length * t(T, 'plot.noticePer'), 100) + div((pl.heard ?? 0) * t(T, 'plot.heardNotice') * (50 + div(leader.personality.guile, 2)), 100);
+    if (!teller && rand(w.seed, 'PLOT/notice', w.year, pl.by) % 100 < eye) teller = leader;
     if (teller) {
+      if (teller === leader && pl.heard) w.stats['plot.foundOnWhispers'] = (w.stats['plot.foundOnWhispers'] ?? 0) + 1;
       exposePlot(w, T, f, pl, teller);
       continue;
     }
@@ -781,6 +791,7 @@ function plots(w: World, T: Tuning, f: Faction, people: Person[]): void {
       const guard = strength(w, T, [leader, ...people.filter((q) => !inPlot.has(q.id) && q.realm >= 1 && devoted(w, q, f))]);
       const mine = strength(w, T, pl.members.map((id) => w.people[id]));
       if (pl.members.length >= t(T, 'plot.minMembers') && (mine * 100 >= guard * t(T, 'plot.coupRatio') || waited)) {
+        if (!pl.heard) w.stats['plot.struckUnheard'] = (w.stats['plot.struckUnheard'] ?? 0) + 1;
         coup(w, T, f, pl, people, inPlot);
         return;
       }
@@ -788,6 +799,7 @@ function plots(w: World, T: Tuning, f: Faction, people: Person[]): void {
     }
     // A breakaway needs less secrecy: once a few are won over, they go.
     if (pl.members.length >= t(T, 'plot.minMembers') && w.year - pl.since >= t(T, 'plot.breakawayDelay')) {
+      if (!pl.heard) w.stats['plot.struckUnheard'] = (w.stats['plot.struckUnheard'] ?? 0) + 1;
       f.plots = f.plots.filter((x) => x !== pl);
       // When the banner is raised, those who favour the rebel go too, with the rebel's household.
       const followers = people.filter((q) => q.id !== by.id && q.id !== f.leader && (pl.members.includes(q.id) || (lean(q) > 0 && !devoted(w, q, f)) || q.spouse === by.id || q.father === by.id || q.mother === by.id));
@@ -795,6 +807,24 @@ function plots(w: World, T: Tuning, f: Faction, people: Person[]): void {
       return; // one break a year is plenty
     }
   }
+}
+
+/**
+ * Did someone see the plotter win `q` over, and tell the leader? One of the faction's
+ * grown people where the two met may see it, less often if the plotter is cunning.
+ * One who favours the plotter keeps quiet; the devoted always tell; others tell as one
+ * who refuses a plotter would, as far as they are loyal.
+ */
+export function seenBy(w: World, T: Tuning, f: Faction, pl: Plot, q: Person, people: Person[], inPlot: Set<number>): Person | null {
+  const by = w.people[pl.by];
+  const leader = w.people[f.leader];
+  const there = people.filter((s) => s.id !== f.leader && s.id !== q.id && !inPlot.has(s.id) && age(w, s) >= 16 && (s.county === by.county || s.county === q.county));
+  if (!there.length) return null;
+  if (rand(w.seed, 'PLOT/seen', w.year, pl.by, q.id) % 100 >= div(t(T, 'plot.seenPercent') * (100 - div(by.personality.guile, 2)), 100)) return null;
+  const s = there[rand(w.seed, 'PLOT/witness', w.year, pl.by, q.id) % there.length];
+  if (devoted(w, s, f)) return s;
+  if (opinion(w, s, leader) <= opinion(w, s, by)) return null;
+  return rand(w.seed, 'PLOT/report', w.year, pl.by, q.id) % 100 < div(s.personality.loyalty * t(T, 'plot.tellPercent'), 100) ? s : null;
 }
 
 /** A plot comes to light. The leader has the plotter put to death or cast out, as ruthless as they are. */

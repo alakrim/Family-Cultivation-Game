@@ -23,11 +23,12 @@ function personWithFaction(w: World, id: number): string {
   return f ? `${fullName(p)} of ${f.name}` : `${fullName(p)} (a rogue cultivator)`;
 }
 
-export function record(w: World, kind: string, r: Record_): ChronicleEvent {
+/** A template filled in with names, as anyone would say it. */
+export function render(w: World, kind: string, r: Record_): string {
   const people = r.people ?? [];
   const factions = r.factions ?? [];
   const template = TEMPLATES[kind] ?? kind;
-  const text = template.replace(/\{(pf|p|f|c|x|y)(\d?)\}/g, (_m, k: string, n: string) => {
+  return template.replace(/\{(pf|p|f|c|x|y)(\d?)\}/g, (_m, k: string, n: string) => {
     const i = Number(n || 0);
     if (k === 'p') return people[i] >= 0 ? fullName(w.people[people[i]]) : 'someone';
     if (k === 'pf') return people[i] >= 0 ? personWithFaction(w, people[i]) : 'someone';
@@ -36,6 +37,12 @@ export function record(w: World, kind: string, r: Record_): ChronicleEvent {
     if (k === 'x') return String(r.x ?? '');
     return String(r.y ?? '');
   }).replace(/s's\b/g, "s'");
+}
+
+export function record(w: World, kind: string, r: Record_): ChronicleEvent {
+  const people = r.people ?? [];
+  const factions = r.factions ?? [];
+  const text = render(w, kind, r);
   const e: ChronicleEvent = {
     year: w.year,
     term: Math.floor(((w.tick % 36) * 2) / 3),

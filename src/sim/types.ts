@@ -132,6 +132,8 @@ export interface Faction {
   tenure?: { leader: number; since: number; aggressive: number; decisions: number; before: number | null; legitimacy?: number; renown?: number; revered?: boolean; regentFor?: number };
   /** Plots against the leader. Hidden: only those in them know, until they come to light or strike. */
   plots?: Plot[];
+  /** What its leader has been told by its people, the last `report.years` years (reports.ts). */
+  heard?: Report[];
   /** The doctrine on inheritance last announced, to notice when the records change it. */
   doctrine?: string;
   /** The year each of its people fell in battle, the last ten years only. */
@@ -147,6 +149,15 @@ export interface Plot {
   since: number;
   members: number[]; // the plotter first
   aim: 'coup' | 'breakaway';
+  heard?: number; // whispers of it that have reached the leader
+}
+
+/** Something a faction's leader was told: what, about whom, and by whom. Not proof. */
+export interface Report {
+  year: number;
+  kind: string; // a template in data/content/chronicle.json, as "report.<kind>"
+  people: number[]; // whom it names, then the teller last
+  faction: number; // whose people it is about
 }
 
 export interface Vein {

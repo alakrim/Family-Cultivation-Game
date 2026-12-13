@@ -28,8 +28,10 @@ export function standing(seed: string, years: number, renown: number | null) {
       if (devoted(w, p, f)) devotedNow++;
     }
   }
+  const before = { ...w.stats };
   runYears(w, years);
   const out: Record<string, number> = { devotedPercent: Math.round((devotedNow * 100) / Math.max(1, members)), stillLeading: 0 };
+  for (const k of ['plot.foundOnWhispers', 'plot.struckUnheard']) out[k] = (w.stats[k] ?? 0) - (before[k] ?? 0);
   for (const k of KINDS) out[k] = 0;
   for (const e of w.chronicle) if (e.year >= WARMUP && KINDS.includes(e.kind) && leaders.has(e.factions[e.kind === 'schism' ? 1 : 0])) out[e.kind]++;
   for (const [f, l] of leaders) if (w.factions[f].ended < 0 && w.factions[f].leader === l) out.stillLeading++;
@@ -53,9 +55,11 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const lines: [string, (r: any) => string | number][] = [
     ['Members devoted to the leader at once (%)', (r) => r.devotedPercent],
     ['The young holding the leader in awe (chronicle)', (r) => r.awe],
-    ['Whispers (the only clue)', (r) => r['plot.whisper']],
-    ['Plots told to the leader', (r) => r['plot.told']],
+    ['Whispers of plots reported to the leader', (r) => r['plot.whisper']],
+    ['Plots told to the leader by one asked to join', (r) => r['plot.told']],
     ['Plots the leader uncovered', (r) => r['plot.found']],
+    ['…of them after hearing whispers', (r) => r['plot.foundOnWhispers']],
+    ['Plots that struck with no whisper heard', (r) => r['plot.struckUnheard']],
     ['Breakaways', (r) => r.schism],
     ['Coups', (r) => r.coup],
     ['Coups that failed', (r) => r['coup.failed']],
