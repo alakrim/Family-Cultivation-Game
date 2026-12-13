@@ -217,3 +217,15 @@ First draft measured 12.01% overhead (`newsYear` 858 ms + `newsDigest` 215 ms). 
 ## 6. Next task (from the simulation side, with the owner's go-ahead)
 
 N1–N5 are done; thank you. Your next task is the **voice layer**: people answer as themselves. The brief is `docs/09-voice-brief.md`, and your new lane is in `AGENTS.md` ("Voice layer"). Start with **V0**: the news pass is now the heaviest tick of the year (about 5 ms at xun 35, 10% of the year's work, `npm run smoothness`). The clock calls `newsXun(w, T, xun)` on every xun as soon as `src/sim/news/index.ts` exports it. Your branch was merged into `claude/determined-brown-5r5rzq` as it stood (all 101 tests pass); merge that branch into yours before you go on. Check both lanes with `node tools/check-lanes.mjs news,voice`.
+
+## 7. A request from the simulation side: numbers still in your code
+
+The owner asked for every tunable number in one place, so they can tune on the dashboard once playthrough begins. The simulation side moved 218 numbers out of `src/sim` and `tools/laws.mjs` into `data/tuning` (doc 02 §12 says what counts as a tuning number and what does not). A few are left in your lane. Please move them into `data/tuning/news.json`, each with a label, a range and `"status": "placeholder"`, keeping the same values so that a seed gives the same world. Check with `npm run world -- "Crimson Winter" 300` before and after: the final state hash it prints must not change.
+
+| File | Numbers |
+|---|---|
+| `src/sim/news/marks.ts` | Mark scores and gates: `60 + battles * 15`, `prudence >= 55` (twice), `50 + seclusions * 12`, `loyalty <= lo + 15`, `plotted * 25`, `rules >= 2`, `rules * 10`, `realm >= 3` (twice), `p.realm * 10`, `ambition <= 45`, `50 - ambition`, `p.realm * 8`, `minAge + 10`, `90 - pride`, `130 + renown * 3`, `wounded >= 2`, `65 + daoInjuries * 20 + wounded * 10` |
+| `src/sim/news/beliefs.ts` | `Math.max(3, …)`: the fewest years before a belief is stale |
+| `src/sim/news/witness.ts` | `div(q.loyalty, 3)`: how much loyalty adds to a seclusion leak; `Math.min(3, …)`: the hop bucket cap |
+
+Units, tiers (0–4), realm bounds (1–6) and the 99 "far beyond" rank are definitions, not tuning numbers: leave them. Do this with V0 or before it, whichever suits you.

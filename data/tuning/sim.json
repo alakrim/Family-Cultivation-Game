@@ -70,6 +70,776 @@
    "status": "placeholder",
    "unit": "years"
   },
+  "world.companyAgeMin": {
+   "label": "Companies at the start: fewest years since founding",
+   "value": 5,
+   "min": 0,
+   "max": 200,
+   "unit": "years",
+   "status": "placeholder"
+  },
+  "world.companyAgeMax": {
+   "label": "Companies at the start: most years since founding",
+   "value": 40,
+   "min": 0,
+   "max": 200,
+   "unit": "years",
+   "status": "placeholder"
+  },
+  "world.founderLifeLeft": {
+   "label": "Founders at the start: years of life they have left at least",
+   "value": 5,
+   "min": 0,
+   "max": 50,
+   "unit": "years",
+   "status": "placeholder"
+  },
+  "world.founderLifeSpread": {
+   "label": "Founders at the start: more life left, up to their realm's lifespan divided by this",
+   "value": 3,
+   "min": 1,
+   "max": 10,
+   "status": "placeholder"
+  },
+  "world.archiveShare": {
+   "label": "Starting records: share of a faction's members whose lives its records already hold",
+   "value": 50,
+   "min": 0,
+   "max": 100,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "world.sect.extraCountiesMin": {
+   "label": "Sects at the start: fewest counties held beside the seat",
+   "value": 1,
+   "min": 0,
+   "max": 6,
+   "status": "placeholder"
+  },
+  "world.sect.extraCountiesMax": {
+   "label": "Sects at the start: most counties held beside the seat",
+   "value": 2,
+   "min": 0,
+   "max": 6,
+   "status": "placeholder"
+  },
+  "world.sect.stonesMin": {
+   "label": "Sects at the start: fewest spirit stones",
+   "value": 300,
+   "min": 0,
+   "max": 5000,
+   "status": "placeholder"
+  },
+  "world.sect.stonesMax": {
+   "label": "Sects at the start: most spirit stones",
+   "value": 599,
+   "min": 0,
+   "max": 5000,
+   "status": "placeholder"
+  },
+  "world.master.femalePercent": {
+   "label": "Sect masters at the start: chance of a woman",
+   "value": 30,
+   "min": 0,
+   "max": 100,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "world.master.realm": {
+   "label": "Sect masters at the start: realm (4 = Spirit Refinement)",
+   "value": 4,
+   "min": 2,
+   "max": 6,
+   "status": "placeholder"
+  },
+  "world.master.layerMin": {
+   "label": "Sect masters at the start: lowest layer",
+   "value": 1,
+   "min": 1,
+   "max": 9,
+   "status": "placeholder"
+  },
+  "world.master.layerMax": {
+   "label": "Sect masters at the start: highest layer",
+   "value": 4,
+   "min": 1,
+   "max": 9,
+   "status": "placeholder"
+  },
+  "world.master.ageMin": {
+   "label": "Sect masters at the start: youngest age",
+   "value": 220,
+   "min": 10,
+   "max": 2000,
+   "unit": "years",
+   "status": "placeholder"
+  },
+  "world.master.ageMax": {
+   "label": "Sect masters at the start: oldest age",
+   "value": 420,
+   "min": 10,
+   "max": 2000,
+   "unit": "years",
+   "status": "placeholder"
+  },
+  "world.master.leanPercent": {
+   "label": "Sect masters at the start: chance they cultivate the seat's vein element",
+   "value": 100,
+   "min": 0,
+   "max": 100,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "world.elder.countMin": {
+   "label": "Sects at the start: fewest elders",
+   "value": 2,
+   "min": 0,
+   "max": 10,
+   "status": "placeholder"
+  },
+  "world.elder.countMax": {
+   "label": "Sects at the start: most elders",
+   "value": 4,
+   "min": 0,
+   "max": 10,
+   "status": "placeholder"
+  },
+  "world.elder.femalePercent": {
+   "label": "Sect elders at the start: chance of a woman",
+   "value": 35,
+   "min": 0,
+   "max": 100,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "world.elder.realm": {
+   "label": "Sect elders at the start: realm (3 = Foundation Establishment)",
+   "value": 3,
+   "min": 2,
+   "max": 6,
+   "status": "placeholder"
+  },
+  "world.elder.layerMin": {
+   "label": "Sect elders at the start: lowest layer",
+   "value": 1,
+   "min": 1,
+   "max": 9,
+   "status": "placeholder"
+  },
+  "world.elder.layerMax": {
+   "label": "Sect elders at the start: highest layer",
+   "value": 5,
+   "min": 1,
+   "max": 9,
+   "status": "placeholder"
+  },
+  "world.elder.ageMin": {
+   "label": "Sect elders at the start: youngest age",
+   "value": 70,
+   "min": 10,
+   "max": 2000,
+   "unit": "years",
+   "status": "placeholder"
+  },
+  "world.elder.ageMax": {
+   "label": "Sect elders at the start: oldest age",
+   "value": 200,
+   "min": 10,
+   "max": 2000,
+   "unit": "years",
+   "status": "placeholder"
+  },
+  "world.elder.leanPercent": {
+   "label": "Sect elders at the start: chance they cultivate the seat's vein element",
+   "value": 50,
+   "min": 0,
+   "max": 100,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "world.inner.countMin": {
+   "label": "Sects at the start: fewest inner disciples",
+   "value": 4,
+   "min": 0,
+   "max": 20,
+   "status": "placeholder"
+  },
+  "world.inner.countMax": {
+   "label": "Sects at the start: most inner disciples",
+   "value": 7,
+   "min": 0,
+   "max": 20,
+   "status": "placeholder"
+  },
+  "world.inner.femalePercent": {
+   "label": "Inner disciples at the start: chance of a woman",
+   "value": 40,
+   "min": 0,
+   "max": 100,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "world.inner.realm": {
+   "label": "Inner disciples at the start: realm (2 = Qi Condensation)",
+   "value": 2,
+   "min": 2,
+   "max": 6,
+   "status": "placeholder"
+  },
+  "world.inner.layerMin": {
+   "label": "Inner disciples at the start: lowest layer",
+   "value": 5,
+   "min": 1,
+   "max": 9,
+   "status": "placeholder"
+  },
+  "world.inner.layerMax": {
+   "label": "Inner disciples at the start: highest layer",
+   "value": 9,
+   "min": 1,
+   "max": 9,
+   "status": "placeholder"
+  },
+  "world.inner.ageMin": {
+   "label": "Inner disciples at the start: youngest age",
+   "value": 25,
+   "min": 10,
+   "max": 2000,
+   "unit": "years",
+   "status": "placeholder"
+  },
+  "world.inner.ageMax": {
+   "label": "Inner disciples at the start: oldest age",
+   "value": 70,
+   "min": 10,
+   "max": 2000,
+   "unit": "years",
+   "status": "placeholder"
+  },
+  "world.inner.leanPercent": {
+   "label": "Inner disciples at the start: chance they cultivate the seat's vein element",
+   "value": 40,
+   "min": 0,
+   "max": 100,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "world.outer.countMin": {
+   "label": "Sects at the start: fewest outer disciples",
+   "value": 5,
+   "min": 0,
+   "max": 30,
+   "status": "placeholder"
+  },
+  "world.outer.countMax": {
+   "label": "Sects at the start: most outer disciples",
+   "value": 9,
+   "min": 0,
+   "max": 30,
+   "status": "placeholder"
+  },
+  "world.outer.femalePercent": {
+   "label": "Outer disciples at the start: chance of a woman",
+   "value": 45,
+   "min": 0,
+   "max": 100,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "world.outer.realm": {
+   "label": "Outer disciples at the start: realm (2 = Qi Condensation)",
+   "value": 2,
+   "min": 2,
+   "max": 6,
+   "status": "placeholder"
+  },
+  "world.outer.layerMin": {
+   "label": "Outer disciples at the start: lowest layer",
+   "value": 1,
+   "min": 1,
+   "max": 9,
+   "status": "placeholder"
+  },
+  "world.outer.layerMax": {
+   "label": "Outer disciples at the start: highest layer",
+   "value": 4,
+   "min": 1,
+   "max": 9,
+   "status": "placeholder"
+  },
+  "world.outer.ageMin": {
+   "label": "Outer disciples at the start: youngest age",
+   "value": 13,
+   "min": 10,
+   "max": 2000,
+   "unit": "years",
+   "status": "placeholder"
+  },
+  "world.outer.ageMax": {
+   "label": "Outer disciples at the start: oldest age",
+   "value": 28,
+   "min": 10,
+   "max": 2000,
+   "unit": "years",
+   "status": "placeholder"
+  },
+  "world.outer.leanPercent": {
+   "label": "Outer disciples at the start: chance they cultivate the seat's vein element",
+   "value": 0,
+   "min": 0,
+   "max": 100,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "world.family.seatChoices": {
+   "label": "Families at the start: a seat is picked among the best free counties, at least this many",
+   "value": 4,
+   "min": 1,
+   "max": 75,
+   "status": "placeholder"
+  },
+  "world.family.seatBestPercent": {
+   "label": "Families at the start: ... or this share of the free counties, if more",
+   "value": 50,
+   "min": 1,
+   "max": 100,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "world.family.stonesMin": {
+   "label": "Families at the start: fewest spirit stones",
+   "value": 40,
+   "min": 0,
+   "max": 5000,
+   "status": "placeholder"
+  },
+  "world.family.stonesMax": {
+   "label": "Families at the start: most spirit stones",
+   "value": 119,
+   "min": 0,
+   "max": 5000,
+   "status": "placeholder"
+  },
+  "world.head.femalePercent": {
+   "label": "Family heads at the start: chance of a woman",
+   "value": 20,
+   "min": 0,
+   "max": 100,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "world.head.highPercent": {
+   "label": "Family heads at the start: chance of the higher realm",
+   "value": 60,
+   "min": 0,
+   "max": 100,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "world.head.highRealm": {
+   "label": "Family heads at the start: the higher realm (3 = Foundation Establishment)",
+   "value": 3,
+   "min": 2,
+   "max": 6,
+   "status": "placeholder"
+  },
+  "world.head.highLayerMin": {
+   "label": "Family heads at the higher realm: lowest layer",
+   "value": 1,
+   "min": 1,
+   "max": 9,
+   "status": "placeholder"
+  },
+  "world.head.highLayerMax": {
+   "label": "Family heads at the higher realm: highest layer",
+   "value": 4,
+   "min": 1,
+   "max": 9,
+   "status": "placeholder"
+  },
+  "world.head.highAgeMin": {
+   "label": "Family heads at the higher realm: youngest age",
+   "value": 70,
+   "min": 10,
+   "max": 2000,
+   "unit": "years",
+   "status": "placeholder"
+  },
+  "world.head.highAgeMax": {
+   "label": "Family heads at the higher realm: oldest age",
+   "value": 160,
+   "min": 10,
+   "max": 2000,
+   "unit": "years",
+   "status": "placeholder"
+  },
+  "world.head.lowRealm": {
+   "label": "Family heads at the start: the lower realm (2 = Qi Condensation)",
+   "value": 2,
+   "min": 2,
+   "max": 6,
+   "status": "placeholder"
+  },
+  "world.head.lowLayerMin": {
+   "label": "Family heads at the lower realm: lowest layer",
+   "value": 6,
+   "min": 1,
+   "max": 9,
+   "status": "placeholder"
+  },
+  "world.head.lowLayerMax": {
+   "label": "Family heads at the lower realm: highest layer",
+   "value": 9,
+   "min": 1,
+   "max": 9,
+   "status": "placeholder"
+  },
+  "world.head.lowAgeMin": {
+   "label": "Family heads at the lower realm: youngest age",
+   "value": 50,
+   "min": 10,
+   "max": 2000,
+   "unit": "years",
+   "status": "placeholder"
+  },
+  "world.head.lowAgeMax": {
+   "label": "Family heads at the lower realm: oldest age",
+   "value": 90,
+   "min": 10,
+   "max": 2000,
+   "unit": "years",
+   "status": "placeholder"
+  },
+  "world.spouse.cultivatorPercent": {
+   "label": "Heads' spouses at the start: chance they cultivate (else mortal)",
+   "value": 60,
+   "min": 0,
+   "max": 100,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "world.spouse.realm": {
+   "label": "Heads' spouses who cultivate: realm (2 = Qi Condensation)",
+   "value": 2,
+   "min": 1,
+   "max": 6,
+   "status": "placeholder"
+  },
+  "world.spouse.layerMin": {
+   "label": "Heads' spouses at the start: lowest layer",
+   "value": 2,
+   "min": 1,
+   "max": 9,
+   "status": "placeholder"
+  },
+  "world.spouse.layerMax": {
+   "label": "Heads' spouses at the start: highest layer",
+   "value": 7,
+   "min": 1,
+   "max": 9,
+   "status": "placeholder"
+  },
+  "world.spouse.youngerMin": {
+   "label": "Heads' spouses at the start: fewest years younger than the head (negative: older)",
+   "value": -5,
+   "min": -50,
+   "max": 50,
+   "unit": "years",
+   "status": "placeholder"
+  },
+  "world.spouse.youngerMax": {
+   "label": "Heads' spouses at the start: most years younger than the head",
+   "value": 15,
+   "min": -50,
+   "max": 50,
+   "unit": "years",
+   "status": "placeholder"
+  },
+  "world.kids.countMin": {
+   "label": "Families at the start: fewest grown children of the head",
+   "value": 2,
+   "min": 0,
+   "max": 10,
+   "status": "placeholder"
+  },
+  "world.kids.countMax": {
+   "label": "Families at the start: most grown children of the head",
+   "value": 4,
+   "min": 0,
+   "max": 10,
+   "status": "placeholder"
+  },
+  "world.kids.femalePercent": {
+   "label": "Heads' children at the start: chance of a daughter",
+   "value": 50,
+   "min": 0,
+   "max": 100,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "world.kids.ageMin": {
+   "label": "Heads' children at the start: youngest age",
+   "value": 14,
+   "min": 1,
+   "max": 200,
+   "unit": "years",
+   "status": "placeholder"
+  },
+  "world.kids.ageMax": {
+   "label": "Heads' children at the start: oldest age",
+   "value": 70,
+   "min": 1,
+   "max": 500,
+   "unit": "years",
+   "status": "placeholder"
+  },
+  "world.kids.parentAgeMin": {
+   "label": "Heads' children at the start: the head was at least this old at their birth",
+   "value": 18,
+   "min": 10,
+   "max": 100,
+   "unit": "years",
+   "status": "placeholder"
+  },
+  "world.kids.yearsPerLayer": {
+   "label": "Heads' children at the start: one Qi Condensation layer per this many years of age",
+   "value": 6,
+   "min": 1,
+   "max": 30,
+   "unit": "years",
+   "status": "placeholder"
+  },
+  "world.kids.lifeLeft": {
+   "label": "Heads' children at the start: years of life they have left at least",
+   "value": 20,
+   "min": 0,
+   "max": 200,
+   "unit": "years",
+   "status": "placeholder"
+  },
+  "world.captain.femalePercent": {
+   "label": "Company captains at the start: chance of a woman",
+   "value": 15,
+   "min": 0,
+   "max": 100,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "world.captain.highPercent": {
+   "label": "Company captains at the start: chance of the higher realm",
+   "value": 50,
+   "min": 0,
+   "max": 100,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "world.captain.highRealm": {
+   "label": "Company captains at the start: the higher realm (3 = Foundation Establishment)",
+   "value": 3,
+   "min": 2,
+   "max": 6,
+   "status": "placeholder"
+  },
+  "world.captain.lowRealm": {
+   "label": "Company captains at the start: the lower realm (2 = Qi Condensation)",
+   "value": 2,
+   "min": 2,
+   "max": 6,
+   "status": "placeholder"
+  },
+  "world.captain.layerMin": {
+   "label": "Company captains at the start: lowest layer",
+   "value": 1,
+   "min": 1,
+   "max": 9,
+   "status": "placeholder"
+  },
+  "world.captain.layerMax": {
+   "label": "Company captains at the start: highest layer",
+   "value": 9,
+   "min": 1,
+   "max": 9,
+   "status": "placeholder"
+  },
+  "world.captain.ageMin": {
+   "label": "Company captains at the start: youngest age",
+   "value": 40,
+   "min": 10,
+   "max": 2000,
+   "unit": "years",
+   "status": "placeholder"
+  },
+  "world.captain.ageMax": {
+   "label": "Company captains at the start: oldest age",
+   "value": 110,
+   "min": 10,
+   "max": 2000,
+   "unit": "years",
+   "status": "placeholder"
+  },
+  "world.band.countMin": {
+   "label": "Companies at the start: fewest fighters besides the captain",
+   "value": 4,
+   "min": 0,
+   "max": 30,
+   "status": "placeholder"
+  },
+  "world.band.countMax": {
+   "label": "Companies at the start: most fighters besides the captain",
+   "value": 8,
+   "min": 0,
+   "max": 30,
+   "status": "placeholder"
+  },
+  "world.band.femalePercent": {
+   "label": "Company fighters at the start: chance of a woman",
+   "value": 25,
+   "min": 0,
+   "max": 100,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "world.band.realm": {
+   "label": "Company fighters at the start: realm (2 = Qi Condensation)",
+   "value": 2,
+   "min": 2,
+   "max": 6,
+   "status": "placeholder"
+  },
+  "world.band.layerMin": {
+   "label": "Company fighters at the start: lowest layer",
+   "value": 2,
+   "min": 1,
+   "max": 9,
+   "status": "placeholder"
+  },
+  "world.band.layerMax": {
+   "label": "Company fighters at the start: highest layer",
+   "value": 8,
+   "min": 1,
+   "max": 9,
+   "status": "placeholder"
+  },
+  "world.band.ageMin": {
+   "label": "Company fighters at the start: youngest age",
+   "value": 20,
+   "min": 10,
+   "max": 2000,
+   "unit": "years",
+   "status": "placeholder"
+  },
+  "world.band.ageMax": {
+   "label": "Company fighters at the start: oldest age",
+   "value": 60,
+   "min": 10,
+   "max": 2000,
+   "unit": "years",
+   "status": "placeholder"
+  },
+  "world.company.stonesMin": {
+   "label": "Companies at the start: fewest spirit stones",
+   "value": 60,
+   "min": 0,
+   "max": 5000,
+   "status": "placeholder"
+  },
+  "world.company.stonesMax": {
+   "label": "Companies at the start: most spirit stones",
+   "value": 119,
+   "min": 0,
+   "max": 5000,
+   "status": "placeholder"
+  },
+  "world.rogue.femalePercent": {
+   "label": "Rogue cultivators at the start: chance of a woman",
+   "value": 35,
+   "min": 0,
+   "max": 100,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "world.rogue.highPercent": {
+   "label": "Rogue cultivators at the start: chance of the higher realm",
+   "value": 15,
+   "min": 0,
+   "max": 100,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "world.rogue.highRealm": {
+   "label": "Rogue cultivators at the start: the higher realm (3 = Foundation Establishment)",
+   "value": 3,
+   "min": 2,
+   "max": 6,
+   "status": "placeholder"
+  },
+  "world.rogue.highLayerMin": {
+   "label": "Rogues at the higher realm: lowest layer",
+   "value": 1,
+   "min": 1,
+   "max": 9,
+   "status": "placeholder"
+  },
+  "world.rogue.highLayerMax": {
+   "label": "Rogues at the higher realm: highest layer",
+   "value": 3,
+   "min": 1,
+   "max": 9,
+   "status": "placeholder"
+  },
+  "world.rogue.highAgeMin": {
+   "label": "Rogues at the higher realm: youngest age",
+   "value": 60,
+   "min": 10,
+   "max": 2000,
+   "unit": "years",
+   "status": "placeholder"
+  },
+  "world.rogue.highAgeMax": {
+   "label": "Rogues at the higher realm: oldest age",
+   "value": 160,
+   "min": 10,
+   "max": 2000,
+   "unit": "years",
+   "status": "placeholder"
+  },
+  "world.rogue.lowRealm": {
+   "label": "Rogue cultivators at the start: the lower realm (2 = Qi Condensation)",
+   "value": 2,
+   "min": 2,
+   "max": 6,
+   "status": "placeholder"
+  },
+  "world.rogue.lowLayerMin": {
+   "label": "Rogues at the lower realm: lowest layer",
+   "value": 1,
+   "min": 1,
+   "max": 9,
+   "status": "placeholder"
+  },
+  "world.rogue.lowLayerMax": {
+   "label": "Rogues at the lower realm: highest layer",
+   "value": 9,
+   "min": 1,
+   "max": 9,
+   "status": "placeholder"
+  },
+  "world.rogue.lowAgeMin": {
+   "label": "Rogues at the lower realm: youngest age",
+   "value": 18,
+   "min": 10,
+   "max": 2000,
+   "unit": "years",
+   "status": "placeholder"
+  },
+  "world.rogue.lowAgeMax": {
+   "label": "Rogues at the lower realm: oldest age",
+   "value": 80,
+   "min": 10,
+   "max": 2000,
+   "unit": "years",
+   "status": "placeholder"
+  },
   "vein.baseChance": {
    "label": "Chance a county holds a spirit vein",
    "value": 12,
@@ -101,6 +871,105 @@
    "max": 100,
    "status": "placeholder",
    "unit": "%"
+  },
+  "vein.waterRiver": {
+   "label": "A county with a river at least this big may hold a water vein",
+   "value": 2,
+   "min": 0,
+   "max": 5,
+   "status": "placeholder"
+  },
+  "vein.woodForest": {
+   "label": "A county at least this forested may hold a wood vein",
+   "value": 50,
+   "min": 0,
+   "max": 100,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "vein.highRelief": {
+   "label": "A county at least this rugged may hold a metal, earth or thunder vein",
+   "value": 2,
+   "min": 0,
+   "max": 5,
+   "status": "placeholder"
+  },
+  "vein.iceBelow": {
+   "label": "A county colder than this may hold an ice vein",
+   "value": 25,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "vein.grade1": {
+   "label": "How common grade 1 veins are (weight against the other grades)",
+   "value": 30,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "vein.grade2": {
+   "label": "How common grade 2 veins are",
+   "value": 25,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "vein.grade3": {
+   "label": "How common grade 3 veins are",
+   "value": 18,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "vein.grade4": {
+   "label": "How common grade 4 veins are",
+   "value": 11,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "vein.grade5": {
+   "label": "How common grade 5 veins are",
+   "value": 7,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "vein.grade6": {
+   "label": "How common grade 6 veins are",
+   "value": 4,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "vein.grade7": {
+   "label": "How common grade 7 veins are",
+   "value": 3,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "vein.grade8": {
+   "label": "How common grade 8 veins are",
+   "value": 1,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "vein.grade9": {
+   "label": "How common grade 9 veins are",
+   "value": 1,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "vein.worth": {
+   "label": "What a vein adds to a county's worth, times its grade squared (fertility counts once)",
+   "value": 4,
+   "min": 0,
+   "max": 20,
+   "status": "placeholder"
   },
   "lifespan.mortal": {
    "label": "Lifespan: mortal",
@@ -277,6 +1146,29 @@
    "max": 1000,
    "status": "placeholder",
    "unit": "permille"
+  },
+  "birth.fromAge": {
+   "label": "Youngest age to bear a child",
+   "value": 16,
+   "min": 10,
+   "max": 40,
+   "unit": "years",
+   "status": "placeholder"
+  },
+  "birth.femalePercent": {
+   "label": "Chance a child is a girl",
+   "value": 50,
+   "min": 0,
+   "max": 100,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "birth.heartDemonsMax": {
+   "label": "Heart demons at birth: up to this many",
+   "value": 15,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
   },
   "fertileUntil.mortal": {
    "label": "Mother's last fertile age: mortal",
@@ -510,6 +1402,22 @@
    "status": "placeholder",
    "unit": "%"
   },
+  "cultivation.qiFromAge": {
+   "label": "Nobody tries the crossing into Qi Condensation before this age",
+   "value": 12,
+   "min": 1,
+   "max": 100,
+   "unit": "years",
+   "status": "placeholder"
+  },
+  "cultivation.minSpeed": {
+   "label": "Slowest cultivation pace, whatever slows it",
+   "value": 10,
+   "min": 1,
+   "max": 100,
+   "unit": "%",
+   "status": "placeholder"
+  },
   "upkeep.qi": {
    "label": "Spirit stones a cultivator uses per year: qi",
    "value": 1,
@@ -592,6 +1500,21 @@
    "status": "placeholder",
    "unit": "stones"
   },
+  "elixirCost.lesserShare": {
+   "label": "A lesser elixir costs the proper one divided by this",
+   "value": 3,
+   "min": 1,
+   "max": 10,
+   "status": "placeholder"
+  },
+  "elixirCost.rogueLesserPercent": {
+   "label": "Chance a rogue finds a lesser elixir for an attempt",
+   "value": 40,
+   "min": 0,
+   "max": 100,
+   "unit": "%",
+   "status": "placeholder"
+  },
   "attempt.base": {
    "label": "Believed chance a cultivator needs before trying a breakthrough",
    "value": 40,
@@ -637,6 +1560,64 @@
    "value": 2,
    "min": 0,
    "max": 10,
+   "status": "placeholder"
+  },
+  "attempt.timingFaith": {
+   "label": "Share of the taught timing bonus a cultivator counts on",
+   "value": 50,
+   "min": 0,
+   "max": 100,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "attempt.lifeLeftOnCrossing": {
+   "label": "A crossing leaves at least this many years of life",
+   "value": 10,
+   "min": 0,
+   "max": 200,
+   "unit": "years",
+   "status": "placeholder"
+  },
+  "attempt.backlash.progress": {
+   "label": "After a backlash: progress kept toward the next layer, in thousandths",
+   "value": 500,
+   "min": 0,
+   "max": 1000,
+   "status": "placeholder"
+  },
+  "attempt.backlash.heartDemons": {
+   "label": "After a backlash: heart demons gained",
+   "value": 10,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "attempt.crippled.daoInjuries": {
+   "label": "Crippled by an attempt: dao injuries gained",
+   "value": 2,
+   "min": 0,
+   "max": 10,
+   "status": "placeholder"
+  },
+  "attempt.crippled.layers": {
+   "label": "Crippled by an attempt: layers lost",
+   "value": 2,
+   "min": 0,
+   "max": 9,
+   "status": "placeholder"
+  },
+  "attempt.crippled.retryTimes": {
+   "label": "Crippled by an attempt: wait this many times the usual years to try again",
+   "value": 3,
+   "min": 1,
+   "max": 10,
+   "status": "placeholder"
+  },
+  "attempt.deviation.heartDemons": {
+   "label": "Qi deviation: heart demons gained",
+   "value": 20,
+   "min": 0,
+   "max": 100,
    "status": "placeholder"
   },
   "economy.taxPercent": {
@@ -726,6 +1707,14 @@
    "max": 50,
    "status": "placeholder"
   },
+  "steward.minAge": {
+   "label": "Youngest age to keep a county as steward",
+   "value": 18,
+   "min": 10,
+   "max": 100,
+   "unit": "years",
+   "status": "placeholder"
+  },
   "unrest.calm": {
    "label": "Unrest that fades each year on its own",
    "value": 5,
@@ -773,6 +1762,22 @@
    "value": 30,
    "min": 0,
    "max": 100,
+   "status": "placeholder"
+  },
+  "unrest.afterRevolt": {
+   "label": "A revolt leaves this share of a county's unrest",
+   "value": 50,
+   "min": 0,
+   "max": 100,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "unrest.taxLoss": {
+   "label": "Tax lost at full unrest",
+   "value": 50,
+   "min": 0,
+   "max": 100,
+   "unit": "%",
    "status": "placeholder"
   },
   "council.size": {
@@ -868,6 +1873,13 @@
    "value": 1,
    "min": 0,
    "max": 10,
+   "status": "placeholder"
+  },
+  "decision.expand.fightersPerCounty": {
+   "label": "To claim land a faction needs this many cultivators per county it would then hold",
+   "value": 2,
+   "min": 0,
+   "max": 20,
    "status": "placeholder"
   },
   "decision.raid.greed": {
@@ -1263,6 +2275,14 @@
    "max": 100,
    "status": "placeholder"
   },
+  "challenge.minAge": {
+   "label": "Youngest age to challenge a leader",
+   "value": 20,
+   "min": 10,
+   "max": 100,
+   "unit": "years",
+   "status": "placeholder"
+  },
   "schism.dissent": {
    "label": "Dissent at which an ambitious elder may break away",
    "value": 60,
@@ -1291,6 +2311,21 @@
    "max": 100,
    "status": "placeholder",
    "unit": "%"
+  },
+  "schism.stonesPercent": {
+   "label": "A breakaway takes this share of the faction's stones",
+   "value": 25,
+   "min": 0,
+   "max": 100,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "schism.relation": {
+   "label": "Relation between a faction and its breakaway at the start",
+   "value": -50,
+   "min": -100,
+   "max": 100,
+   "status": "placeholder"
   },
   "relation.raid": {
    "label": "Relations after a raid",
@@ -1375,6 +2410,98 @@
    "value": 2,
    "min": 0,
    "max": 10,
+   "status": "placeholder"
+  },
+  "memory.max": {
+   "label": "Memories a person keeps; the lightest are forgotten first",
+   "value": 24,
+   "min": 4,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "memory.killedKin": {
+   "label": "Grudge against whoever killed one's parent, child or spouse",
+   "value": 60,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "memory.inheritAbove": {
+   "label": "Children take on a dead parent's grudges at least this heavy",
+   "value": 20,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "memory.inheritPercent": {
+   "label": "... at this share of their weight",
+   "value": 50,
+   "min": 0,
+   "max": 100,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "memory.defeated": {
+   "label": "Grudge of defenders against attackers who beat them",
+   "value": 25,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "memory.repelled": {
+   "label": "Grudge of defenders against attackers they drove off",
+   "value": 10,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "memory.lostChallenge": {
+   "label": "Grudge of the loser of a challenge against the winner",
+   "value": 50,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "memory.toldOfPlot": {
+   "label": "Gratitude of a leader toward whoever told them of a plot",
+   "value": 30,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "memory.plotter": {
+   "label": "Grudge of a leader against a plotter brought to light",
+   "value": 60,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "memory.castOut": {
+   "label": "Grudge of a plotter cast out against the leader",
+   "value": 50,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "memory.coupRebel": {
+   "label": "Grudge of a leader against each rebel who survives a failed coup",
+   "value": 40,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "memory.brokeAway": {
+   "label": "Grudge of a leader against the rebel who broke away",
+   "value": 60,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "memory.leftBehind": {
+   "label": "Grudge of those who broke away against the leader they left",
+   "value": 30,
+   "min": 0,
+   "max": 100,
    "status": "placeholder"
   },
   "power.body": {
@@ -1474,6 +2601,14 @@
    "status": "placeholder",
    "unit": "%"
   },
+  "combat.deathOutmatchedMax": {
+   "label": "Highest death chance in battle for those below the enemy's best realm",
+   "value": 60,
+   "min": 0,
+   "max": 100,
+   "unit": "%",
+   "status": "placeholder"
+  },
   "recruit.youths": {
    "label": "Rooted youths a recruitment brings in",
    "value": 2,
@@ -1493,6 +2628,44 @@
    "value": 8,
    "min": 0,
    "max": 1000,
+   "status": "placeholder"
+  },
+  "recruit.femalePercent": {
+   "label": "Recruits: chance of a girl",
+   "value": 45,
+   "min": 0,
+   "max": 100,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "recruit.ageMin": {
+   "label": "Recruits: youngest age",
+   "value": 10,
+   "min": 1,
+   "max": 40,
+   "unit": "years",
+   "status": "placeholder"
+  },
+  "recruit.ageMax": {
+   "label": "Recruits: oldest age",
+   "value": 16,
+   "min": 1,
+   "max": 40,
+   "unit": "years",
+   "status": "placeholder"
+  },
+  "recruit.layerMin": {
+   "label": "Recruits: lowest Body Constitution layer",
+   "value": 1,
+   "min": 1,
+   "max": 5,
+   "status": "placeholder"
+  },
+  "recruit.layerMax": {
+   "label": "Recruits: highest Body Constitution layer",
+   "value": 5,
+   "min": 1,
+   "max": 5,
    "status": "placeholder"
   },
   "rogue.perRegion": {
@@ -1518,11 +2691,71 @@
    "status": "placeholder",
    "unit": "%"
   },
+  "rogue.femalePercent": {
+   "label": "New rogue cultivators: chance of a woman",
+   "value": 35,
+   "min": 0,
+   "max": 100,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "rogue.ageMin": {
+   "label": "New rogue cultivators: youngest age",
+   "value": 16,
+   "min": 10,
+   "max": 100,
+   "unit": "years",
+   "status": "placeholder"
+  },
+  "rogue.ageMax": {
+   "label": "New rogue cultivators: oldest age",
+   "value": 30,
+   "min": 10,
+   "max": 100,
+   "unit": "years",
+   "status": "placeholder"
+  },
+  "rogue.lifeLeft": {
+   "label": "New rogue cultivators have at least this many years of life left",
+   "value": 30,
+   "min": 0,
+   "max": 200,
+   "unit": "years",
+   "status": "placeholder"
+  },
+  "rogue.foundRealm": {
+   "label": "Lowest realm at which a rogue may found a family (3 = Foundation Establishment)",
+   "value": 3,
+   "min": 2,
+   "max": 6,
+   "status": "placeholder"
+  },
+  "rogue.foundAmbition": {
+   "label": "Least ambition for a rogue to found a family",
+   "value": 60,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
   "archive.minMembers": {
    "label": "Members a faction needs before it keeps detailed records",
    "value": 4,
    "min": 1,
    "max": 50,
+   "status": "placeholder"
+  },
+  "archive.innerRealm": {
+   "label": "A sect counts its members inner disciples from this realm (3 = Foundation Establishment)",
+   "value": 3,
+   "min": 2,
+   "max": 6,
+   "status": "placeholder"
+  },
+  "archive.innerLayer": {
+   "label": "... or from this layer of a lower realm",
+   "value": 5,
+   "min": 1,
+   "max": 9,
    "status": "placeholder"
   },
   "knowledge.battleYears": {
@@ -1600,6 +2833,29 @@
    "value": 10,
    "min": 0,
    "max": 100,
+   "status": "placeholder"
+  },
+  "council.minAge": {
+   "label": "Youngest age to sit on a council or vote for a leader",
+   "value": 18,
+   "min": 10,
+   "max": 100,
+   "unit": "years",
+   "status": "placeholder"
+  },
+  "council.lossYears": {
+   "label": "A council counts its faction's dead over this many years past",
+   "value": 10,
+   "min": 1,
+   "max": 50,
+   "unit": "years",
+   "status": "placeholder"
+  },
+  "council.grudgeCap": {
+   "label": "A councillor's grudge against a faction counts up to this much",
+   "value": 150,
+   "min": 0,
+   "max": 1000,
    "status": "placeholder"
   },
   "heir.changeMargin": {
@@ -1721,6 +2977,29 @@
    "max": 200,
    "status": "placeholder"
   },
+  "admire.aweYoungAge": {
+   "label": "Awe: the young are those under this age",
+   "value": 40,
+   "min": 10,
+   "max": 200,
+   "unit": "years",
+   "status": "placeholder"
+  },
+  "admire.aweMin": {
+   "label": "Awe: a leader is held in awe once at least this many of the young are devoted...",
+   "value": 3,
+   "min": 1,
+   "max": 50,
+   "status": "placeholder"
+  },
+  "admire.aweShare": {
+   "label": "... and they are at least this share of the young",
+   "value": 50,
+   "min": 0,
+   "max": 100,
+   "unit": "%",
+   "status": "placeholder"
+  },
   "devotion.threshold": {
    "label": "Opinion of the leader at which a member is devoted: never plots, tells of plots",
    "value": 100,
@@ -1733,6 +3012,13 @@
    "value": 15,
    "min": 0,
    "max": 60,
+   "status": "placeholder"
+  },
+  "family.startStones": {
+   "label": "Spirit stones a newly founded family starts with",
+   "value": 20,
+   "min": 0,
+   "max": 1000,
    "status": "placeholder"
   },
   "plot.approaches": {
@@ -2085,6 +3371,13 @@
    "max": 200,
    "status": "placeholder"
   },
+  "upkeep.warsCap": {
+   "label": "Wars that raise upkeep, at most",
+   "value": 3,
+   "min": 0,
+   "max": 20,
+   "status": "placeholder"
+  },
   "decision.peril.away": {
    "label": "Share of the peril left when the fight would not be where the rival's expert lives (percent)",
    "value": 25,
@@ -2337,11 +3630,115 @@
    "max": 300,
    "status": "placeholder"
   },
+  "leave.temperPercent": {
+   "label": "Hard times: how much ambition over loyalty adds to the push to leave (share of the difference)",
+   "value": 50,
+   "min": 0,
+   "max": 200,
+   "unit": "%",
+   "status": "placeholder"
+  },
   "marriage.commonerHunger": {
    "label": "How much less a household in the hardest times weds its people to commoners, at the most (percent)",
    "value": 50,
    "min": 0,
    "max": 100,
+   "status": "placeholder"
+  },
+  "marriage.rootPass": {
+   "label": "Match: worth of each root of a suitor whose roots would pass to the children (by the house's doctrine)",
+   "value": 12,
+   "min": 0,
+   "max": 50,
+   "status": "placeholder"
+  },
+  "marriage.rootOther": {
+   "label": "Match: worth of each root of a suitor whose roots would not pass",
+   "value": 4,
+   "min": 0,
+   "max": 50,
+   "status": "placeholder"
+  },
+  "marriage.perRealm": {
+   "label": "Match: worth of each realm of the suitor",
+   "value": 5,
+   "min": 0,
+   "max": 50,
+   "status": "placeholder"
+  },
+  "marriage.ageGapStep": {
+   "label": "Match: one point less per this many years between them",
+   "value": 2,
+   "min": 1,
+   "max": 20,
+   "unit": "years",
+   "status": "placeholder"
+  },
+  "marriage.relationStep": {
+   "label": "Match into another house: one point per this many points of relation between the houses",
+   "value": 2,
+   "min": 1,
+   "max": 20,
+   "status": "placeholder"
+  },
+  "marriage.ambitionStep": {
+   "label": "Match into another house: one point per this many points of the judge's ambition",
+   "value": 5,
+   "min": 1,
+   "max": 50,
+   "status": "placeholder"
+  },
+  "marriage.weakerPercent": {
+   "label": "Match into a house weaker than this share of one's own...",
+   "value": 50,
+   "min": 0,
+   "max": 100,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "marriage.prideStep": {
+   "label": "... costs one point per this many points of the judge's pride",
+   "value": 4,
+   "min": 1,
+   "max": 50,
+   "status": "placeholder"
+  },
+  "marriage.commonerPrideStep": {
+   "label": "Match with a commoner: one point less per this many points of the judge's pride",
+   "value": 5,
+   "min": 1,
+   "max": 50,
+   "status": "placeholder"
+  },
+  "marriage.noise": {
+   "label": "Match: random swing of the score, either way",
+   "value": 5,
+   "min": 0,
+   "max": 50,
+   "status": "placeholder"
+  },
+  "marriage.outsiderAgeSpread": {
+   "label": "An outsider spouse is born within this many years of their partner",
+   "value": 4,
+   "min": 0,
+   "max": 30,
+   "unit": "years",
+   "status": "placeholder"
+  },
+  "marriage.outsiderLifeLeft": {
+   "label": "An outsider spouse has at least this many years of life left",
+   "value": 10,
+   "min": 0,
+   "max": 100,
+   "unit": "years",
+   "status": "placeholder"
+  },
+  "marriage.gapPerAge": {
+   "label": "The allowed age gap grows by a year for every this many years of age",
+   "value": 8,
+   "min": 1,
+   "max": 50,
+   "unit": "years",
    "status": "placeholder"
   },
   "seclusion.chance.qi": {
@@ -2482,6 +3879,14 @@
    "value": 2,
    "min": 0,
    "max": 20,
+   "status": "placeholder"
+  },
+  "seclusion.years.spread": {
+   "label": "Seclusion lasts this many years more or less than its usual length",
+   "value": 1,
+   "min": 0,
+   "max": 10,
+   "unit": "years",
    "status": "placeholder"
   },
   "seclusion.recordRealm": {
@@ -3009,6 +4414,28 @@
    "max": 50,
    "status": "placeholder"
   },
+  "temper.inherit.own": {
+   "label": "A child's temperament: weight of their own roll (against their parents' average)",
+   "value": 2,
+   "min": 0,
+   "max": 10,
+   "status": "placeholder"
+  },
+  "temper.inherit.parents": {
+   "label": "A child's temperament: weight of their parents' average",
+   "value": 1,
+   "min": 0,
+   "max": 10,
+   "status": "placeholder"
+  },
+  "temper.weightCap": {
+   "label": "The heaviest memory counts as at most this share of one full experience",
+   "value": 200,
+   "min": 100,
+   "max": 500,
+   "unit": "%",
+   "status": "placeholder"
+  },
   "want.age": {
    "label": "From this age, a person weighs wants and fears of their own (docs/06 §3.3)",
    "value": 16,
@@ -3126,6 +4553,13 @@
    "value": 10,
    "min": 0,
    "max": 50,
+   "status": "placeholder"
+  },
+  "fear.loss.rivalsCap": {
+   "label": "Fear of loss counts this many rivals at most",
+   "value": 4,
+   "min": 0,
+   "max": 20,
    "status": "placeholder"
   },
   "want.realm.ambition": {
@@ -3287,6 +4721,98 @@
    "value": 50,
    "min": 0,
    "max": 100,
+   "status": "placeholder"
+  },
+  "life.adultAge": {
+   "label": "Age of coming of age: counted as grown (may fight, inherit, plot or leave; younger children follow their parents)",
+   "value": 16,
+   "min": 10,
+   "max": 30,
+   "unit": "years",
+   "status": "placeholder"
+  },
+  "opinion.spouse": {
+   "label": "Opinion of one's spouse",
+   "value": 50,
+   "min": -100,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "opinion.parent": {
+   "label": "Opinion of one's parent or child",
+   "value": 40,
+   "min": -100,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "opinion.sibling": {
+   "label": "Opinion of one's brother or sister",
+   "value": 25,
+   "min": -100,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "opinion.sameFaction": {
+   "label": "Opinion of someone of one's own faction",
+   "value": 10,
+   "min": -100,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "opinion.alike": {
+   "label": "Opinion of someone of the very same temperament",
+   "value": 20,
+   "min": -100,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "opinion.unlikeStep": {
+   "label": "... one point less per this much difference in temperament (summed over the traits)",
+   "value": 20,
+   "min": 1,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "join.companyWant": {
+   "label": "Joining: how much a company wants any cultivator",
+   "value": 40,
+   "min": 0,
+   "max": 200,
+   "status": "placeholder"
+  },
+  "join.perRoot": {
+   "label": "Joining: how much a sect wants each spirit root",
+   "value": 20,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "join.perRealm": {
+   "label": "Joining: how much a sect wants each realm",
+   "value": 10,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "join.bar": {
+   "label": "Joining: the leader's bar is half their pride plus this",
+   "value": 10,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "join.barLeaderless": {
+   "label": "Joining: the bar when there is no leader",
+   "value": 30,
+   "min": 0,
+   "max": 200,
+   "status": "placeholder"
+  },
+  "join.grudge": {
+   "label": "A cultivator will not go to a leader they hold more than this against",
+   "value": 20,
+   "min": 0,
+   "max": 200,
    "status": "placeholder"
   }
  }

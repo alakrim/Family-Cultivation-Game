@@ -47,6 +47,8 @@ function knobs(T: Tuning): Knobs {
   return K;
 }
 const KNOBS = [
+  'cultivation.minSpeed',
+  'fear.loss.rivalsCap',
   'fear.base',
   'fear.death.ambition',
   'fear.death.base',
@@ -124,10 +126,10 @@ function fearsOf(w: World, T: Tuning, K: Knobs, p: Person, cx: Context): Held<Fe
   // Dying before the next realm: the years it would take, against the years left.
   if (p.rooted && p.realm >= 1 && p.realm < 6) {
     const left = p.lifespan - age(w, p);
-    // At the slowest pace there is (10%), would it take longer than the years left? Only then reckon it.
+    // At the slowest pace there is (cultivation.minSpeed), would it take longer than the years left? Only then reckon it.
     const key = REALM_KEYS[p.realm];
     const remaining = Math.max(0, (K[`layers.${key}`] - p.layer) * 1000 + (1000 - p.progress));
-    const need = div(remaining * 100 * K[`yearsPerLayer.${key}`], 1000 * 10) > left ? yearsToNextRealm(w, T, p) : 0;
+    const need = div(remaining * 100 * K[`yearsPerLayer.${key}`], 1000 * K['cultivation.minSpeed']) > left ? yearsToNextRealm(w, T, p) : 0;
     if (need > left) {
       const short = clamp(div((need - Math.max(0, left)) * 100, Math.max(1, need)), 0, 100);
       out.push({ kind: 'early_death', weight: div(short * (K['fear.death.base'] + pc(q.ambition, K['fear.death.ambition'])), 100), target: -1 });
@@ -149,7 +151,7 @@ function fearsOf(w: World, T: Tuning, K: Knobs, p: Person, cx: Context): Held<Fe
   if (p.method && (heldTreasure(w, p) || (p.seat ?? 0) > 0)) {
     let rivals = 0;
     for (const r of w.living) if (r.id !== p.id && alive(r) && r.method === p.method && r.realm >= p.realm - 1 && r.realm >= K['treasure.minRealm'] - 1) rivals++;
-    if (rivals) out.push({ kind: 'loss', weight: care(K['fear.loss.base'] + K['fear.loss.perRival'] * Math.min(rivals, 4)), target: -1 });
+    if (rivals) out.push({ kind: 'loss', weight: care(K['fear.loss.base'] + K['fear.loss.perRival'] * Math.min(rivals, K['fear.loss.rivalsCap'])), target: -1 });
   }
   return out;
 }

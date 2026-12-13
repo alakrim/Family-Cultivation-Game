@@ -107,7 +107,7 @@ export function seatGate(w: World, T: Tuning, p: Person, target: number): 'none'
   if (opinion(w, holder, p) >= t(T, 'seat.consent')) return 'lesser';
   // Refused. The aspirant remembers it, once.
   if (!p.memories.some((m) => m.kind === 'refused_seat' && m.person === holder.id)) {
-    remember(p, { year: w.year, kind: 'refused_seat', person: holder.id, faction: holder.faction, weight: -t(T, 'seat.deniedGrudge') });
+    remember(T, p, { year: w.year, kind: 'refused_seat', person: holder.id, faction: holder.faction, weight: -t(T, 'seat.deniedGrudge') });
     record(w, 'seat.denied', { people: [p.id, holder.id], x: p.method, notability: 2 });
   }
   return null;
@@ -208,7 +208,7 @@ function seek(w: World, T: Tuning, list: Treasure[]): void {
         if (!alive(holder)) break;
         const r = duel(w, T, holder, rival, tr.county, rand(w.seed, 'TREASURE/duel', w.year, tr.id, rival.id));
         record(w, 'duel.treasure', { people: [r.winner.id, r.loser.id], county: tr.county, x: r.outcome, y: tr.element, notability: 3 });
-        if (alive(r.loser)) remember(r.loser, { year: w.year, kind: 'robbed', person: r.winner.id, faction: r.winner.faction, weight: -t(T, 'treasure.robbedGrudge') });
+        if (alive(r.loser)) remember(T, r.loser, { year: w.year, kind: 'robbed', person: r.winner.id, faction: r.winner.faction, weight: -t(T, 'treasure.robbedGrudge') });
         holder = r.winner;
       }
     }

@@ -12,7 +12,7 @@
 
 import type { Faction, World } from './types.ts';
 import { div, rand } from './util.ts';
-import { t, type Tuning } from './tuning.ts';
+import { DEFAULT_SIM_TUNING, t, type Tuning } from './tuning.ts';
 import { knowledgeOf } from './projection.ts';
 import { personPower } from './power.ts';
 
@@ -26,7 +26,7 @@ export interface Estimate {
 /** Every faction's true strength, in one pass over the living. */
 export function truePowers(w: World, T: Tuning): number[] {
   const s = w.factions.map(() => 0);
-  for (const p of w.living) if (p.died < 0 && p.faction >= 0 && p.realm >= 1 && w.year - p.born >= 16) s[p.faction] += personPower(w, T, p);
+  for (const p of w.living) if (p.died < 0 && p.faction >= 0 && p.realm >= 1 && w.year - p.born >= t(T, 'life.adultAge')) s[p.faction] += personPower(w, T, p);
   for (const c of w.counties) if (c.owner >= 0) s[c.owner] += div(c.mortals, t(T, 'combat.levyPerMortals'));
   return s;
 }
@@ -37,31 +37,33 @@ function blur(w: World, value: number, spread: number, ...key: number[]): number
 }
 
 /** Every faction's greatest realm among its grown cultivators. */
-export function trueBests(w: World): number[] {
+export function trueBests(w: World, T: Tuning = DEFAULT_SIM_TUNING): number[] {
   const b = w.factions.map(() => 0);
-  for (const p of w.living) if (p.died < 0 && p.faction >= 0 && w.year - p.born >= 16 && p.realm > b[p.faction]) b[p.faction] = p.realm;
+  const grown = t(T, 'life.adultAge');
+  for (const p of w.living) if (p.died < 0 && p.faction >= 0 && w.year - p.born >= grown && p.realm > b[p.faction]) b[p.faction] = p.realm;
   return b;
 }
 
 /** One faction's true strength: the same as `truePowers(w, T)[g]`, without counting everyone else. */
 function truePowerOf(w: World, T: Tuning, g: number): number {
   let s = 0;
-  for (const p of w.living) if (p.died < 0 && p.faction === g && p.realm >= 1 && w.year - p.born >= 16) s += personPower(w, T, p);
+  for (const p of w.living) if (p.died < 0 && p.faction === g && p.realm >= 1 && w.year - p.born >= t(T, 'life.adultAge')) s += personPower(w, T, p);
   for (const c of w.counties) if (c.owner === g) s += div(c.mortals, t(T, 'combat.levyPerMortals'));
   return s;
 }
 
 /** One faction's greatest realm among its grown cultivators: `trueBests(w)[g]`. */
-function trueBestOf(w: World, g: number): number {
+function trueBestOf(w: World, T: Tuning, g: number): number {
   let b = 0;
-  for (const p of w.living) if (p.died < 0 && p.faction === g && w.year - p.born >= 16 && p.realm > b) b = p.realm;
+  const grown = t(T, 'life.adultAge');
+  for (const p of w.living) if (p.died < 0 && p.faction === g && w.year - p.born >= grown && p.realm > b) b = p.realm;
   return b;
 }
 
 /** Once a year: each faction looks at the others as far as its knowledge reaches. */
 export function observeOthers(w: World, T: Tuning): void {
   const power = truePowers(w, T);
-  const best = trueBests(w);
+  const best = trueBests(w, T);
   const alive = w.factions.filter((f) => f.ended < 0);
   // Where each faction's people are, in one pass over the living.
   const homes = new Map<number, Set<number>>();
@@ -108,5 +110,5 @@ export function believed(w: World, T: Tuning, f: Faction, g: number): Estimate {
   if (e) return e;
   const truth = truePowerOf(w, T, g);
   const spread = t(T, 'intel.rumoured');
-  return { power: blur(w, truth, spread, f.id, g, 2), stones: blur(w, w.factions[g].stones, spread, f.id, g, 3), year: w.year, best: trueBestOf(w, g) };
+  return { power: blur(w, truth, spread, f.id, g, 2), stones: blur(w, w.factions[g].stones, spread, f.id, g, 3), year: w.year, best: trueBestOf(w, T, g) };
 }

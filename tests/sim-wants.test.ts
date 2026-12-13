@@ -54,7 +54,7 @@ test('a grudge against someone within reach becomes a want of revenge on them', 
   const { w, p } = setup();
   p.personality.ruthlessness = 80;
   const weaker = w.living.find((q) => alive(q) && q.id !== p.id && q.realm < p.realm && q.faction !== p.faction)!;
-  remember(p, { year: w.year, kind: 'killed_kin', person: weaker.id, faction: weaker.faction, weight: -60 });
+  remember(T, p, { year: w.year, kind: 'killed_kin', person: weaker.id, faction: weaker.faction, weight: -60 });
   wantsYear(w, T);
   assert.ok(has(p.wants, 'revenge', weaker.id), JSON.stringify(p.wants));
   // The same grudge against someone two realms above is not worth holding.
@@ -70,7 +70,7 @@ test('one who wronged someone stronger and near fears them, and wants safety fro
   const enemy = w.living.find((q) => alive(q) && q.id !== p.id && q.realm > p.realm && (q.county === p.county || w.adjacency[p.county].includes(q.county)))
     ?? w.living.find((q) => alive(q) && q.id !== p.id && q.realm > p.realm)!;
   enemy.county = p.county;
-  remember(enemy, { year: w.year, kind: 'humiliated', person: p.id, faction: p.faction, weight: -80 });
+  remember(T, enemy, { year: w.year, kind: 'humiliated', person: p.id, faction: p.faction, weight: -80 });
   wantsYear(w, T);
   assert.ok(has(p.fears, 'enemy', enemy.id), JSON.stringify(p.fears));
   assert.ok(has(p.wants, 'safety', enemy.id), JSON.stringify(p.wants));

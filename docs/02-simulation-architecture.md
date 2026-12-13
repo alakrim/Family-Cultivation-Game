@@ -387,12 +387,33 @@ Because the map is the home screen, it carries most of the game's feel. This lis
 
 Every number is tunable, and a dashboard will show the percentages for every system.
 
-- **All numbers live in `data/tuning/*.json`.** Each parameter has `label`, `value`, `min`, `max`, `unit`, `status` (`placeholder` for a guess, `calibrated` for checked against a target by a script, `tuned` for set by the owner by hand) and, for hidden laws, `hidden: true`. Three files exist today:
-  - `breakthrough.json`, read by `tools/breakthrough.mjs`.
-  - `roots.json`, holding root chances, counts, speeds, resonance and art aptitude.
-  - `laws.json`, read by `tools/laws.mjs`: how worlds roll their laws, and the size of each law's effects.
-  
-  Code never hard-codes a balance number.
+- **All numbers live in `data/tuning/*.json`.** Each parameter has `label`, `value`, `min`, `max`, `unit`, `status` (`placeholder` for a guess, `calibrated` for checked against a target by a script, `tuned` for set by the owner by hand) and, for hidden laws, `hidden: true`. Seven files exist today:
+
+  | File | What it holds | Read by |
+  |---|---|---|
+  | `sim.json` | People, factions, the economy, conflict, the starting world (`world.*`), memories, opinions, wants, temperament | `src/sim` |
+  | `roots.json` | Root chances, counts, speeds, resonance and art aptitude (ids under `roots.`) | `src/sim` |
+  | `breakthrough.json` | The odds of a crossing | `tools/breakthrough.mjs` |
+  | `laws.json` | How worlds roll their hidden laws, and the size of each law's effects | `tools/laws.mjs` |
+  | `knowledge.json` | How people come to believe things | `tools/knowledge.mjs` |
+  | `news.json` | News, perception, rumours and marks (the news agent's) | `src/sim/news` |
+  | `voice.json` | The voice layer (the news agent's) | `src/voice` |
+
+  Code never hard-codes a balance number. `tests/tuning-files.test.mjs` checks every number's shape: a label, a whole value inside its range, a known status.
+
+  **What is not a tuning number.** These stay in the code, because changing them changes what a thing *is*, not how much of it there is:
+
+  | Kind | Examples |
+  |---|---|
+  | Units and scales | 100 for percent, 1000 for per mille and for a layer's progress, 36 xun a year, traits on 0–100, relations on −100..100 |
+  | Indices and levels | Realm numbers (2 is Qi Condensation), legitimacy 0/1/2, seat 2 (the main seat), knowledge levels |
+  | The dice of the breakthrough model | Three d20 and one d20, which the calibrated odds in `breakthrough.json` are built on |
+  | Labels for reading | Chronicle notability, the map's settlement sizes and rounding, the policy-change note in the chronicle |
+  | Fair coins and shapes | A coin flip for a tie, "a trait scales a chance from half to full" (`50 + trait/2`), the element table of landmarks |
+  | Names and colours | Name tables, faction colours |
+  | The stand-in map | `src/sim/geo/placeholder.ts`, until the map agent's geography replaces it |
+
+  The audit of 2026-12 moved 218 numbers out of the code (206 into `sim.json`, 12 into `laws.json`): the starting world (founders' ranks, ages, realms and stones), memory weights, opinions, ages of coming of age and of councils, marriage scoring, joining, breakthrough consequences and the shapes of some hidden laws. The same seeds give the same worlds, hash for hash. Three small helpers (`opinion`, `raisedUnder`, a sect's inner or outer access to its records) read the saved tuning rather than the run's: the dashboard's overrides reach them, a test's own tuning does not.
 - **Target metrics** live next to them, as ranges you set. Examples: "small families extinct within 100 years: 40–60%"; "Foundation deaths, typical candidate: 10–20%"; "sect schisms per century per Circuit: 1–3". World-runs in CI check them, the way `tests/breakthrough.test.mjs` already pins breakthrough lethality.
 - **The dashboard** will be a developer web page generated from those files, with one page per system:
   - Breakthroughs: true odds, updated exactly as you drag sliders.

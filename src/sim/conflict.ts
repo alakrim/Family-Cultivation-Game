@@ -36,7 +36,7 @@ export interface Muster {
  */
 export function force(w: World, T: Tuning, f: number, at?: Muster): Force {
   // The secluded fight in no battle: their people are without them (docs/06 §3.6).
-  let fighters = w.living.filter((p) => p.faction === f && alive(p) && p.realm >= 1 && age(w, p) >= 16 && !secluded(w, p));
+  let fighters = w.living.filter((p) => p.faction === f && alive(p) && p.realm >= 1 && age(w, p) >= t(T, 'life.adultAge') && !secluded(w, p));
   const near = at ? travelDays(w, at.county) : null;
   if (at && near) {
     const expert = t(T, 'duel.minRealm');
@@ -78,7 +78,7 @@ function casualties(w: World, T: Tuning, side: Force, lost: boolean, enemy: Forc
   for (const p of side.fighters) {
     let chance = t(T, lost ? 'combat.deathLoser' : 'combat.deathWinner') * 100; // in hundredths of a percent
     for (let r = enemy.best; r < p.realm; r++) chance = div(chance * (100 - t(T, 'combat.realmShield')), 100);
-    if (p.realm < enemy.best) chance = Math.min(6000, chance * (1 + enemy.best - p.realm));
+    if (p.realm < enemy.best) chance = Math.min(t(T, 'combat.deathOutmatchedMax') * 100, chance * (1 + enemy.best - p.realm));
     if (rand(w.seed, 'COMBAT/death', key, p.id) % 10000 < chance) {
       die(w, T, p, 'battle', { killer: killer?.id, enemy: enemyFaction, county });
       dead++;
@@ -187,7 +187,7 @@ export function battle(w: World, T: Tuning, a: Faction, d: Faction, county: numb
   for (const p of A.fighters) if (alive(p)) undergo(p, won ? 'battle.won' : 'battle.lost');
   for (const p of D.fighters) if (alive(p)) undergo(p, won ? 'battle.lost' : 'battle.won');
   // The defenders' people remember who came for them.
-  for (const p of D.fighters) if (alive(p)) remember(p, { year: w.year, kind: 'humiliated', person: a.leader, faction: a.id, weight: won ? -25 : -10 });
+  for (const p of D.fighters) if (alive(p)) remember(T, p, { year: w.year, kind: 'humiliated', person: a.leader, faction: a.id, weight: -t(T, won ? 'memory.defeated' : 'memory.repelled') });
   const dead = attackerDead + defenderDead;
   const toll = dead ? `; ${dead} ${dead === 1 ? 'cultivator' : 'cultivators'} died` : '';
   const notability = kind === 'war' ? 2 : attackerDead + defenderDead > 0 ? 2 : 1;

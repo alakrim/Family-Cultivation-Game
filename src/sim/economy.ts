@@ -39,14 +39,14 @@ export function economy(w: World, T: Tuning): void {
     const f = w.factions[c.owner];
     if (c.unrest >= t(T, 'unrest.revoltAt') && c.id !== f.seat && rand(w.seed, 'REVOLT', w.year, c.id) % 100 < t(T, 'unrest.revoltChance')) {
       c.owner = -1;
-      c.unrest = div(c.unrest, 2);
+      c.unrest = div(c.unrest * t(T, 'unrest.afterRevolt'), 100);
       record(w, 'revolt', { factions: [f.id], county: c.id, notability: 2 });
       acclaim(T, f, -t(T, 'renown.revolt'));
       continue;
     }
     const harvest = div(c.mortals * g.fertility, 1000);
     const reach = Math.max(t(T, 'reach.minTax'), 100 - far * t(T, 'reach.taxLossPerDay'));
-    f.grain += div(div(harvest * t(T, 'economy.taxPercent'), 100) * reach * (200 - c.unrest), 20000);
+    f.grain += div(div(harvest * t(T, 'economy.taxPercent'), 100) * reach * (10000 - c.unrest * t(T, 'unrest.taxLoss')), 1000000);
     for (const v of c.veins) f.stones += div(v.grade * v.grade * t(T, 'economy.veinStones') * reach, 100);
   }
   // Grain is traded for stones; mercenaries earn from escort work.
@@ -63,7 +63,7 @@ export function economy(w: World, T: Tuning): void {
     if (!alive(p) || p.faction < 0) continue;
     if (p.realm >= 2) upkeep.set(p.faction, (upkeep.get(p.faction) ?? 0) + t(T, `upkeep.${REALM_KEYS[Math.min(p.realm, 6)]}`));
     // A household's grown mortal kin are fed and kept from its stores: mercy has a price.
-    else if (p.realm === 0 && w.year - p.born >= 16 && w.factions[p.faction].kind === 'family') upkeep.set(p.faction, (upkeep.get(p.faction) ?? 0) + t(T, 'upkeep.mortalKin'));
+    else if (p.realm === 0 && w.year - p.born >= t(T, 'life.adultAge') && w.factions[p.faction].kind === 'family') upkeep.set(p.faction, (upkeep.get(p.faction) ?? 0) + t(T, 'upkeep.mortalKin'));
     band.set(p.faction, (band.get(p.faction) ?? 0) + 1);
   }
   // Making a living (docs/05 §4): while a household is not prosperous, its people up to Foundation
@@ -74,7 +74,7 @@ export function economy(w: World, T: Tuning): void {
   const workers = new Map<number, Person[]>();
   for (const p of w.living) {
     p.working = false;
-    if (!alive(p) || p.faction < 0 || w.year - p.born < 16 || p.realm > t(T, 'work.maxRealm') || secluded(w, p)) continue;
+    if (!alive(p) || p.faction < 0 || w.year - p.born < t(T, 'life.adultAge') || p.realm > t(T, 'work.maxRealm') || secluded(w, p)) continue;
     const f = w.factions[p.faction];
     if (f.kind === 'mercenary' || f.leader === p.id || holding.has(p.id) || (f.provision ?? 0) >= t(T, 'work.below')) continue;
     (workers.get(p.county) ?? workers.set(p.county, []).get(p.county)!).push(p);
@@ -103,7 +103,7 @@ export function economy(w: World, T: Tuning): void {
     // Every county beyond the seat must be kept, and a restless one costs more to keep.
     let land = 0;
     for (const c of w.counties) if (c.owner === f.id && c.id !== f.seat) land += t(T, 'upkeep.county') + div(c.unrest * t(T, 'upkeep.unrest'), 100);
-    const need = div((upkeep.get(f.id) ?? 0) * (100 + Math.min(wars, 3) * t(T, 'upkeep.warPercent')), 100) + land;
+    const need = div((upkeep.get(f.id) ?? 0) * (100 + Math.min(wars, t(T, 'upkeep.warsCap')) * t(T, 'upkeep.warPercent')), 100) + land;
     f.shortage = f.stones < need;
     f.stones = Math.max(0, f.stones - need);
     // How well the house provides, as its people feel it over the years (docs/05 §2.2).

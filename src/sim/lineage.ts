@@ -3,6 +3,7 @@
 // Someone who married in may live there all their life and still not be of it.
 
 import type { Faction, Person, World } from './types.ts';
+import { DEFAULT_SIM_TUNING, t } from './tuning.ts';
 
 let memo: { world: World | null; year: number; map: Map<number, boolean> } = { world: null, year: -1, map: new Map() };
 
@@ -23,7 +24,7 @@ export function isBlood(w: World, p: Person, f: Faction): boolean {
 }
 
 /** Raised under the faction's roof: lived there when they came of age, or are still a child there. */
-export const raisedUnder = (w: World, p: Person, f: Faction): boolean => p.raisedIn === f.id || (w.year - p.born < 16 && p.faction === f.id);
+export const raisedUnder = (w: World, p: Person, f: Faction): boolean => p.raisedIn === f.id || (w.year - p.born < t(DEFAULT_SIM_TUNING, 'life.adultAge') && p.faction === f.id);
 
 /** 2: blood raised under the roof · 1: blood raised elsewhere · 0: married in or taken in. Only families care. */
 export function legitimacy(w: World, p: Person, f: Faction): number {

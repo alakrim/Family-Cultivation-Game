@@ -9,7 +9,7 @@
 
 ## 0. The job in one paragraph
 
-Every balance number in the game lives in `data/tuning/*.json`: 540 of them, almost all placeholders. The owner means to tune them on a dashboard ("Put placeholders for now; I will fine-tune this later on the dashboard"). Today the only way to see what a number does is to ask the simulation agent to run a script and paste its tables. The dashboard is a **developer web page, run locally**, that lets the owner:
+Every balance number in the game lives in `data/tuning/*.json`: 852 of them in December 2026 (`npm run dashboard:check` counts them), almost all placeholders. The owner means to tune them on a dashboard ("Put placeholders for now; I will fine-tune this later on the dashboard"). Today the only way to see what a number does is to ask the simulation agent to run a script and paste its tables. The dashboard is a **developer web page, run locally**, that lets the owner:
 1. read and change every number;
 2. run any measurement with the changed numbers, side by side with the saved ones;
 3. run one world and watch its realm pyramid, its factions and its history;

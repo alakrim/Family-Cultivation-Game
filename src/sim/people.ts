@@ -32,13 +32,13 @@ export function rollPersonality(w: World, ...key: (string | number)[]): Personal
 }
 
 /** A child's personality leans toward a parent's (upbringing and blood), with its own draw. */
-export function inheritPersonality(w: World, a: Personality | null, b: Personality | null, ...key: (string | number)[]): Personality {
+export function inheritPersonality(w: World, T: Tuning, a: Personality | null, b: Personality | null, ...key: (string | number)[]): Personality {
   const own = rollPersonality(w, ...key);
   if (!a && !b) return own;
   const out = {} as Personality;
   for (const trait of TRAITS) {
     const parent = a && b ? div(a[trait] + b[trait], 2) : (a ?? b)![trait];
-    out[trait] = clamp(div(own[trait] * 2 + parent, 3), 0, 100);
+    out[trait] = clamp(div(own[trait] * t(T, 'temper.inherit.own') + parent * t(T, 'temper.inherit.parents'), Math.max(1, t(T, 'temper.inherit.own') + t(T, 'temper.inherit.parents'))), 0, 100);
   }
   return out;
 }
@@ -131,7 +131,7 @@ export function newPerson(w: World, T: Tuning, f: NewPerson): Person {
     realm,
     layer: f.layer ?? (realm > 0 ? 1 : 0),
     progress: 0,
-    heartDemons: c.range(0, 15),
+    heartDemons: c.range(0, t(T, 'birth.heartDemonsMax')),
     daoInjuries: 0,
     lifespan: lifespanFor(w, T, realm, id),
     personality: f.personality ?? rollPersonality(w, id),
@@ -142,7 +142,7 @@ export function newPerson(w: World, T: Tuning, f: NewPerson): Person {
     dissent: 0,
     nextAttempt: 0,
   };
-  if (w.year - p.born >= 16) p.raisedIn = p.bornInto;
+  if (w.year - p.born >= t(T, 'life.adultAge')) p.raisedIn = p.bornInto;
   p.nature = { ...p.personality }; // the predisposition they were born with; life moves the rest (temper.ts)
   w.people.push(p);
   w.living.push(p);

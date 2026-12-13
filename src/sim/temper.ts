@@ -104,7 +104,7 @@ export function temperYear(w: World, T: Tuning, who: Person[] = w.living): void 
     if (!alive(p)) continue;
     for (const m of p.memories) {
       if (m.year !== last) continue;
-      const scale = Math.min(200, div(Math.abs(m.weight) * 100, unit));
+      const scale = Math.min(t(T, 'temper.weightCap'), div(Math.abs(m.weight) * 100, unit));
       learn(w, T, p, m.kind, scale);
       // A wrong from one's own close kin cuts deepest (owner: betraying family members).
       if (m.weight < 0 && m.person >= 0 && m.person !== p.id && isCloseKin(w, p, w.people[m.person])) learn(w, T, p, 'wronged_by_kin', scale);

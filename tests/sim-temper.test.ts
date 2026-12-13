@@ -65,7 +65,7 @@ test('the first time teaches most', () => {
 
 test('a year is taken in at its turn: last year\'s memories and what befell them', () => {
   const { w, p } = setup();
-  remember(p, { year: w.year - 1, kind: 'betrayed', person: -1, faction: -1, weight: -50 });
+  remember(T, p, { year: w.year - 1, kind: 'betrayed', person: -1, faction: -1, weight: -50 });
   undergo(p, 'wounded');
   undergo(p, 'wounded'); // once a year, however often
   temperYear(w, T);
@@ -90,8 +90,8 @@ test('a wrong from close kin costs more loyalty than the same wrong from a stran
     q.taught = {};
     q.memories = [];
   }
-  remember(p, { year: w.year - 1, kind: 'humiliated', person: kin.id, faction: -1, weight: -50 });
-  remember(other, { year: w.year - 1, kind: 'humiliated', person: stranger.id, faction: -1, weight: -50 });
+  remember(T, p, { year: w.year - 1, kind: 'humiliated', person: kin.id, faction: -1, weight: -50 });
+  remember(T, other, { year: w.year - 1, kind: 'humiliated', person: stranger.id, faction: -1, weight: -50 });
   temperYear(w, only);
   assert.ok(other.personality.loyalty < 50);
   assert.ok(p.personality.loyalty < other.personality.loyalty, `${p.personality.loyalty} against ${other.personality.loyalty}`);
@@ -100,7 +100,7 @@ test('a wrong from close kin costs more loyalty than the same wrong from a stran
 test('with the switch off, people stay as they were born', () => {
   const { w, p } = setup();
   const before = { ...p.personality };
-  remember(p, { year: w.year - 1, kind: 'killed_kin', person: -1, faction: -1, weight: -60 });
+  remember(T, p, { year: w.year - 1, kind: 'killed_kin', person: -1, faction: -1, weight: -60 });
   undergo(p, 'battle.lost');
   temperYear(w, { ...T, 'temper.percent': 0 });
   assert.deepEqual(p.personality, before);

@@ -26,20 +26,20 @@ import { undergo } from './temper.ts';
 
 const living = (w: World, f: number) => w.living.filter((p) => p.faction === f && alive(p));
 const ownCounties = (w: World, f: number) => w.counties.filter((c) => c.owner === f).map((c) => c.id);
-const countyValue = (w: World, id: number) => w.geo.counties[id].fertility + w.counties[id].veins.reduce((a, v) => a + v.grade * v.grade * 4, 0);
+const countyValue = (w: World, T: Tuning, id: number) => w.geo.counties[id].fertility + w.counties[id].veins.reduce((a, v) => a + v.grade * v.grade * t(T, 'vein.worth'), 0);
 
 // ------------------------------------------------------------------ people
 
 /** What one person thinks of another: kinship, likeness of character, and memories. */
 export function opinion(w: World, a: Person, b: Person): number {
   let o = 0;
-  if (a.spouse === b.id) o += 50;
-  if (a.father === b.id || a.mother === b.id || b.father === a.id || b.mother === a.id) o += 40;
-  else if ((a.father >= 0 && a.father === b.father) || (a.mother >= 0 && a.mother === b.mother)) o += 25;
-  if (a.faction === b.faction && a.faction >= 0) o += 10;
+  if (a.spouse === b.id) o += t(T0, 'opinion.spouse');
+  if (a.father === b.id || a.mother === b.id || b.father === a.id || b.mother === a.id) o += t(T0, 'opinion.parent');
+  else if ((a.father >= 0 && a.father === b.father) || (a.mother >= 0 && a.mother === b.mother)) o += t(T0, 'opinion.sibling');
+  if (a.faction === b.faction && a.faction >= 0) o += t(T0, 'opinion.sameFaction');
   let diff = 0;
   for (const k of TRAITS) diff += Math.abs(a.personality[k] - b.personality[k]);
-  o += 20 - div(diff, 20);
+  o += t(T0, 'opinion.alike') - div(diff, t(T0, 'opinion.unlikeStep'));
   for (const m of a.memories) if (m.person === b.id) o += m.weight;
   const f = a.faction >= 0 ? w.factions[a.faction] : null;
   // Of one blood: a family's own think better of each other from the start.
@@ -61,10 +61,10 @@ export function opinion(w: World, a: Person, b: Person): number {
 }
 
 /** A councillor's grievance against another faction: what they personally remember. */
-function grudge(p: Person, faction: number): number {
+function grudge(T: Tuning, p: Person, faction: number): number {
   let g = 0;
   for (const m of p.memories) if (m.faction === faction && m.weight < 0) g -= m.weight;
-  return Math.min(g, 150);
+  return Math.min(g, t(T, 'council.grudgeCap'));
 }
 
 const T0 = DEFAULT_SIM_TUNING;
@@ -76,7 +76,7 @@ const LEADER_TITLE: Record<string, string> = { family: 'the head', sect: 'the se
 export function council(w: World, T: Tuning, f: Faction, people: Person[]): { p: Person; weight: number }[] {
   const leader = f.leader >= 0 ? w.people[f.leader] : null;
   const elders = people
-    .filter((p) => p.id !== f.leader && p.realm >= 2 && age(w, p) >= 18 && !secluded(w, p))
+    .filter((p) => p.id !== f.leader && p.realm >= 2 && age(w, p) >= t(T, 'council.minAge') && !secluded(w, p))
     .sort((a, b) => b.realm - a.realm || b.layer - a.layer || a.born - b.born || a.id - b.id)
     .slice(0, t(T, 'council.size'));
   const out = elders.map((p) => ({ p, weight: 1 }));
@@ -117,9 +117,9 @@ function options(w: World, T: Tuning, f: Faction, people: Person[], near: number
   const out: DecisionOption[] = [{ kind: 'consolidate', target: -1, label: 'keep to itself' }];
   const mine = ownCounties(w, f.id);
   const base = mine.length ? mine : [...new Set(people.map((p) => p.county))];
-  const free = [...new Set(base.flatMap((c) => [c, ...w.adjacency[c]]))].filter((c) => w.counties[c].owner < 0).sort((a, b) => countyValue(w, b) - countyValue(w, a) || a - b);
+  const free = [...new Set(base.flatMap((c) => [c, ...w.adjacency[c]]))].filter((c) => w.counties[c].owner < 0).sort((a, b) => countyValue(w, T, b) - countyValue(w, T, a) || a - b);
   const fighters = people.filter((p) => p.realm >= 2).length;
-  if (free.length && fighters >= 2 * (mine.length + 1)) out.push({ kind: 'expand', target: free[0], label: `claim ${w.geo.counties[free[0]].name}` });
+  if (free.length && fighters >= t(T, 'decision.expand.fightersPerCounty') * (mine.length + 1)) out.push({ kind: 'expand', target: free[0], label: `claim ${w.geo.counties[free[0]].name}` });
   for (const g of near) {
     const r = f.relations[g];
     const truce = r && r.truceUntil >= w.year;
@@ -147,7 +147,7 @@ function score(w: World, T: Tuning, f: Faction, p: Person, o: DecisionOption, s:
   const edge = Math.min(t(T, 'decision.edgeCap'), theirs + s.own > 0 ? div(div(s.own * 1000, s.own + theirs) - 500, 100) : 0);
   const share = theirs + s.own > 0 ? div(s.own * 100, s.own + theirs) : 50;
   const rel = o.target >= 0 && o.kind !== 'expand' ? f.relations[o.target]?.value ?? 0 : 0;
-  const g = o.target >= 0 && o.kind !== 'expand' ? grudge(p, o.target) : 0;
+  const g = o.target >= 0 && o.kind !== 'expand' ? grudge(T, p, o.target) : 0;
   // No one likes to send swords against their own parents, children, siblings or spouse.
   const kin = o.target >= 0 && o.kind !== 'expand' && o.kind !== 'consolidate' && o.kind !== 'recruit' ? kinIn(w, p, o.target) * t(T, 'decision.kinInTarget') : 0;
   // Peril at the heights: a rival's greatest cultivator, known by fame. Outmatched, we would be cut down;
@@ -175,7 +175,7 @@ function score(w: World, T: Tuning, f: Faction, p: Person, o: DecisionOption, s:
       u = t(T, 'decision.consolidate.base') + pc(q.prudence, 'decision.consolidate.prudence') + s.losses * t(T, 'decision.consolidate.lossPerDeath') + div(s.unrest * t(T, 'decision.consolidate.unrest'), 100);
       break;
     case 'expand':
-      u = pc(q.ambition, 'decision.expand.ambition') + pc(q.greed, 'decision.expand.greed') + pc(q.prudence, 'decision.expand.prudence') + div(countyValue(w, o.target), 10) * t(T, 'decision.expand.value');
+      u = pc(q.ambition, 'decision.expand.ambition') + pc(q.greed, 'decision.expand.greed') + pc(q.prudence, 'decision.expand.prudence') + div(countyValue(w, T, o.target), 10) * t(T, 'decision.expand.value');
       break;
     case 'raid':
       // Loot within reach, as far as the raider can guess it, times the chance of getting it.
@@ -219,14 +219,14 @@ function situation(w: World, T: Tuning, f: Faction, near: number[]): Situation {
   const own = force(w, T, f.id).total;
   let threat = 0;
   for (const g of near) if ((f.relations[g]?.value ?? 0) < 0) threat = Math.max(threat, div(((powers.get(g) ?? 0) - own) * 10, Math.max(1, own)));
-  const losses = (f.fallen ?? []).filter((y) => y > w.year - 10).length;
+  const losses = (f.fallen ?? []).filter((y) => y > w.year - t(T, 'council.lossYears')).length;
   const unrest = w.counties.reduce((m, c) => (c.owner === f.id ? Math.max(m, c.unrest) : m), 0);
   const mine = new Set(ownCounties(w, f.id));
   const prizes = new Map<number, number>();
   for (const c of w.counties) {
     if (c.owner < 0 || c.owner === f.id || !near.includes(c.owner)) continue;
     if (mine.size && !w.adjacency[c.id].some((nb) => mine.has(nb))) continue;
-    prizes.set(c.owner, Math.max(prizes.get(c.owner) ?? 0, countyValue(w, c.id)));
+    prizes.set(c.owner, Math.max(prizes.get(c.owner) ?? 0, countyValue(w, T, c.id)));
   }
   const mineForce = force(w, T, f.id);
   const champ = mineForce.fighters.slice().sort((x, y) => personPower(w, T, y) - personPower(w, T, x) || x.id - y.id)[0];
@@ -297,7 +297,7 @@ function recruit(w: World, T: Tuning, f: Faction): number {
     const a = rollRoots(w, T, null, 'recruit', w.year, f.id, i, 0);
     const b = rollRoots(w, T, null, 'recruit', w.year, f.id, i, 1);
     const roots = Object.values(b).reduce((x, y) => x + (y ?? 0), 0) > Object.values(a).reduce((x, y) => x + (y ?? 0), 0) ? b : a;
-    const p = newPerson(w, T, { surname: surname(w.seed, 'recruit', w.year, f.id, i), female: c.chance(45), born: w.year - c.range(10, 16), faction: f.id, county: c.pick(counties.length ? counties : [home]), roots, realm: 1, layer: c.range(1, 5) });
+    const p = newPerson(w, T, { surname: surname(w.seed, 'recruit', w.year, f.id, i), female: c.chance(t(T, 'recruit.femalePercent')), born: w.year - c.range(t(T, 'recruit.ageMin'), t(T, 'recruit.ageMax')), faction: f.id, county: c.pick(counties.length ? counties : [home]), roots, realm: 1, layer: c.range(t(T, 'recruit.layerMin'), t(T, 'recruit.layerMax')) });
     upbringing(w, T, p);
   }
   f.stones -= afford * t(T, 'recruit.cost');
@@ -309,7 +309,7 @@ function offerTerms(w: World, T: Tuning, f: Faction, g: Faction): { county: numb
   if (force(w, T, f.id).total >= believed(w, T, f, g.id).power) return { county: -1, tribute: 0 };
   const theirs = new Set(ownCounties(w, g.id));
   const border = ownCounties(w, f.id).filter((c) => c !== f.seat && w.adjacency[c].some((nb) => theirs.has(nb)));
-  if (border.length) return { county: border.sort((a, b) => countyValue(w, a) - countyValue(w, b) || a - b)[0], tribute: 0 };
+  if (border.length) return { county: border.sort((a, b) => countyValue(w, T, a) - countyValue(w, T, b) || a - b)[0], tribute: 0 };
   return { county: -1, tribute: div(f.stones * t(T, 'peace.tributePercent'), 100) };
 }
 
@@ -349,7 +349,7 @@ export function battlefield(w: World, T: Tuning, f: Faction, g: Faction): number
   const from = f.seat >= 0 ? travelDays(w, f.seat) : null;
   const marchable = from ? reach.filter((c) => from[c] <= t(T, 'muster.marchDays')) : reach;
   const pool = marchable.length ? marchable : reach.length ? reach : theirs;
-  return pool.sort((a, b) => countyValue(w, b) - countyValue(w, a) || a - b)[0];
+  return pool.sort((a, b) => countyValue(w, T, b) - countyValue(w, T, a) || a - b)[0];
 }
 
 export function act(w: World, T: Tuning, f: Faction, d: Decision): void {
@@ -460,7 +460,7 @@ export function factionDecisions(w: World, T: Tuning, xun: number): void {
 
 // ------------------------------------------------------------ the year
 
-function chooseSuccessor(w: World, f: Faction, people: Person[]): Person | null {
+function chooseSuccessor(w: World, T: Tuning, f: Faction, people: Person[]): Person | null {
   const pool = people.filter((p) => p.realm >= 1);
   const candidates = pool.length ? pool : people;
   if (!candidates.length) return null;
@@ -469,7 +469,7 @@ function chooseSuccessor(w: World, f: Faction, people: Person[]): Person | null 
   if (f.kind === 'family') {
     // Blood raised under the roof first, then blood raised elsewhere; one who married in only when no blood is left.
     // A mortal of the blood comes before a cultivator who married in.
-    const grown = people.filter((p) => age(w, p) >= 16);
+    const grown = people.filter((p) => age(w, p) >= t(T, 'life.adultAge'));
     for (const legit of [2, 1]) {
       const all = grown.filter((p) => legitimacy(w, p, f) === legit);
       const tier = all.some((p) => p.realm >= 1) ? all.filter((p) => p.realm >= 1) : all;
@@ -491,7 +491,7 @@ function chooseSuccessor(w: World, f: Faction, people: Person[]): Person | null 
   }
   if (f.succession === 'heir' && f.heir !== undefined && f.heir >= 0) {
     const heir = people.find((p) => p.id === f.heir);
-    if (heir && age(w, heir) >= 16) return heir;
+    if (heir && age(w, heir) >= t(T, 'life.adultAge')) return heir;
   }
   return strongest(candidates);
 }
@@ -503,7 +503,7 @@ function chooseSuccessor(w: World, f: Faction, people: Person[]): Person | null 
  */
 export function elect(w: World, T: Tuning, f: Faction, people: Person[]): { winner: Person; votes: number; of: number } | null {
   const electors = people
-    .filter((p) => p.id !== f.leader && p.realm >= 2 && age(w, p) >= 18)
+    .filter((p) => p.id !== f.leader && p.realm >= 2 && age(w, p) >= t(T, 'council.minAge'))
     .sort((a, b) => b.realm - a.realm || b.layer - a.layer || a.born - b.born || a.id - b.id)
     .slice(0, t(T, 'council.size') + 1);
   if (!electors.length) return null;
@@ -530,7 +530,7 @@ export function elect(w: World, T: Tuning, f: Faction, people: Person[]): { winn
 function nameHeir(w: World, T: Tuning, f: Faction, people: Person[]): void {
   if (f.succession !== 'heir' || f.leader < 0) return;
   const leader = w.people[f.leader];
-  const pool = people.filter((p) => p.id !== leader.id && p.realm >= 1 && age(w, p) >= 16);
+  const pool = people.filter((p) => p.id !== leader.id && p.realm >= 1 && age(w, p) >= t(T, 'life.adultAge'));
   if (!pool.length) {
     f.heir = -1;
     return;
@@ -572,7 +572,7 @@ function setLeader(w: World, f: Faction, next: Person, people: Person[]): void {
 function succession(w: World, T: Tuning, f: Faction, people: Person[]): void {
   const old = f.leader;
   const elected = f.succession === 'council' ? elect(w, T, f, people) : null;
-  const next = elected?.winner ?? chooseSuccessor(w, f, people);
+  const next = elected?.winner ?? chooseSuccessor(w, T, f, people);
   if (!next) {
     endFaction(w, f, 'no one was left to lead it');
     return;
@@ -587,7 +587,7 @@ function succession(w: World, T: Tuning, f: Faction, people: Person[]): void {
   // Rule by one who married in is taboo: the family's blood read it as their birth family swallowing them.
   const legit = f.tenure!.legitimacy;
   // A child of the blood at home: the one who married in holds the family for them, as regent.
-  const ward = legit === 0 ? people.filter((p) => p.id !== next.id && age(w, p) < 16 && legitimacy(w, p, f) === 2).sort((a, b) => a.born - b.born || a.id - b.id)[0] : undefined;
+  const ward = legit === 0 ? people.filter((p) => p.id !== next.id && age(w, p) < t(T, 'life.adultAge') && legitimacy(w, p, f) === 2).sort((a, b) => a.born - b.born || a.id - b.id)[0] : undefined;
   if (ward) {
     f.tenure!.regentFor = ward.id;
     record(w, 'succession.regent', { people: [next.id, ward.id], factions: [f.id], notability: 2 });
@@ -606,7 +606,7 @@ function challenge(w: World, T: Tuning, f: Faction, people: Person[]): void {
   if (f.succession !== 'strongest' || f.leader < 0) return;
   const leader = w.people[f.leader];
   const rivals = people
-    .filter((p) => p.id !== leader.id && p.realm > leader.realm && age(w, p) >= 20 && p.personality.ambition >= t(T, 'challenge.ambition') && p.personality.loyalty < t(T, 'challenge.loyalty') && opinion(w, p, leader) < 0)
+    .filter((p) => p.id !== leader.id && p.realm > leader.realm && age(w, p) >= t(T, 'challenge.minAge') && p.personality.ambition >= t(T, 'challenge.ambition') && p.personality.loyalty < t(T, 'challenge.loyalty') && opinion(w, p, leader) < 0)
     .sort((a, b) => b.realm - a.realm || b.personality.ambition - a.personality.ambition || a.id - b.id);
   if (!rivals.length) return;
   const rival = rivals[0];
@@ -621,7 +621,7 @@ function challenge(w: World, T: Tuning, f: Faction, people: Person[]): void {
   if (fatal) die(w, T, loser, 'duel', { killer: (won ? rival : leader).id, county: loser.county });
   else {
     loser.faction = -1; // the loser leaves
-    remember(loser, { year: w.year, kind: 'humiliated', person: (won ? rival : leader).id, faction: f.id, weight: -50 });
+    remember(T, loser, { year: w.year, kind: 'humiliated', person: (won ? rival : leader).id, faction: f.id, weight: -t(T, 'memory.lostChallenge') });
   }
 }
 
@@ -648,7 +648,7 @@ export function mortalRoom(w: World, T: Tuning, f: Faction): number {
  */
 function movesOut(w: World, T: Tuning, f: Faction, people: Person[]): void {
   const room = mortalRoom(w, T, f) * Math.max(1, ownCounties(w, f.id).length);
-  const grown = people.filter((p) => p.realm === 0 && age(w, p) >= 16 && p.id !== f.leader);
+  const grown = people.filter((p) => p.realm === 0 && age(w, p) >= t(T, 'life.adultAge') && p.id !== f.leader);
   if (grown.length <= room) return;
   const head = w.people[f.leader];
   const close = new Set<number>([head.spouse, head.father, head.mother, ...head.children]);
@@ -659,9 +659,9 @@ function movesOut(w: World, T: Tuning, f: Faction, people: Person[]): void {
     const leaving = [p];
     if (p.spouse >= 0 && w.people[p.spouse].faction === f.id && w.people[p.spouse].realm === 0) leaving.push(w.people[p.spouse]);
     for (const q of leaving) q.faction = -1;
-    for (const q of leaving) remember(q, { year: w.year, kind: 'turned_out', person: head.id, faction: f.id, weight: -t(T, 'family.turnedOutGrudge') });
+    for (const q of leaving) remember(T, q, { year: w.year, kind: 'turned_out', person: head.id, faction: f.id, weight: -t(T, 'family.turnedOutGrudge') });
     for (const kin of closeKin(w, p)) {
-      if (kin.faction === f.id && kin.id !== head.id) remember(kin, { year: w.year, kind: 'turned_out', person: head.id, faction: f.id, weight: -t(T, 'family.turnedOutGrudge') });
+      if (kin.faction === f.id && kin.id !== head.id) remember(T, kin, { year: w.year, kind: 'turned_out', person: head.id, faction: f.id, weight: -t(T, 'family.turnedOutGrudge') });
     }
   }
   if (out.length >= 3) record(w, 'turned.out', { people: [head.id], factions: [f.id], x: `${out.length}`, notability: 1 });
@@ -685,7 +685,7 @@ function appointStewards(w: World, T: Tuning, f: Faction, people: Person[]): voi
   }
   for (const c of held) if (hasSteward(w, c)) busy.add(c.steward);
   const pool = people
-    .filter((p) => p.id !== f.leader && p.realm >= 2 && p.realm < expert && age(w, p) >= 18 && !busy.has(p.id) && p.id !== f.archivist && !secluded(w, p))
+    .filter((p) => p.id !== f.leader && p.realm >= 2 && p.realm < expert && age(w, p) >= t(T, 'steward.minAge') && !busy.has(p.id) && p.id !== f.archivist && !secluded(w, p))
     .map((p) => ({ p, trust: opinion(w, leader, p) + p.realm * t(T, 'steward.perRealm') }))
     .sort((a, b) => b.trust - a.trust || a.p.id - b.p.id);
   for (const c of held) {
@@ -761,7 +761,7 @@ function plots(w: World, T: Tuning, f: Faction, people: Person[]): void {
     const err = 100 - by.personality.guile;
     const judged = (q: Person, l: number) => l + (rand(w.seed, 'PLOT/judge', pl.by, q.id, w.year) % (2 * err + 1)) - err;
     const asked = people
-      .filter((q) => q.id !== f.leader && !inPlot.has(q.id) && q.realm >= 1 && age(w, q) >= 16)
+      .filter((q) => q.id !== f.leader && !inPlot.has(q.id) && q.realm >= 1 && age(w, q) >= t(T, 'life.adultAge'))
       .map((q) => {
         const l = lean(q);
         return { q, l, guess: judged(q, l) };
@@ -829,7 +829,7 @@ function plots(w: World, T: Tuning, f: Faction, people: Person[]): void {
 export function seenBy(w: World, T: Tuning, f: Faction, pl: Plot, q: Person, people: Person[], inPlot: Set<number>): Person | null {
   const by = w.people[pl.by];
   const leader = w.people[f.leader];
-  const there = people.filter((s) => s.id !== f.leader && s.id !== q.id && !inPlot.has(s.id) && age(w, s) >= 16 && (s.county === by.county || s.county === q.county));
+  const there = people.filter((s) => s.id !== f.leader && s.id !== q.id && !inPlot.has(s.id) && age(w, s) >= t(T, 'life.adultAge') && (s.county === by.county || s.county === q.county));
   if (!there.length) return null;
   if (rand(w.seed, 'PLOT/seen', w.year, pl.by, q.id) % 100 >= div(t(T, 'plot.seenPercent') * (100 - div(by.personality.guile, 2)), 100)) return null;
   const s = there[rand(w.seed, 'PLOT/witness', w.year, pl.by, q.id) % there.length];
@@ -848,7 +848,7 @@ export function tellsOfPlot(w: World, T: Tuning, f: Faction, s: Person, plotters
   w.stats['plot.toldInPrivate'] = (w.stats['plot.toldInPrivate'] ?? 0) + 1;
   if (regard >= t(T, 'plot.enmityOpinion'))
     for (const x of plotters) if (grievance(s, x.id) < t(T, 'plot.enmity')) {
-        remember(s, { year: w.year, kind: 'conspired', person: x.id, faction: f.id, weight: -t(T, 'plot.enmity') });
+        remember(T, s, { year: w.year, kind: 'conspired', person: x.id, faction: f.id, weight: -t(T, 'plot.enmity') });
         w.stats['plot.enemiesMade'] = (w.stats['plot.enemiesMade'] ?? 0) + 1;
       }
   return true;
@@ -861,12 +861,12 @@ function exposePlot(w: World, T: Tuning, f: Faction, pl: Plot, teller: Person): 
   const harsh = leader.personality.ruthlessness >= t(T, 'plot.executeRuthlessness');
   f.plots = (f.plots ?? []).filter((x) => x !== pl);
   record(w, teller.id === leader.id ? 'plot.found' : 'plot.told', { people: [by.id, leader.id, teller.id], factions: [f.id], x: harsh ? 'put to death' : 'cast out', y: pl.members.length > 1 ? ` and ${pl.members.length - 1} others` : '', notability: 2 });
-  if (teller.id !== leader.id) remember(leader, { year: w.year, kind: 'helped', person: teller.id, faction: f.id, weight: 30 });
-  remember(leader, { year: w.year, kind: 'betrayed', person: by.id, faction: f.id, weight: -60 });
+  if (teller.id !== leader.id) remember(T, leader, { year: w.year, kind: 'helped', person: teller.id, faction: f.id, weight: t(T, 'memory.toldOfPlot') });
+  remember(T, leader, { year: w.year, kind: 'betrayed', person: by.id, faction: f.id, weight: -t(T, 'memory.plotter') });
   if (harsh) die(w, T, by, 'executed', { killer: leader.id, county: by.county });
   else {
     by.faction = -1;
-    remember(by, { year: w.year, kind: 'humiliated', person: leader.id, faction: f.id, weight: -50 });
+    remember(T, by, { year: w.year, kind: 'humiliated', person: leader.id, faction: f.id, weight: -t(T, 'memory.castOut') });
   }
 }
 
@@ -887,7 +887,7 @@ function coup(w: World, T: Tuning, f: Faction, pl: Plot, people: Person[], inPlo
   } else {
     record(w, 'coup.failed', { people: [by.id, leader.id], factions: [f.id], x: rebels.length > 1 ? ` with ${rebels.length - 1} others` : '', notability: 3 });
     die(w, T, by, 'coup', { killer: leader.id, county: by.county });
-    for (const q of rebels) if (alive(q)) remember(leader, { year: w.year, kind: 'betrayed', person: q.id, faction: f.id, weight: -40 });
+    for (const q of rebels) if (alive(q)) remember(T, leader, { year: w.year, kind: 'betrayed', person: q.id, faction: f.id, weight: -t(T, 'memory.coupRebel') });
   }
 }
 
@@ -916,14 +916,14 @@ function breakAway(w: World, T: Tuning, f: Faction, p: Person, followers: Person
     for (const q of [p, ...followers]) raiseBeliefs(w, T, q, []);
     // The breakaway starts with the parent's records, copied or stolen.
     g.archive = JSON.parse(JSON.stringify(f.archive));
-    g.stones = div(f.stones, 4);
+    g.stones = div(f.stones * t(T, 'schism.stonesPercent'), 100);
     f.stones -= g.stones;
     for (const [x, y] of [
       [f.id, g.id],
       [g.id, f.id],
-    ]) relation(w, x, y).value = -50;
-    for (const q of [p, ...followers]) remember(q, { year: w.year, kind: 'betrayed', person: f.leader, faction: f.id, weight: -30 });
-    remember(leader, { year: w.year, kind: 'betrayed', person: p.id, faction: g.id, weight: -60 });
+    ]) relation(w, x, y).value = t(T, 'schism.relation');
+    for (const q of [p, ...followers]) remember(T, q, { year: w.year, kind: 'betrayed', person: f.leader, faction: f.id, weight: -t(T, 'memory.leftBehind') });
+    remember(T, leader, { year: w.year, kind: 'betrayed', person: p.id, faction: g.id, weight: -t(T, 'memory.brokeAway') });
     record(w, 'schism', { people: [p.id], factions: [g.id, f.id], county, x: taken.length > 1 ? `${followers.length} followers and ${taken.length} counties` : `${followers.length} followers`, notability: 3 });
   }
 }
@@ -943,11 +943,11 @@ function breakAway(w: World, T: Tuning, f: Faction, p: Person, followers: Person
  */
 function hardTimes(w: World, T: Tuning, f: Faction, people: Person[]): boolean {
   const push = div(-(f.provision ?? 0) * t(T, 'leave.hardship'), 100);
-  const leanOf = (p: Person) => push + div(p.personality.ambition - p.personality.loyalty, 2) - (isBlood(w, p, f) ? t(T, 'leave.bloodTie') : 0);
+  const leanOf = (p: Person) => push + div((p.personality.ambition - p.personality.loyalty) * t(T, 'leave.temperPercent'), 100) - (isBlood(w, p, f) ? t(T, 'leave.bloodTie') : 0);
   const going = new Set<number>();
   let enrolled = 0;
   for (const p of people) {
-    if (p.id === f.leader || p.id === f.heir || p.spouse === f.leader || age(w, p) < 16 || going.has(p.id) || p.marryOut) continue;
+    if (p.id === f.leader || p.id === f.heir || p.spouse === f.leader || age(w, p) < t(T, 'life.adultAge') || going.has(p.id) || p.marryOut) continue;
     const lean = leanOf(p);
     if (lean <= 0 || rand(w.seed, 'LEAVE', w.year, p.id) % 100 >= div(lean * t(T, 'leave.percent'), 100) || devoted(w, p, f)) continue;
     const single = p.spouse < 0 || !alive(w.people[p.spouse]);
@@ -970,7 +970,7 @@ function hardTimes(w: World, T: Tuning, f: Faction, people: Person[]): boolean {
     going.add(p.id);
     for (const q of people) {
       if (q.id === f.leader || q.id === f.heir) continue;
-      if (q.id === p.spouse || ((q.father === p.id || q.mother === p.id) && age(w, q) < 16)) going.add(q.id);
+      if (q.id === p.spouse || ((q.father === p.id || q.mother === p.id) && age(w, q) < t(T, 'life.adultAge'))) going.add(q.id);
     }
   }
   for (const id of going) {
@@ -985,13 +985,13 @@ function hardTimes(w: World, T: Tuning, f: Faction, people: Person[]): boolean {
 function desert(w: World, T: Tuning, f: Faction, people: Person[]): boolean {
   const going = new Set<number>();
   for (const p of people) {
-    if (p.id === f.leader || p.realm < 2 || age(w, p) < 16 || going.has(p.id) || devoted(w, p, f)) continue;
+    if (p.id === f.leader || p.realm < 2 || age(w, p) < t(T, 'life.adultAge') || going.has(p.id) || devoted(w, p, f)) continue;
     const lean = p.personality.greed - p.personality.loyalty + t(T, 'desert.base');
     if (lean <= 0 || rand(w.seed, 'DESERT', w.year, p.id) % 100 >= div(lean * t(T, 'desert.percent'), 100)) continue;
     going.add(p.id);
     for (const q of people) {
       if (q.id === f.leader) continue;
-      if (q.id === p.spouse || ((q.father === p.id || q.mother === p.id) && age(w, q) < 16)) going.add(q.id);
+      if (q.id === p.spouse || ((q.father === p.id || q.mother === p.id) && age(w, q) < t(T, 'life.adultAge'))) going.add(q.id);
     }
   }
   if (!going.size) return false;
@@ -1033,7 +1033,7 @@ export function factionYear(w: World, T: Tuning, xun?: number): void {
       // A head not of the blood, or raised elsewhere, may hand the family to a better heir now grown,
       // if their loyalty outweighs their ambition. Otherwise they keep it, and the blood remember.
       const head = w.people[f.leader];
-      const heir = chooseSuccessor(w, f, people.filter((p) => p.id !== head.id));
+      const heir = chooseSuccessor(w, T, f, people.filter((p) => p.id !== head.id));
       if (heir && legitimacy(w, heir, f) > f.tenure.legitimacy) {
         if (head.personality.loyalty >= head.personality.ambition) {
           setLeader(w, f, heir, people);
@@ -1085,9 +1085,9 @@ export function factionYear(w: World, T: Tuning, xun?: number): void {
     if (f.ended >= 0 || !alive(w.people[f.leader])) continue;
     fadeRenown(T, f);
     // When most of the young hold the leader in awe, the chronicle notes it, once a leader.
-    const young = living(w, f.id).filter((p) => p.realm >= 1 && age(w, p) < 40);
+    const young = living(w, f.id).filter((p) => p.realm >= 1 && age(w, p) < t(T, 'admire.aweYoungAge'));
     const rapt = young.filter((p) => devoted(w, p, f)).length;
-    if (!f.tenure.revered && rapt >= 3 && rapt * 2 >= young.length) {
+    if (!f.tenure.revered && rapt >= t(T, 'admire.aweMin') && rapt * 100 >= young.length * t(T, 'admire.aweShare')) {
       f.tenure.revered = true;
       record(w, 'awe', { people: [f.leader], factions: [f.id], notability: 2 });
     }

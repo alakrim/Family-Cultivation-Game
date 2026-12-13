@@ -163,7 +163,7 @@ export interface Faction {
   /** The year each of its people fell in battle, the last ten years only. */
   fallen?: number[];
   /** What it believes about other factions' strength and stones, from evidence (intel.ts). */
-  intel?: Record<number, { power: number; stones: number; year: number }>;
+  intel?: Record<number, { power: number; stones: number; year: number; best?: number }>;
 }
 
 /** A plot against a leader: who leads it, whom they have won over, and what they mean to do. */

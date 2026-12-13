@@ -53,7 +53,8 @@ function reason(w: World, T: Tuning, p: Person, holdsPost: boolean): SeclusionWh
 
 function years(w: World, T: Tuning, p: Person, why: SeclusionWhy): number {
   const base = t(T, `seclusion.years.${why}`) + (p.realm - 2) * t(T, 'seclusion.years.perRealm');
-  return Math.max(1, base + (rand(w.seed, 'SECLUSION/years', w.year, p.id) % 3) - 1);
+  const spread = t(T, 'seclusion.years.spread');
+  return Math.max(1, base + (rand(w.seed, 'SECLUSION/years', w.year, p.id) % (2 * spread + 1)) - spread);
 }
 
 const PHRASE: Record<SeclusionWhy, string> = { wounds: 'to heal their wounds', bottleneck: 'at a bottleneck', art: 'to hone their arts', gains: 'to cultivate' };
@@ -79,7 +80,7 @@ export function seclusion(w: World, T: Tuning, who: Person[] = w.living): void {
         continue;
       }
     }
-    if (!p.rooted || p.realm < 2 || p.realm >= 6 || age(w, p) < 16) continue;
+    if (!p.rooted || p.realm < 2 || p.realm >= 6 || age(w, p) < t(T, 'life.adultAge')) continue;
     const why = reason(w, T, p, held.has(p.id));
     if (!why) continue;
     const until = w.year + years(w, T, p, why);

@@ -53,7 +53,7 @@ test('a leader hears of a plot only from one who saw it and thinks well enough o
   const sure = { ...T, 'plot.seenPercent': 100 };
   // Loved: the one who saw it is devoted, and tells.
   f.tenure!.renown = 100;
-  remember(s, { year: w.year, kind: 'helped', person: f.leader, faction: f.id, weight: 100 });
+  remember(T, s, { year: w.year, kind: 'helped', person: f.leader, faction: f.id, weight: 100 });
   assert.ok(devoted(w, s, f));
   assert.equal(seenBy(w, sure, f, plot, q, [by, q, s], new Set([by.id]))?.id, s.id);
   // Livid: the plotters they saw are now their personal enemies.
@@ -65,9 +65,9 @@ test('a leader hears of a plot only from one who saw it and thinks well enough o
   assert.equal(seenBy(w, lukewarm, f, plot, q, [by, q, s], new Set([by.id])), null);
   // Hated: the one who saw it favours the plotter, and keeps quiet.
   f.tenure!.renown = -100;
-  remember(s, { year: w.year, kind: 'humiliated', person: f.leader, faction: f.id, weight: -100 });
-  remember(s, { year: w.year, kind: 'humiliated', person: f.leader, faction: f.id, weight: -100 });
-  remember(s, { year: w.year, kind: 'helped', person: by.id, faction: f.id, weight: 100 });
+  remember(T, s, { year: w.year, kind: 'humiliated', person: f.leader, faction: f.id, weight: -100 });
+  remember(T, s, { year: w.year, kind: 'humiliated', person: f.leader, faction: f.id, weight: -100 });
+  remember(T, s, { year: w.year, kind: 'helped', person: by.id, faction: f.id, weight: 100 });
   assert.equal(seenBy(w, sure, f, plot, q, [by, q, s], new Set([by.id])), null);
   // Nobody there to see it.
   s.county = (f.seat + 1) % w.counties.length;

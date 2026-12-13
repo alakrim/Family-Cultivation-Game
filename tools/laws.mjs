@@ -98,7 +98,7 @@ export const LIBRARY = [
   {
     id: 'crowding', family: 'Places', core: false, signal: 'fast',
     folk: 'Too many cultivators in one county thin the qi a little.',
-    generate: (c) => ({ level: c.weighted([['none', 40], ['harsh', 60]]) }),
+    generate: (c, T) => ({ level: c.weighted([['none', 100 - T['crowding.harshPercent']], ['harsh', T['crowding.harshPercent']]]) }),
     contradicts: () => true,
     describe: (p) => ({ none: 'Crowding does not thin the qi at all.', harsh: 'Crowding thins the qi far more than taught: crowded counties cultivate at half speed.' })[p.level],
   },
@@ -144,9 +144,9 @@ export const LIBRARY = [
   {
     id: 'heartTriggers', family: 'Mind', core: false, signal: 'medium',
     folk: 'Breaking an oath and killing mortals stain the heart.',
-    generate(c) {
+    generate(c, T) {
       const pool = c.shuffle(['breaking an oath', 'killing mortals', 'eating spirit-beast flesh', 'abandoning a disciple', 'refusing a challenge', 'long idleness']);
-      const n = c.range(2, 3);
+      const n = c.range(T['heartTriggers.min'], T['heartTriggers.max']);
       const extra = pool.slice(0, n).sort();
       // Present means different from the teaching: if the draw matches it, add one more.
       if (extra.join() === FOLK_TRIGGERS.join()) extra.push(pool[n]);
@@ -159,8 +159,8 @@ export const LIBRARY = [
     id: 'elixirs', family: 'Craft', core: false, signal: 'medium',
     folk: 'The classic recipes are correct.',
     generate(c, T, teaching) {
-      // Each classic recipe is wrong by one herb with 50% chance; at least one is wrong.
-      const wrong = CROSSINGS.filter(() => c.chance(50));
+      // Each classic recipe is wrong by one herb with a set chance (elixirs.wrongPercent); at least one is wrong.
+      const wrong = CROSSINGS.filter(() => c.chance(T['elixirs.wrongPercent']));
       if (!wrong.length) wrong.push(c.pick(CROSSINGS));
       const recipes = {};
       for (const x of CROSSINGS) {
@@ -211,7 +211,7 @@ export const LIBRARY = [
     folk: '(Legends speak of golden ages and ages of decline.)',
     generate(c, T) {
       const period = c.range(T['longTide.periodMin'], T['longTide.periodMax']);
-      return { period, year: c.range(0, period - 1), strength: c.range(2, 5) };
+      return { period, year: c.range(0, period - 1), strength: c.range(T['longTide.strengthMin'], T['longTide.strengthMax']) };
     },
     contradicts: () => false,
     describe(p) {
@@ -237,7 +237,7 @@ export const LIBRARY = [
       const pairs = [];
       for (let i = 0; i < FIVE.length; i++) for (let j = i + 1; j < FIVE.length; j++) pairs.push([FIVE[i], FIVE[j]]);
       return {
-        rules: c.shuffle(pairs).slice(0, c.range(1, 3)).map(([a, b]) => ({ parents: [a, b], child: c.pick(VARIANTS), chance: c.range(T['hybrid.chanceMin'], T['hybrid.chanceMax']) })),
+        rules: c.shuffle(pairs).slice(0, c.range(T['hybrid.rulesMin'], T['hybrid.rulesMax'])).map(([a, b]) => ({ parents: [a, b], child: c.pick(VARIANTS), chance: c.range(T['hybrid.chanceMin'], T['hybrid.chanceMax']) })),
       };
     },
     contradicts: () => false,
@@ -293,7 +293,7 @@ export const LIBRARY = [
   {
     id: 'inversion', family: 'Mind', core: false, signal: 'slow',
     folk: 'Heart demons always harm.',
-    generate: (c) => ({ pairs: c.shuffle([['ice', 'grief'], ['fire', 'rage'], ['void', 'despair'], ['thunder', 'vengeance'], ['metal', 'shame']]).slice(0, c.range(1, 2)) }),
+    generate: (c, T) => ({ pairs: c.shuffle([['ice', 'grief'], ['fire', 'rage'], ['void', 'despair'], ['thunder', 'vengeance'], ['metal', 'shame']]).slice(0, c.range(T['inversion.pairsMin'], T['inversion.pairsMax'])) }),
     contradicts: () => true,
     describe: (p) => `Some heart demons help: ${p.pairs.map(([e, s]) => `${cap(e)} cultivators break through better in ${s}`).join('; ')}.`,
   },
@@ -313,7 +313,7 @@ export const LIBRARY = [
   {
     id: 'harvest', family: 'Craft', core: false, signal: 'medium',
     folk: 'Herbs are best picked at the almanac term.',
-    generate: (c) => ({ wrong: c.shuffle(HERBS).slice(0, c.range(2, 5)).map((h) => ({ herb: h, term: c.below(24) })) }),
+    generate: (c, T) => ({ wrong: c.shuffle(HERBS).slice(0, c.range(T['harvest.wrongMin'], T['harvest.wrongMax'])).map((h) => ({ herb: h, term: c.below(24) })) }),
     contradicts: () => true,
     describe: (p) => `Herb almanac errors: ${p.wrong.map((w) => `${w.herb} is most potent at ${SOLAR_TERMS[w.term]}`).join('; ')}.`,
   },

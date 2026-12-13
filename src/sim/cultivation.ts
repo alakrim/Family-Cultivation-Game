@@ -94,7 +94,7 @@ export function speed(w: World, T: Tuning, p: Person, vein: Element | null, ruli
   if (short) s = div(s * t(T, 'cultivation.shortage'), 100);
   s = div(s * (100 - ruling), 100);
   if (secluded(w, p) && p.secluded!.why === 'gains') s = div(s * (100 + t(T, 'seclusion.gains.speed')), 100);
-  return Math.max(10, div(s * (100 + p.comprehension * t(T, 'cultivation.perComprehension')), 100));
+  return Math.max(t(T, 'cultivation.minSpeed'), div(s * (100 + p.comprehension * t(T, 'cultivation.perComprehension')), 100));
 }
 
 /** A year of cultivation, on each person's own xun. `who`: those whose xun it is (docs/02 §4); everyone by default. */
@@ -131,13 +131,14 @@ function elixirFor(w: World, T: Tuning, p: Person, crossing: string): string {
       f.stones -= cost;
       return 'proper';
     }
-    if (f.stones >= div(cost, 3)) {
-      f.stones -= div(cost, 3);
+    const lesser = div(cost, t(T, 'elixirCost.lesserShare'));
+    if (f.stones >= lesser) {
+      f.stones -= lesser;
       return 'lesser';
     }
     return 'none';
   }
-  return cursor(w.seed, 'ELIXIR/rogue', p.id, w.year).chance(40) ? 'lesser' : 'none';
+  return cursor(w.seed, 'ELIXIR/rogue', p.id, w.year).chance(t(T, 'elixirCost.rogueLesserPercent')) ? 'lesser' : 'none';
 }
 
 /** What the cultivator expects: visible modifiers, the vein as they believe it, and the timing bonus they were taught. */
@@ -150,7 +151,7 @@ function believedChance(T: Tuning, p: Person, crossing: string, elixir: string, 
     elixir,
     vein: vein ? believedVein(p, vein) : 'neutral',
     voidLight: 'always clash',
-    timing: div(t(T, 'attempt.taughtTiming'), 2),
+    timing: div(t(T, 'attempt.taughtTiming') * t(T, 'attempt.timingFaith'), 100),
   };
   return Math.floor(odds(modifiers(c).total, crossing).advance * 100);
 }
@@ -170,7 +171,7 @@ export function breakthroughs(w: World, T: Tuning, who: Person[] = w.living): vo
     if (p.layer < layers || p.progress < 1000 || w.year < p.nextAttempt) continue;
     const target = (p.realm + 1) as Realm;
     const crossing = CROSSING_INTO[target]!;
-    if (target === 2 && age(w, p) < 12) continue;
+    if (target === 2 && age(w, p) < t(T, 'cultivation.qiFromAge')) continue;
     // Above Spirit Refinement, a crossing needs a rare treasure of one's element, and a seat (docs/05 §6.3).
     const needsItem = p.realm >= t(T, 'treasure.minRealm');
     if (needsItem && !heldTreasure(w, p)) continue;
@@ -209,27 +210,27 @@ export function breakthroughs(w: World, T: Tuning, who: Person[] = w.living): vo
       p.realm = target;
       p.layer = 1;
       p.progress = 0;
-      p.lifespan = Math.max(p.lifespan, age(w, p) + 10, lifespanFor(w, T, target, p.id, 'ascend'));
+      p.lifespan = Math.max(p.lifespan, age(w, p) + t(T, 'attempt.lifeLeftOnCrossing'), lifespanFor(w, T, target, p.id, 'ascend'));
       if (r.outcome === 'flawed') p.daoInjuries++;
       if (seat === 'main' || seat === 'lesser') takeSeat(w, p, seat);
       undergo(p, 'breakthrough.crossed');
       if (notability) record(w, r.outcome === 'flawed' ? 'breakthrough.flawed' : r.outcome === 'perfect' ? 'breakthrough.perfect' : 'breakthrough.success', { people: [p.id], county: p.county, x: realmName, y: target >= 4 ? 'Heaven and earth stirred for days.' : '', notability });
     } else if (r.outcome === 'backlash') {
-      p.progress = 500;
-      p.heartDemons = clamp(p.heartDemons + 10, 0, 100);
+      p.progress = t(T, 'attempt.backlash.progress');
+      p.heartDemons = clamp(p.heartDemons + t(T, 'attempt.backlash.heartDemons'), 0, 100);
       p.nextAttempt = w.year + t(T, 'attempt.retryYears');
       undergo(p, 'breakthrough.failed');
       if (notability) record(w, 'breakthrough.backlash', { people: [p.id], county: p.county, x: realmName, notability: notability - 1 || 1 });
     } else {
-      p.daoInjuries += 2;
-      p.layer = Math.max(1, p.layer - 2);
+      p.daoInjuries += t(T, 'attempt.crippled.daoInjuries');
+      p.layer = Math.max(1, p.layer - t(T, 'attempt.crippled.layers'));
       p.progress = 0;
-      p.nextAttempt = w.year + 3 * t(T, 'attempt.retryYears');
+      p.nextAttempt = w.year + t(T, 'attempt.crippled.retryTimes') * t(T, 'attempt.retryYears');
       undergo(p, 'breakthrough.crippled');
       if (notability) record(w, 'breakthrough.crippled', { people: [p.id], county: p.county, x: realmName, notability });
     }
     if (r.deviated) {
-      p.heartDemons = clamp(p.heartDemons + 20, 0, 100);
+      p.heartDemons = clamp(p.heartDemons + t(T, 'attempt.deviation.heartDemons'), 0, 100);
       undergo(p, 'deviation'); // the mind goes astray: harder and rasher (temper.deviation.*)
       w.stats.deviations = (w.stats.deviations ?? 0) + 1;
     }

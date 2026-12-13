@@ -4,7 +4,7 @@
 
 import type { Element, Faction, Ledger, Person, World } from './types.ts';
 import { REALM_KEYS } from './types.ts';
-import { t, type Tuning } from './tuning.ts';
+import { DEFAULT_SIM_TUNING, t, type Tuning } from './tuning.ts';
 import { strongest } from './people.ts';
 // @ts-ignore: plain JavaScript module
 import * as K from '../../tools/knowledge.mjs';
@@ -35,7 +35,7 @@ function access(w: World, p: Person): 'inner' | 'outer' | undefined {
   if (p.faction < 0) return undefined;
   const f = w.factions[p.faction];
   if (f.kind === 'family') return 'inner';
-  if (f.kind === 'sect') return p.realm >= 3 || p.layer >= 5 || f.leader === p.id ? 'inner' : 'outer';
+  if (f.kind === 'sect') return p.realm >= t(DEFAULT_SIM_TUNING, 'archive.innerRealm') || p.layer >= t(DEFAULT_SIM_TUNING, 'archive.innerLayer') || f.leader === p.id ? 'inner' : 'outer';
   return undefined;
 }
 
