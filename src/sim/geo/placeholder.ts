@@ -356,34 +356,51 @@ export function generatePlaceholderGeography(seed: number, options: PlaceholderO
     adj[e.a].push(e.b);
     adj[e.b].push(e.a);
   }
-  const starts: number[] = [0];
-  while (starts.length < Math.min(regionCount, k)) {
-    let far = -1;
-    let farD = -1;
-    for (let id = 0; id < k; id++) {
-      const d = Math.min(...starts.map((s) => (counties[s].x - counties[id].x) ** 2 + (counties[s].y - counties[id].y) ** 2));
-      if (d > farD) {
-        farD = d;
-        far = id;
-      }
-    }
-    starts.push(far);
-  }
+  // Each circuit is a breadth-first chunk grown from the far end of what is
+  // left, so circuits are contiguous and about the same size.
+  const hops = (from: number, allowed: (id: number) => boolean): number[] => {
+    const d = new Array(k).fill(-1);
+    d[from] = 0;
+    const q = [from];
+    for (let qi = 0; qi < q.length; qi++) for (const nb of adj[q[qi]].slice().sort((p, r) => p - r)) if (d[nb] < 0 && allowed(nb)) (d[nb] = d[q[qi]] + 1), q.push(nb);
+    return d;
+  };
   const regionOf = new Int32Array(k).fill(-1);
-  starts.forEach((st, r) => (regionOf[st] = r));
-  // Round-robin: each circuit in turn takes its lowest-numbered unclaimed neighbour.
-  for (let grew = true; grew; ) {
-    grew = false;
-    for (let r = 0; r < starts.length; r++) {
-      let best = -1;
-      for (let id = 0; id < k; id++) if (regionOf[id] === r) for (const nb of adj[id]) if (regionOf[nb] < 0 && (best < 0 || nb < best)) best = nb;
-      if (best >= 0) {
-        regionOf[best] = r;
-        grew = true;
-      }
+  const R = Math.min(regionCount, k);
+  let anchor = 0;
+  for (let r = 0; r < R - 1; r++) {
+    const free = (id: number) => regionOf[id] < 0;
+    const dA = hops(anchor, () => true);
+    let start = -1;
+    for (let id = 0; id < k; id++) if (free(id) && (start < 0 || dA[id] > dA[start])) start = id;
+    const d = hops(start, free);
+    const order = [...Array(k).keys()].filter((id) => d[id] >= 0).sort((p, q) => d[p] - d[q] || p - q);
+    for (const id of order.slice(0, div(k, R))) regionOf[id] = r;
+    anchor = start;
+  }
+  for (let id = 0; id < k; id++) if (regionOf[id] < 0) regionOf[id] = R - 1;
+  // Fold stray pieces of a circuit into the neighbouring circuit they touch most.
+  for (let r = 0; r < R; r++) {
+    const members = [...Array(k).keys()].filter((id) => regionOf[id] === r);
+    const comps: number[][] = [];
+    const seen = new Set<number>();
+    for (const m of members) {
+      if (seen.has(m)) continue;
+      const dd = hops(m, (id) => regionOf[id] === r);
+      const comp = members.filter((id) => dd[id] >= 0);
+      comp.forEach((id) => seen.add(id));
+      comps.push(comp);
+    }
+    comps.sort((p, q) => q.length - p.length || p[0] - q[0]);
+    for (const comp of comps.slice(1)) {
+      const touch = new Array(R).fill(0);
+      for (const id of comp) for (const nb of adj[id]) if (regionOf[nb] !== r) touch[regionOf[nb]]++;
+      let to = 0;
+      for (let t = 1; t < R; t++) if (touch[t] > touch[to]) to = t;
+      for (const id of comp) regionOf[id] = to;
     }
   }
-  const regions: Region[] = starts.map((_, r) => ({ id: r, name: regionName(seed, r), counties: [] as number[] }));
+  const regions: Region[] = Array.from({ length: R }, (_, r) => ({ id: r, name: regionName(seed, r), counties: [] as number[] }));
   for (let id = 0; id < k; id++) {
     const r = regionOf[id] < 0 ? 0 : regionOf[id];
     counties[id].region = r;
