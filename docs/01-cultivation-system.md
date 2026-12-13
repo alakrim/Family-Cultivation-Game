@@ -1,375 +1,332 @@
 # 01: The Cultivation System
 
-> **Status:** Draft 1 for owner review. Names marked † are placeholders I'd like your call on (see §15).
-> **Setting working title:** *The Vacant Court*†
+> **Status:** Draft 2 for owner review. It replaces Draft 1, the bureaucratic "Vacant Court" cosmology, which the owner rejected.
 > **Tone:** grim, told with restraint. Sacrifice, purges and executions are real mechanics with real consequences. The chronicle reports them; the screen does not linger on them.
-> **Inspirations:** *The Mirror Legacy* gives the realm ladder, the finite seats at the top, families as pieces on someone else's board, and ancients who scheme for centuries. *Lord of the Mysteries* gives acting the role to digest power, the conservation of power after death, madness from contact with the higher, and names that should not be spoken. Every term and rule below is original to this game.
+> **Inspirations:** *The Mirror Legacy* gives realms that feel ancient, families as pieces on someone else's board, and old monsters who scheme for centuries. *Lord of the Mysteries* gives the sense that the true rules are hidden and that knowledge is earned, partial and dangerous.
 
 ---
 
-## 0. Design pillars
+## 0. Two layers: what cultivators know, and what is true
 
-1. **Power is office, not muscle.** A cultivator does not simply grow strong. They claim a post in a celestial bureaucracy whose rulers vanished long ago. Strength is *jurisdiction*.
-2. **Every realm crossing is an examination.** The examiner is a dead machine, or, at the top, a living monster.
-3. **Posts are finite.** Above Foundation, someone else's existence is your obstacle, and yours is theirs.
-4. **You become what you practise.** Personality and deeds are inputs to cultivation, so the social simulation and the cultivation system are one system.
-5. **Nothing is wasted.** The dead leave their power behind, and that power remembers who held it.
-6. **The mighty do not walk; they lean.** Ancients rarely act in person. They act through their office and through pawns, and the player's family may already be one.
+The world runs on two layers.
 
----
-
-## 1. Cosmology: the Vacant Court
-
-Above the world sits the **Court**: a heavenly bureaucracy of Ministries, Offices, registers, quotas and seals. It was never a metaphor. It was the machinery that kept the world in order: rain fell because the Office of Dykes said so, the dead stayed buried because the Office of Funerals saw to it.
-
-In the **Unrecorded Year** (nobody can say how long ago, and the records of that year are *missing* rather than lost) the Lord of the Court disappeared. The throne has been empty ever since. The machinery did not stop. Registers are still kept. Petitions are still read. Quotas are still enforced, and impostors are still struck down. **Raw qi** leaks from the Court into the world like rain through a broken roof.
-
-**What a cultivator actually is:** a self-appointed official. By petitioning the Court a mortal can have their name entered into its Register and receive a post in one of its Offices. The Court does not care whether you are good. It cares whether your petition is in order, whether you behave like the office you claim, and whether the post is free.
-
-**Structure of the Court:**
-
-| Level | Count | Who holds it |
+| Layer | Contents | Who sees it |
 |---|---|---|
-| The Vacant Throne | 1 | Nobody, as far as anyone knows. |
-| Ministries | 6 (+1 struck from the record) | — |
-| Offices | 3 per Ministry = 18 | — |
-| Principal Seat of an Office | 1 per Office = 18 | The **Sovereigns**: ancient, half-dissolved into their function. Some seats are empty. |
-| Assistant Seats | 3 per Office = 54 | The **Heavenly Officials**. |
-| Master Daoist posts | 3 per Office per **Circuit**† (a region of ~25 counties) | Regional powers, sect founders, terrors. |
-| Daoists, Ordained, Qi Condensers | Unlimited, but crowding hurts | Everyone else who matters. |
+| **What is known** | Realms, spiritual roots, methods, techniques, the cultivation arts, elixirs, spirit veins, the usual wisdom about breakthroughs | Everyone, in proportion to their education. Taught by sects, written in family records, shown in the UI. |
+| **What is true** | The *hidden laws* (§7): hidden aptitudes, the real calendar of heaven and earth, how much room there is at the top, what happens to the dead, what the ancients really are | **Nobody fully.** The simulation runs them. Ancients know the most. Players infer fragments over generations. Only the developer balance dashboard shows them whole. |
 
-An Office whose Principal Seat is empty runs itself mindlessly and impartially. An Office with a Sovereign bends to that Sovereign's will.
+**Design rules for the hidden layer**
+1. Every hidden law leaves **traces** in observable events, so careful players and NPC scholars can infer it.
+2. **The UI never shows true odds.** It shows *estimates* made by characters with partial knowledge (§5.4).
+3. Different sects hold different **doctrines**, meaning different beliefs about the hidden laws. Some are closer to the truth than others, and that matters (§6).
 
 ---
 
-## 2. Energy: qi, mandate, precincts, remnants
+## 1. Pillars
 
-| Term | What it is | Where it comes from | Why it matters in play |
-|---|---|---|---|
-| **Raw qi** | Untitled spiritual energy | Leys: mountain spines, river confluences, old meteor craters. Each county has a regional **qi density** that is finite, drained by every cultivator drawing on it and refilled seasonally. | Qi Condensation speed. Too many cultivators in one valley slows everyone, so families fight over leys. |
-| **Mandate** | Qi that has been *titled* by an Office | (1) Practising your Office's **Method** inside one of its **Precincts**; (2) **Conduct**, meaning deeds proper to your Office; (3) consuming **Remnants**. | Fuel for every examination from Foundation up. |
-| **Precinct** | A place where an Office is "in session" | Execution grounds (Executions), great granaries (Granaries), old battlefields (Banners), ancestral tombs (Funerals), dams (Dykes), exam halls (Examinations)… | Map features worth owning. Holding a Precinct gives +2 to examinations taken there, and a rival Office's Precinct gives −4. |
-| **Jurisdiction** | The territory an Office-holder has made theirs through Conduct | Performing your Office in a county over time (judging there, burying its dead, feeding it in famine…). | From Foundation up, powers and **Decrees** are stronger inside your jurisdiction. Territory on the map *is* cultivation, which is why a Crusader Kings-style map fits this setting. |
-| **Remnant** | The mandate a dead Ordained-or-higher cultivator leaves behind, condensed into an object: a bead, a scrap of register, a bone tablet | Every death of an Ordained-or-higher cultivator. Mandate is **conserved**: it never vanishes, it changes hands. | The central grim resource (§7). Remnants of the same Office **converge**: they drift toward each other and toward that Office's cultivators, pulling fates together. |
-| **Tallies** | Split jade or bamboo tallies storing a measure of raw qi | Refined by cultivators; minted by sects. | The currency of the cultivating world. Mortals use silver. |
-
-**The calendar of the Court.** Each Ministry is "in session" for two months of the twelve, so its Offices gain +1 timing in those months and +2 on the rare **Session Days**. Every twelve years, at the return of the Year Star, comes the **Grand Audit**: the Court recounts its quotas, unclaimed posts of the dead are formally vacated, and Remnants left unclaimed too long are erased. Everyone at Foundation Peak who has waited for a vacancy petitions in the same season. Audit years bring mass ascensions, mass deaths and opportunistic wars, because half the region's elders are in seclusion at once.
+1. **Talent is roots. Fate is everything else.** Roots decide what a cultivator can become; they do not decide whether that cultivator survives.
+2. **A breakthrough is a gamble you can only partly measure.**
+3. **Resources decide who lives.** Elixirs, methods, veins and a protector turn a coin toss into a near-certainty, and small families rarely have them.
+4. **The truth is hidden, and doctrines compete over it.**
+5. **The ancients know more than you, and they use it.**
 
 ---
 
-## 3. The cultivator sheet
+## 2. The realms
 
-Everything here is a deterministic number the simulation tracks and the AI layer can read.
-
-| Stat | Range | Meaning |
-|---|---|---|
-| **Lamp** (talent) | Unlit · Ember · Candle · Lantern · Beacon · Star-lamp | Fixed at the **Kindling** at age six (§11). Capacity and clarity of the spirit. Unlit people cannot cultivate. |
-| **Lamp traits** | optional, rare | *Twin Flame* (can hold two Registers), *Cold Flame* (Dissonance gains halved), *Borrowed Flame* (someone else lit it, which is a hidden link to an ancient), *Black Wick* (can take the struck Seventh Ministry). |
-| **Qi** | per layer | Progress through Qi Condensation. |
-| **Mandate** | % of next examination's requirement | 100% is the minimum to petition. Overshoot helps a little (+1 per 4%, max +5). |
-| **Conduct** | 0–100 | How completely you *are* your Office. It sets digestion speed (mandate gain × (0.5 + Conduct/100)) and is evidence at every examination. |
-| **Dissonance** | 0–100 | Friction between the self and the Office. Rises with broken taboos, consumed Remnants, grief, humiliation and whispers from above. It is what kills people quietly. |
-| **Demerits** | count | Permanent marks from passing badly. Each is −5 at every future examination; three bar you from any seat. |
-| **Grade** | Plain · Superior | Set by Exemplary passes. Superior Foundations are required to sit the Investiture examination without a sponsor. |
-| **Lifespan / Fading** | years | In the last tenth of a lifespan a cultivator **fades**: Dissonance rises yearly and desperation drives behaviour (§6.6). |
-| **Personality** | shared with the social sim | See `02-simulation-architecture.md` §6. It decides which Offices suit someone and how they petition. |
-
----
-
-## 4. The realms
-
-| # | Realm | Stages | Title | Lifespan | What it is |
+| # | Realm | Stages | Title | Lifespan | What changes |
 |---|---|---|---|---|---|
-| 0 | **Mortal** | — | — | ~60 | Ninety-nine in a hundred people. Taxes, harvests, armies, and the pool every family draws its children from. |
-| 1 | **Qi Condensation** (凝气) | Layers 1–9 | *Qi Practitioner* | ~100 | Gathering raw qi into the Lamp. **Pathless**: the practitioner has no Office yet and can still choose any. Moving between layers is slow but never lethal. The ninth layer is a wall. |
-| 2 | **Ordination**† (受箓) | Lower, Middle, Upper Register | *Registered* (箓生) | ~150 | Your name enters the Court's Register and you receive the **Register** (箓) of one Office. From here raw qi is turned into mandate and Conduct begins to count. **Choosing an Office is the first great divergence**, and you can only choose from the Registers your faction owns or can steal. |
-| 3 | **Foundation Establishment** (筑基) | Initial, Middle, Final, Peak | **Daoist** (道人) | ~250 | You build one of your Office's **Foundation Forms** (§5.2): a permanent body of authority. Jurisdiction begins. Most family patriarchs and sect elders live and die here. |
-| 4 | **Refinement** (炼印) | First, Second, Third Smelting; Quenched | **Master Daoist** (真人) | ~500 | You smelt your Foundation into a **Seal** and can issue **Decrees** inside your jurisdiction, such as a season without rain, a county where no-one dies for a night, or a pass that will not open. **Quotas begin**: only three Master Daoists per Office per Circuit. **Your name is read aloud in the Court** when you petition, so the Sovereign of your Office, if there is one, now knows you exist. The *Murmur* of the Court starts to reach you (Dissonance). |
-| 5 | **Investiture**† (受封) | Seat-bound | **Heavenly Official**† | ~3,000, then *Sinking* | You take one of an Office's three Assistant Seats. You are now part of the machinery. You can act across whole regions, but every act outside your Office's function risks **Impeachment** (§10). Personhood begins to erode. |
-| 6 | **Sovereignty**† (正位) | Seat-bound | **Sovereign**† | Unbounded, Sinking | The single Principal Seat of an Office. Sovereigns are half-person, half-principle. They are the ancient, brilliant and manipulative monsters of this world, and they almost never act in person. |
-| 7 | **The Vacant Throne**† (虚位) | — | — | — | The throne of the Court. To sit it, one would have to hold, or command, every Ministry. Every Sovereign's longest design bends toward it, or toward stopping someone else from reaching it. |
+| 0 | **Mortal** 凡人 *fánrén* | — | — | ~60 | Taxes, harvests, armies, and the pool every family draws its children from. |
+| 1 | **Qi Condensation** 凝气 *níngqì* | Layers 1–9 | *Qi Practitioner* 练气士 | ~100 | Drawing qi from heaven and earth through the roots and condensing it in the dantian. Moving between layers is slow but never lethal. The ninth layer is a wall. |
+| 2 | **Grain Severance** 辟谷 *bìgǔ* | Grain Cut 断谷 · Water Cut 断水 · Breath Cut 断息 | *Fangshi* 方士 | ~150 | The body stops needing mortal sustenance: first grain, then water, then breath. It is the first realm where a cultivator is plainly no longer human, and the realm in which most family elders are counted. |
+| 3 | **Foundation Establishment** 筑基 *zhùjī* | Initial · Middle · Final · Peak | **Daoist** 道人 *dàorén* | ~250 | Qi becomes a permanent foundation. The quality of that foundation (Perfect, Sound, or Flawed) shapes everything after it. Most patriarchs and sect elders live and die here. |
+| 4 | **Spirit Refinement** 炼神 *liànshén* | Early · Middle · Late · Perfected | **Master Daoist** 真人 *zhēnrén* | ~500 | Qi is refined into spirit. The divine sense reaches across counties. Master Daoists found sects, settle regions and end families, and so they are bargained with rather than fought. |
+| 5 | **Yang Spirit** 阳神 *yángshén* | Early · Middle · Late | **True Lord** 真君 *zhēnjūn* | ~1,000 | The spirit can leave the body and walk on its own. True Lords are rarely seen; most people only ever meet their disciples, their descendants and their consequences. |
+| 6 | **Return to the Void** 还虚 *huánxū* | The records disagree | **Celestial Venerable** 天尊 *tiānzūn* | Unknown | The self begins to dissolve back into heaven and earth. These are the ancient, brilliant, manipulative monsters of this world. Nobody is sure how many exist, and those who know do not say. |
+| 7 | **Union with the Dao** 合道 *hédào* | — | Whispered: **Dao Ancestor** 道祖 | — | A legend. Every ancient's longest plan bends toward it, or toward stopping someone else from reaching it. |
 
-**Scale of a Circuit** (~25 counties, ~2 million mortals): about 1 child in 200 kindles a Lamp, or 1 in 6–12 among children of two lit parents. That gives roughly 10,000 Qi Condensers, 1,500 Ordained, 150 Daoists, 15–25 Master Daoists, and perhaps one Heavenly Official whom no-one has seen in a century. Power gaps are steep: a Daoist can scatter a hundred Qi Practitioners, and a Master Daoist can end a mid-sized family in an afternoon. That is why Master Daoists are bargained with, never fought.
+The sequence follows the classical inner-alchemy path from Qi to Spirit to Void to Dao (炼气化神, 炼神还虚, 炼虚合道). The stage names of Grain Severance and the realm-by-realm meanings are original to this game.
 
----
+**Scale of a region** (~25 counties, ~2 million mortals; all figures are placeholders):
 
-## 5. The Six Ministries and Eighteen Offices
-
-Each Office has a **principle**, a **Conduct** (precepts you must keep and a taboo you must not break), **Precincts**, and a family of powers. Conduct is how *Lord of the Mysteries*' "acting" becomes a simulation rule: deeds are tagged in the event log and move the Conduct score automatically.
-
-### 5.1 The Offices
-
-| Ministry | Office | Principle | Conduct: must… / must never… | Typical Precincts | Who wants it |
-|---|---|---|---|---|---|
-| **Personnel** (吏部) | **Appointments** (铨) | Who is placed where; succession; fate's assignments | …let others act when someone *can be appointed* to act / …do your own dirty work | Ancestral halls during succession, sect throne rooms | Ancients, schemers, sect masters |
-| | **Oaths** (盟) | Covenants, alliances, marriages, binding words | …keep every oath; witness others' / …break a vow | Altars of covenant, marriage halls | Diplomats, matchmakers, alliance leaders |
-| | **Examinations** (考) | Testing, measuring, judging worth | …test honestly and publish results / …falsify a judgement | Exam halls, tournament grounds | Tournament hosts, talent scouts. Can read Lamps exactly. |
-| **Revenue** (户部) | **Granaries** (仓) | Storage, plenty, famine | …store against bad years and release in famine / …let your jurisdiction starve while you hold grain | Great granaries, terraced valleys | Rulers of farmland, ancients who starve enemies |
-| | **Households** (籍) | Census, bloodlines, births, names | …know every name in your jurisdiction; protect a line from ending / …erase a household | Registry offices, birthing shrines | **Families**: bloodline sight, Lamp odds |
-| | **Tithes** (赋) | Debts, shares, exchange | …collect every debt; never give without return / …forgive a debt | Markets, toll bridges, counting houses | Merchants, **mercenary** paymasters |
-| **Rites** (礼部) | **Funerals** (丧) | Death, burial, passage | …bury the dead and mourn them / …leave a corpse unburied in your jurisdiction | Graveyards, ferry crossings, battlefields after battle | Families, necromantic sects |
-| | **Ancestral Temples** (庙) | Ancestors, inheritance, heirlooms | …keep the rites on schedule; honour every tablet / …let a lineage's rites lapse | Ancestral halls, old tombs | **Families**: power scales with the depth of recorded ancestry |
-| | **Protocol** (仪) | Precedence, ceremony, Face, envoys | …honour rank and hospitality / …harm a guest or an envoy | Courts, reception halls | Diplomats, great families. Can make others *lose Face* mystically. |
-| **War** (兵部) | **Banners** (旗) | Command, morale, formations | …lead from the front; feed your soldiers first / …abandon your troops | Battlefields, drill grounds | Warlords, sect enforcers |
-| | **Passes** (关) | Borders, gates, walls, travel | …hold the line; decide who passes / …abandon a post | Mountain passes, city gates | Border families; can close roads on the map |
-| | **Hire** (募) | Contracts of the blade | …finish every paid contract / …fight unpaid, or turn on a current employer | Mercenary halls, recruitment fairs | **Mercenaries** |
-| **Justice** (刑部) | **Executions** (斩) | Verdict and ending | …pronounce sentence before you strike / …kill without a stated verdict | Execution grounds | Enforcers, orthodox sects |
-| | **Prisons** (狱) | Confinement, sealing, punishment | …keep what is imprisoned / …release the unpardoned | Prisons, sealed caves | Sects that cage rivals and seal cultivation |
-| | **Investigations** (察) | Uncovering, interrogation, truth | …pursue a found trail; record what you learn / …bury a truth you found | Courts of inquiry, scenes of crimes | Seers, spymasters. The player's best tool against mysteries. |
-| **Works** (工部) | **Dykes** (堤) | Water, floods, barriers | …maintain the waterways / …let a dyke in your jurisdiction break | Dams, river mouths | Lowland rulers, formation masters |
-| | **Forges** (冶) | Making, smelting, artifacts | …make; repair what is broken / …destroy a well-made thing | Kilns, mines, foundries | Artificers. Can smelt Remnants into treasures. |
-| | **Post Roads** (驿) | Messages, couriers, speed | …deliver what is entrusted / …open or withhold a sealed message | Relay stations, crossroads | Spymasters. **Controls the speed of rumours.** |
-| **The Seventh** (struck) | *Erasures?* *Masks?* *(a third no-one can recall)* | Unknown | Unknown | Unknown | Heretics. Requires a *Black Wick*. See §5.4. |
-
-Personality matters: a cruel, impatient person in **Protocol** or a merciful one in **Executions** accumulates Dissonance just by living. NPCs gravitate to Offices that fit them. The player's children often get whatever Register the family library holds, and that mismatch is a quiet, generational source of tragedy.
-
-Enemies can read your Office, so they know your taboo. Luring a Protocol Daoist into harming a guest, or trapping an Oaths cultivator between two incompatible vows, are legitimate schemes in this world.
-
-### 5.2 Foundation Forms (the paths diverge)
-
-Each Office offers 3–4 Foundation Forms. Draft 1 details the three Offices closest to each starting faction; the others follow the same template once you approve the direction.
-
-**Funerals** (often taken by families)
-- **Ferryman's Lantern**: senses every death in its jurisdiction and guides the dead. *Seal at Refinement:* **The Last Crossing**, a Decree under which, for one night, nobody in the jurisdiction can die (or everybody may).
-- **Unbroken Mourning**: draws power from the grief around it and is strongest at funerals. Its Dissonance rises in years when no-one in the jurisdiction mourns.
-- **Ash and Urn**: preserves and commands bones. The most stable Form, but people fear its holders, a permanent Face penalty with mortals.
-
-**Executions** (orthodox sects)
-- **Verdict Before Blade**: once a sentence is pronounced, the strike that follows is nearly certain against an equal realm. Breaking the precept collapses it.
-- **Headsman's Patience**: power accumulates while a pronounced sentence is left pending, so sentences become curses that ripen over years. Long feuds suit it.
-- **Pardon's Edge**: the rare Form that draws power from *sparing* the condemned. Each pardon creates a life-debt (`02` §7).
-
-**Hire** (mercenaries)
-- **Paid in Full**: strength scales with the contract's price; a broken contract shatters the Form.
-- **Nameless Blade**: the holder forgets their own name while under contract. Rumours slide off them and Face does not stick, but loyalty bonds cannot form either.
-- **Banner for Rent**: lends mandate to the employer's soldiers. A force multiplier, and the reason warlords hire mercenaries at all.
-
-### 5.3 Other divergences
-
-- **Lateral transfer.** At Refinement (Quenched), a special petition can move you to an *adjacent* Office in the same Ministry. Dissonance is heavy and success is not guaranteed.
-- **Twin Registers.** A Twin Flame lamp can be Ordained into two Offices. You gain two kinds of powers and two Conducts, and when their precepts conflict, Dissonance follows.
-- **Resignation.** A cultivator may formally surrender their post. They drop a realm and lose most of their remaining lifespan, but they leave the Register: no Sovereign reads their name, no quota counts them, and their mandate condenses into a Remnant *while they still live*. It is a way to hide from an ancient, or to hand an heir a priceless Remnant.
-
-### 5.4 The Seventh Ministry
-
-The Court's own records show six Ministries, but the gaps in the Register show seven. The **Seventh** was struck out in or around the Unrecorded Year.
-
-- Its cultivators are **never examined**: there is no quota, no reading of names, and less risk of dying at a breakthrough.
-- But they are **unregistered**. They leave no Remnant at death (they simply stop), the people around them slowly forget them, and every Office treats them as fugitives.
-- Every orthodox sect hunts them. Its Principal Seats are *not* all empty, which should be impossible, and that is one of the world's central mysteries.
-
----
-
-## 6. Why breakthroughs kill: the Heavenly Examination
-
-Advancing *within* a realm (layers, Registers, stages, Smeltings) takes time and resources but is never lethal. **Crossing into a new realm** means burning a **Petition** and sitting the Court's examination. The examination kills for seven reasons, and each is a lever the simulation pulls:
-
-1. **The Court strikes impostors.** A claim that falls short is not refused; the claimant is *struck from the Register*. The body becomes ash and ink, and a Remnant is left behind.
-2. **Posts are finite.** From Refinement up, petitioning for a post that does not exist is a false claim, and the penalty is death. Some Master Daoists are hermits nobody knows about, so a Circuit that looks vacant may not be.
-3. **You must be the Office.** Conduct is evidence. A Daoist of Executions who killed without verdicts will be examined on that.
-4. **The paperwork must be right.** The Petition text, the offerings, the place and the day all count. A **forged Petition** (§7) can carry an error that only shows when it kills you.
-5. **The dead ride along.** Consumed Remnants raise Dissonance, and a petition at high Dissonance can be accepted while the person is not. That is **Unmooring**.
-6. **The Sovereign reads your name.** From Refinement up, the occupant of your Office's Principal Seat perceives every candidate and may favour, sabotage, mark, or claim them as a Vessel.
-7. **The Proclamation.** A burning petition raises a visible column over the surrounding counties. Everyone nearby knows someone is in seclusion and vulnerable, and enemies do strike.
-
-### 6.1 Inputs
-
-Every number below is a tunable value in `data/tuning/examination.json`, each with a label, an allowed range and a *placeholder*/*calibrated* status, ready for the balance dashboard (`02` §12).
-
-| Input | Effect on the margin |
+| Group | Roughly |
 |---|---|
-| Lamp | Ember −3 · Candle 0 · Lantern +2 · Beacon +4 · Star-lamp +6 |
-| Mandate overshoot | +1 per 4% above 100%, max +5 |
-| Conduct | +1 per 5 points above 60 (and −1 per 5 below) |
-| Dissonance | −1 per 4 points above 10 |
-| Offerings | none −15 · lesser −6 · proper 0 · superior +4 · **living** +7 (§7) |
-| Timing | ±2 per step (Ministry session months, Session Days, the Grand Audit) |
-| Place | own Precinct +2 · neutral 0 · a rival Office's Precinct −4 |
-| Petition completeness | −1 per 5% missing |
-| Demerits | −5 each |
-| Crowding (Foundation) | −3 per same-Office Daoist in your jurisdiction beyond two |
-| Sovereign's disposition (Refinement+) | favour +6 · indifferent 0 · hostile −10 · *Vessel*: passes, with a hidden flag |
-| **Warden** | A higher-realm protector watching the seclusion pushes the death line from −12 down to −16. |
-| **Intent** | *Cautious* (petition for a plain grade): difficulty −5, no Exemplary. *Reaching* (petition for a superior grade): difficulty +6, Exemplary from margin 6. |
+| People with any spiritual root | 20,000 |
+| Rooted people who actually cultivate (they need a method and resources) | 6,000 |
+| Grain Severance | 800 |
+| Foundation Establishment | 120 |
+| Spirit Refinement | 10–20 |
+| Yang Spirit | 0–2 that anyone knows of |
+| Return to the Void | Rumoured |
 
-**Resolution:** margin = modifiers + 3d20 − difficulty (Ordination 18 · Foundation 33 · Refinement 38 · Investiture 54). It uses integer math only. The dice come from the seeded counter-based RNG (`02` §5), so the same world, the same candidate and the same day always give the same result.
+Each realm is roughly four times as powerful as the one below, so the gaps are steep.
 
-### 6.2 Outcomes
+---
+
+## 3. Spiritual roots
+
+### 3.1 Testing
+
+At six, a child presses a palm to the family's **root-testing jade** (测灵玉). A light rises for each root, coloured by its element. No light means no roots and a mortal life. Testing is exact: roots are the one part of cultivation everyone can measure. Families keep the result secret or announce it, and both choices have consequences.
+
+### 3.2 Count and type
+
+A person has **0 to 9 roots**. Each root has one of **ten elements**.
+- **Depth** is the number of roots of one element. A double Fire root is two Fire roots, a quadruple Fire root is four. Deeper means faster cultivation, stronger techniques and greater resonance in that element.
+- **Mixed roots**: a person can carry several elements at once, for example a double Fire root and a single Wood root. More elements open more techniques and arts, but every additional element risks a **clash** at breakthroughs (§3.5).
+
+Among rooted children (placeholders): 1 root 55%, 2 roots 25%, 3 roots 12%, 4 roots 5%, 5 roots 2%, 6–9 roots 1%.
+
+### 3.3 The ten elements
+
+| Element | Family | Nature | In combat | Arts it favours | Typical place in a family or sect |
+|---|---|---|---|---|---|
+| **Metal** 金 | Five Phases | Sharpness, resolve | Swords, flying swords, armour-piercing | **Artifice** | Sword cultivator, smith of treasures |
+| **Wood** 木 | Five Phases | Life, growth, renewal | Entangling, poisons, regeneration | **Medicine**, **Spirit Farming** | **Physician**, keeper of the herb gardens |
+| **Water** 水 | Five Phases | Flow, clarity, adaptation | Mists, illusions, cleansing | **Divination** (still water reflects), Medicine | Seer, second healer |
+| **Fire** 火 | Five Phases | Transformation, destruction | Flames, burning wounds | **Alchemy** (furnace control), Artifice | **Alchemist**, the family's main source of elixirs |
+| **Earth** 土 | Five Phases | Stability, weight, endurance | Defence, crushing force | **Formations**, Spirit Farming | Formation master, guardian of the estate |
+| **Wind** 风 | Variant, of Wood | Speed, freedom | Movement, flight, unseen blades | **Beast Taming**, scouting | Courier, scout, rider of spirit beasts |
+| **Thunder** 雷 | Variant, of Wood | Punishment, sudden force | The highest burst damage; the bane of yin creatures | **Talismans** and thunder rites | Exorcist, enforcer |
+| **Ice** 冰 | Variant, of Water | Stillness, preservation | Sealing, freezing; a calm mind (heart demons grow more slowly) | **Sealing** | Keeper of seals and preserved materials |
+| **Yin** 阴 | Outside the phases | Moon, shadow, soul | Ghosts, curses, dreams, concealment | **Soul Arts**, Divination | Spymaster, ghost-binder |
+| **Yang** 阳 | Outside the phases | Sun, vitality | Body tempering, exorcism, endurance; a longer life | **Body Tempering** | Body cultivator, front-line guardian |
+
+Variant roots belong to a parent phase for harmony: Wind and Thunder are Wood trigrams (巽, 震) and Ice belongs to Water. Variants appear in about 10% of roots (placeholder).
+
+### 3.4 What roots do
+
+| Effect | Rule (all values placeholders in `data/tuning/roots.json`) |
+|---|---|
+| **Cultivation speed** | A method has an element. Speed depends on depth in that element: single ×1.0, double ×1.6, triple ×2.2, quadruple ×2.7, five or more ×3.1. Neutral methods work for anyone at ×0.5. |
+| **Resonance** | Techniques, weapons and treasures of an element gain +12% power per root of that element. A triple Fire root swinging a fire-forged blade is a different animal from a single Fire root holding the same blade. |
+| **Arts** | Each of the eleven cultivation arts has a primary and a secondary element. Aptitude is 20 per primary root plus 8 per secondary root. An art can be learned without the matching roots, but slowly, and only up to a modest ceiling. |
+| **Breakthroughs** | Depth in the method's element and the harmony of all roots (§3.5) both count (§5). |
+
+| Art | Primary | Secondary |
+|---|---|---|
+| Alchemy 炼丹 | Fire | Wood |
+| Artifice 炼器 | Metal | Fire |
+| Formations 阵法 | Earth | Water |
+| Talismans 符箓 | Thunder | Water |
+| Medicine 医道 | Wood | Water |
+| Spirit Farming 灵植 | Wood | Earth |
+| Divination 卜算 | Water | Yin |
+| Beast Taming 御兽 | Wind | Wood |
+| Sealing 封禁 | Ice | Earth |
+| Soul Arts 魂术 | Yin | Ice |
+| Body Tempering 炼体 | Yang | Earth |
+
+Roots therefore shape **careers**. A Wood-root child is the family's future physician; a Fire-root child its alchemist; and a family without a Fire root buys every elixir from someone who has one.
+
+### 3.5 Harmony: the generating and overcoming cycles
+
+The Five Phases feed and fight each other. **Generating** (相生): Wood → Fire → Earth → Metal → Water → Wood. **Overcoming** (相克): Wood → Earth → Water → Fire → Metal → Wood.
+
+What every cultivator is taught:
+- A pair of roots in the generating cycle steadies a breakthrough (+1 per pair).
+- A pair in the overcoming cycle tears at it (−3 per pair). Water and Fire roots in one body "quarrel".
+- Yin and Yang together clash.
+- **Five-phase roots** (one of each phase) carry five overcoming pairs and are considered worthless. Families have been known to quietly stop investing in such children.
+
+What is true is partly hidden (§7): a perfectly balanced Yin–Yang pair does *not* clash, and the fate of five-phase roots is seeded per world.
+
+### 3.6 Bloodlines
+
+Roots run in families. Each of a child's roots has about a 60% chance of copying the element of one of the parent's roots (placeholder). Families develop **root lineages**, such as "the Fire-rooted Lu" or "the Wood-rooted Qiao physicians", and marriage becomes root strategy. Folk sayings about which lines should and should not marry, such as "Water lines drown Fire children", are partly true and partly superstition, and NPCs act on them either way.
+
+---
+
+## 4. The rest of the visible system
+
+| Thing | Notes |
+|---|---|
+| **Methods** 功法 | The core cultivation scripture. Each has an element, a grade from **Ninth to First** (九品), a ceiling (a Ninth-Grade method cannot carry anyone past Grain Severance), and a **completeness**: fragments are common, and missing sections raise the risk at every breakthrough. Methods are the most guarded assets a sect or family owns. |
+| **Techniques** 术法 | Combat and utility skills, each with an element. They gain from resonance. |
+| **Elixirs** 丹药 | Each crossing needs its breakthrough elixir, graded lesser, proper or superior. Alchemists make them from spirit herbs, beast cores and minerals. The forbidden **blood elixirs** are made from people. |
+| **Spirit veins** 灵脉 | Map features with a grade from 1 to 9 and an element profile. A Fire vein under a volcano speeds Fire cultivators and steadies their breakthroughs, while Metal cultivators there struggle. Veins can be drained by overuse, damaged in battle and nursed back by formation masters. Families fight over them. |
+| **Treasures** 法器 / 法宝 | Weapons, armour and tools with an element. Heirlooms carry a family's history, and sometimes more. |
+| **Relic bones** 遗骨 | What remains of a dead Foundation-or-higher cultivator still holds essence. They are prized as an elixir ingredient. Their hidden cost is in §7. |
+| **Spirit stones** 灵石 | The currency of the cultivating world. Mortals use silver. |
+| **Omens** 异象 | A breakthrough above Qi Condensation stirs heaven and earth: clouds gather, the light changes, beasts fall silent. Everyone nearby knows someone is in seclusion and vulnerable, and enemies do strike. |
+
+---
+
+## 5. Breakthroughs
+
+Advancing *within* a realm takes time and resources but cannot kill. **Crossing into a new realm** can.
+
+### 5.1 What cultivators believe kills
+
+"Your cultivation base wasn't full." "The elixir was wrong." "Your roots quarrelled." "Heart demons." "You chose a bad solar term." "Someone disturbed your seclusion." "An old dao injury reopened." All of these are true, *as far as they go*. The rest is in §7.
+
+### 5.2 Inputs
+
+| Input | Effect on the margin | Visible? |
+|---|---|---|
+| Root depth in the method's element | single 0 · double +2 · triple +4 · quadruple +5 · five or more +6 · none (neutral method) −2 | Yes |
+| Root harmony | +1 per generating pair, −3 per overcoming pair, Yin–Yang −4 when uneven | Yes |
+| Yin–Yang balance | +4 when counts are equal | **Hidden** |
+| Cultivation base overshoot | +1 per 4% above full, max +5 | Yes |
+| Heart demons 心魔 | −1 per 4 points above 10 | Roughly |
+| Elixir | none −15 · lesser −6 · proper 0 · superior +4 · **blood** +7 | Yes |
+| Place | spirit vein of the method's element +2 · neutral 0 · vein of an overcoming element −4 | Yes |
+| Timing (solar terms 节气) | ±2 per step | Partly: almanacs are not entirely right |
+| Method completeness | −1 per 5% missing | Yes |
+| Dao injuries 道伤 | −5 each | Yes |
+| **Comprehension** 悟性, **Fortune** 气运 | ±3 each | **Hidden** |
+| **Room at the top** (Yang Spirit and above) | With no room left, the attempt always fails fatally | **Hidden** |
+| Protector 护法 | A higher-realm guardian moves the death line from −12 to −16 | Yes |
+| Intent | *Steady*: difficulty −5, no Perfect result. *Reaching for perfection*: difficulty +6, Perfect from margin 6. | Chosen |
+
+**Resolution:** margin = modifiers + 3d20 − difficulty. Difficulties: Grain Severance 18 · Foundation 33 · Spirit Refinement 38 · Yang Spirit 52 · Return to the Void 60. The math is integer-only and the dice come from the seeded RNG (`02` §5), so the same world, the same person and the same day always give the same result. Every value lives in `data/tuning/breakthrough.json`.
+
+### 5.3 Outcomes
 
 | Margin | Outcome | Consequence |
 |---|---|---|
-| ≥ 14 (≥ 6 if Reaching) | **Exemplary** | Advance with a **Superior** grade: +4 at later examinations, and Investiture can be attempted without a sponsor. |
-| 0 to 13 | **Passed** | Advance. |
-| −4 to −1 | **Passed with Demerit** | Advance with a permanent Demerit. |
-| −8 to −5 | **Rejected** | Stay. Lose 30–50% mandate, months of injury, +10 Dissonance. |
-| −12 to −9 (to −16 with a Warden) | **Censured** | Fall back a stage, crippled for years, offerings lost, and Face lost if the attempt was public. |
-| below that | **Struck from the Register** | Death. A Remnant forms, to be claimed by kin, by a killer, or by the Sovereign of the Office. |
-| *separate d20* | **Unmoored** | Possible with any non-fatal outcome when Dissonance is above 30, the offering was a living one, or a Remnant was used. The person begins to hollow out (§9). |
+| ≥ 14 (≥ 6 when reaching) | **Perfect breakthrough** 完美突破 | A superior foundation: +4 at every later breakthrough. |
+| 0 to 13 | **Success** | Advance. |
+| −4 to −1 | **Flawed** | Advance with a permanent **dao injury**. |
+| −8 to −5 | **Backlash** 反噬 | Stay. Lose 30–50% of the cultivation base; months of injury; heart demons +10. |
+| −12 to −9 (−16 with a protector) | **Crippled** | Meridians damaged: drop a stage and spend years recovering. |
+| below that | **Death** 身死道消 | Relic bones remain for kin, killers or scavengers. |
+| separate d20 | **Qi deviation** 走火入魔 | Possible with any non-fatal outcome when heart demons are above 30, a blood elixir was used, or a relic bone was consumed. The mind begins to go astray (§8). |
 
-### 6.3 Calibration
+### 5.4 True odds, which nobody in the world sees
 
-The table is computed exactly over every possible roll by `tools/examination.mjs`; run `npm run calibrate` for all three intents. These are the *Standard* intent numbers:
+Computed exactly over every possible roll by `tools/breakthrough.mjs` (`npm run calibrate` shows all three intents). These are the *standard* intent numbers:
 
-| Examination | Candidate | Mods | Passed (incl. Exemplary) | Demerit | **Death** |
+| Crossing | Candidate | Mods | Advanced (incl. Perfect) | Flawed | **Death** |
 |---|---|---:|---:|---:|---:|
-| Qi Condensation 9 → Ordination | Typical, properly prepared | 0 | 92% | 5% | **<1%** |
-| | Small-family hopeful | −6 | 78% | 10% | **2%** |
-| | Desperate elder | −16 | 43% | 15% | **17%** |
-| Ordination → **Foundation** | Typical, properly prepared | 0 | 46% | 15% | **14%** |
-| | Small-family hopeful | −6 | 26% | 14% | **32%** |
-| | Ruthless climber (living offering) | +2 | 54% | 15% | **10%**, and 13% Unmoored |
-| | Desperate elder | −16 | 5% | 6% | **68%** |
-| | Great-sect prodigy | +18 | 95% | 3% | **0%** |
-| Foundation → **Refinement** | Typical, properly prepared | 0 | 28% | 14% | **28%** |
-| | Small-family hopeful | −6 | 12% | 10% | **50%** |
+| Qi Condensation → Grain Severance | Single Fire root, properly prepared | 0 | 92% | 5% | **<1%** |
+| | Small-family hopeful, double Fire root | −5 | 81% | 9% | **2%** |
+| | Five-phase roots | −10 | 65% | 13% | **6%** |
+| Grain Severance → **Foundation** | Single Fire root, properly prepared | 0 | 46% | 15% | **14%** |
+| | Small-family hopeful, double Fire root | −5 | 28% | 14% | **28%** |
+| | Five-phase roots | −10 | 14% | 11% | **46%** |
+| | Ruthless climber, blood elixir | +1 | 51% | 15% | **12%**, plus 13% qi deviation |
+| | Desperate elder | −14 | 7% | 7% | **61%** |
+| | Great-sect prodigy, quadruple Fire root | +18 | 95% | 3% | **0%** |
+| Foundation → **Spirit Refinement** | Single Fire root, properly prepared | 0 | 28% | 14% | **28%** |
+| | Small-family hopeful | −5 | 14% | 11% | **46%** |
 | | Great-sect prodigy | +18 | 88% | 6% | **0%** |
-| Refinement → **Investiture** (vacant seat) | Typical, properly prepared | 0 | 1% | 3% | **83%** |
-| | Great-sect prodigy | +18 | 36% | 15% | **12%** |
+| Spirit Refinement → **Yang Spirit** | Single Fire root, properly prepared | 0 | 2% | 4% | **78%** |
+| | Great-sect prodigy | +18 | 43% | 15% | **9%** |
+| Yang Spirit → **Return to the Void** | Great-sect prodigy | +18 | 16% | 12% | **28%** |
 
-This table is the design statement. **Resources decide who lives.** A great sect's prodigy, with superior offerings, its own Precinct, a Warden and a complete Petition, establishes Foundation safely. A small family's best child, with lesser offerings and an 85% Petition, has a one-in-three chance of dying on the same day. Everything the player does with marriages, feuds, raids, tournaments and stolen Petitions is, underneath, an attempt to move a loved one from the second row to the first.
+**Resources decide who lives.** A great sect's prodigy, with a superior elixir, a matching vein, a protector and a complete method, establishes Foundation safely. A small family's best child, with a lesser elixir and an 85% method, dies on the same day more than one time in four. Marriages, feuds, raids, tournaments and stolen methods are all, underneath, ways to move a loved one from the second kind of candidate to the first.
 
-`tests/examination.test.mjs` pins these properties so that later tuning cannot quietly change the game's character.
+`tests/breakthrough.test.mjs` pins these properties so tuning cannot quietly change the game's character.
 
-### 6.4 Quotas and seats
+### 5.5 What the player sees: the elder's estimate
 
-- **Foundation:** no hard quota. Crowding gives −3 per same-Office Daoist in your jurisdiction beyond two.
-- **Refinement:** three posts per Office per Circuit. If all are held, petitioning is fatal. You must wait for a death, cause one, persuade someone to Resign, or move to another Circuit, which means leaving your jurisdiction behind.
-- **Investiture:** three Assistant Seats per Office in the world. Without a vacancy, the only route is a seat-holder's sponsorship, which is almost always a leash.
-- **Sovereignty:** one seat. It can be taken only from a dead, Impeached or Sunk Sovereign.
+The UI never shows the table above. Before a breakthrough, the most experienced person available gives an **estimate**, such as:
 
-This is the engine of emergent conflict at the top. **Two Daoists of the same Office in the same Circuit are natural enemies**, whatever their families think of each other.
+> *Elder Lu Wen estimates **45–70%**. He has witnessed four Foundation attempts. Our records hold eleven.*
 
-### 6.5 The Proclamation and the seclusion window
+The estimate uses only visible inputs, weighted by the estimator's **doctrine** (§6). Its width shrinks with the estimator's realm and with the number of breakthroughs recorded in the family or sect archive. The hidden inputs shift the truth without appearing in it. **Keeping records is therefore a real strategy**: a family that writes down every attempt for two centuries starts to see what nobody told them.
 
-Seclusion lasts from 1 xun (ten days) for Ordination to a full season for Investiture. The petition's column is visible over a radius that grows with the realm. Anyone hostile and opportunistic within range may move. A disrupted examination resolves at once with margin −10 (Censured) at best. Wards, hidden sites and Lost Yamens (§12) reduce visibility. Families schedule examinations around feuds, and rivals schedule raids around examinations.
+### 5.6 Desperation
 
-### 6.6 Desperation
-
-The simulation decides deterministically whether a cultivator petitions, by comparing the expected value of petitioning with the expected value of waiting. Waiting is worth less as remaining lifespan shrinks. **A fading elder with nothing to lose will petition at terrible odds** (the "desperate elder" row). This is the canonical cascade: an elder dies at his examination, his sect's balance breaks, there is a succession crisis, and the neighbours notice.
+Each NPC decides deterministically whether to attempt, by comparing the expected value of trying now with that of waiting. Waiting is worth less as lifespan runs out, so **a fading elder will attempt at terrible odds**. This is the canonical cascade: the elder dies in seclusion, his sect's balance breaks, there is a succession crisis, and the neighbours notice.
 
 ---
 
-## 7. Petitions, offerings and Remnants: the grim economy
+## 6. Doctrines: competing beliefs about the truth
 
-**Petitions** are the recipes of this world: a ritual text, a list of offerings, a place and a day. Each is specific to an Office *and* a Foundation Form or Seal. Petitions are owned knowledge, and owning them is the whole reason sects exist and families have libraries.
-- **Completeness** (0–100%) is visible to anyone who knows that Office's Petitions well. Fragments are traded, stolen and pieced together.
-- **Forged Petitions** carry a hidden flaw, a hidden −8 that is not shown, or a hidden Unmooring rider. Rivals plant them, and ancients gift them. One that has spread through a family library will thin that family's Daoists over three generations before anyone understands why.
+Sects and old families teach **doctrines**, models of what really decides a breakthrough. Each doctrine is a set of weights the estimator uses. A world seed decides which doctrines are closer to that world's truth.
 
-**Offerings** follow each Petition's list. Example (Funerals → Foundation, *Ferryman's Lantern*): a lantern that has burned at a hundred wakes; river water from a crossing where someone drowned; a Funerals Remnant of Ordination grade or higher. Substitutes count as *lesser*.
+| Doctrine (examples) | Belief | Consequence in the world |
+|---|---|---|
+| **Pure Root** | One element only; mixed roots are a curse | Rejects mixed-root children, who may go on to thrive elsewhere |
+| **Heaven's Calendar** | Timing is everything | Gathers its disciples' breakthroughs into a few auspicious terms, which makes them predictable targets |
+| **Still Heart** | Heart demons are the true killer | Long seclusions, slow growth, few deviations |
+| **Bones of the Fathers** | The relic bones of ancestors carry their blessing | Strong breakthroughs, and something that whispers (§7) |
 
-**Remnants** are what make the dead a resource:
-- **Families** keep their ancestors' Remnants in the ancestral hall. Kin can draw on them with half the Dissonance, and Ancestral Temples cultivators with none. A family with deep, well-kept ancestry is quietly strong.
-- **Sects** take a disciple's Remnant on death; it is written into the vows. Sect libraries are partly ossuaries.
-- **Mercenaries** loot them. A battlefield of cultivators is a harvest.
-- **Convergence** pulls Remnants of an Office together. The simulation turns this into encounters, thefts and "chance" meetings. Carrying three Executions Remnants draws Executions cultivators to you.
-
-**Living offerings.** Some Petitions accept a living person with a lit Lamp of the same Office in place of a Remnant. It is +7 to the examination and the best grade available, but it carries Unmooring risk, a catastrophic loss of Face if discovered, and permanent hostility from every Oaths, Protocol and Households cultivator who learns of it. The chronicle records it with restraint: *"The third son of the Wen household was not seen after the spring. That summer the patriarch emerged from seclusion a Daoist."*
+Doctrine shapes NPC behaviour: whom they recruit, when they break through, whom they marry. A sect whose doctrine is wrong about *this* world declines without understanding why. Doctrines can be stolen, debated, branded heresy, and **planted**: a false doctrine is one of an ancient's favourite weapons.
 
 ---
 
-## 8. Conduct: becoming the Office
+## 7. The hidden laws
 
-- Every Office has 2–3 precepts and one taboo (§5.1). Events in the simulation carry deed tags such as `pronounced_sentence`, `buried_dead`, `broke_contract` or `fed_famine`, and these move Conduct automatically. No subjective scoring is involved.
-- Conduct drives digestion: mandate gain × (0.5 + Conduct/100). A model Daoist of Granaries who fed three counties through a famine cultivates twice as fast as one who hoarded.
-- **Breaking the taboo** costs −25 Conduct and +20 Dissonance, and at Foundation and above the Form itself may crack.
-- Personality fit sets a background Dissonance trickle. People cultivate best when the Office matches who they are, which gives NPCs real reasons to choose and envy.
+*This section is the developer's truth. In the game, players reach it only through traces.*
 
----
-
-## 9. Dissonance, Unmooring and Hollow Officials
-
-| Dissonance | Effect |
-|---|---|
-| 0–29 | Normal. |
-| 30–59 | Unmooring risk at examinations; personality drifts toward the Office's archetype. |
-| 60–89 | **The Murmur**: whispers from the Court. Deterministic trait changes; sleepless, erratic decisions. |
-| 90+ | Spontaneous Unmooring. |
-
-**Sinks:** rest in an own-Office Precinct, kin nearby (families heal), confession rites (Investigations), long seclusion in a Lost Yamen, and certain treasures.
-
-**Unmooring** is not immediate death. It starts an **incubation** of one to three years with visible signs, such as a Funerals elder who sets a place at dinner for the dead. Then the person becomes a **Hollow Official**: a thing that performs its Office with nobody inside. A Hollow Executioner pronounces sentence on travellers for crimes no-one remembers. A Hollow Granary-keeper seals a valley's harvest away and the valley starves. A Hollow Matchmaker of Oaths binds strangers together.
-
-Hollow Officials are this world's monsters, and *the world makes them itself*. Destroying one yields a Remnant heavy with Dissonance. Families face the restrained horror of deciding what to do with a grandfather in incubation.
+| Hidden law | What the world sees | What is true | How it can be discovered |
+|---|---|---|---|
+| **H1. Hidden aptitudes** | Some people are "lucky" or "quick" | **Comprehension** 悟性, **Fortune** 气运 and **Dao Heart** 道心 exist for every person, are seeded at birth and are never displayed | Long records of outcomes; certain divination; a mentor's intuition (a noisy estimate) |
+| **H2. The real calendar** | Almanacs tie elements to the 24 solar terms | The true tide of each element across the year is seeded per world; the almanacs are partly wrong | Record keeping; Divination masters |
+| **H3. Room at the top** | "When an ancestor falls, others rise." "The region is cursed." | Above Spirit Refinement, a region sustains only a few. With no room, a breakthrough always kills. | Patterns across centuries; ancients' secrets; interrogating their servants |
+| **H4. Nothing is lost** | Battlefields become spirit-rich. People who use relic bones grow strange. | A dead cultivator's essence returns to the local veins (a **vein surge**) or lingers in relic bones *with part of their will*, which raises heart demons in whoever consumes it | Vein surges after battles; relic users' behaviour |
+| **H5. What the old ones are** | True Lords and Venerables are distant and odd | From Yang Spirit upward the self loosens. They need **anchors** (a bloodline, a sect, worship, or a chosen young *vessel*) to stay themselves. That is why they tend families and sects like gardens, and why one might favour a young genius. Whether that genius is an heir, a tool or a future body is seeded per ancient. | Their patronage patterns; recovered letters; surviving their attention |
+| **H6. Roots are not fixed** | Rare late bloomers; old legends | **Dormant roots** can wake under specific seeded conditions. The fate of **five-phase roots** is seeded per world: truly worthless, or the only bodies able to attempt Union with the Dao. | Legends in grotto-heavens; a dormant root waking in your own family |
 
 ---
 
-## 10. The mighty do not walk: how ancients act
+## 8. Heart demons, qi deviation and the demonic path
 
-**The Law of Jurisdiction.** A seat-holder is supreme *within their Office's function*. Acting outside it is **Overstepping**, and Overstepping lets the Court's machinery hand any other seat-holder the right of **Impeachment**: a strike that cannot be refused. So the Sovereign of Granaries does not murder a rival sect. They let three harvests fail across its territory, and the sect murders itself. The Sovereign of Funerals sends a family's ancestors into their descendants' dreams. The Sovereign of Appointments arranges who succeeds whom. The Sovereign of Oaths writes a marriage.
-
-**Sinking.** Seat-holders slowly become their Office. To keep a self they need **Proxies**, meaning Master Daoists who act for them and are rewarded with sponsorship, and **Vessels**, meaning chosen candidates passed at the examination for a purpose the candidate does not know. Whether a Vessel is an heir or a future body is deliberately ambiguous, and it is seeded per ancient (§15).
-
-**Long Designs.** Every seat-holder has one to three secret goals that run for centuries, and each is a deterministic scheme with hidden progress. Examples: *keep the Granaries Principal Seat vacant by ensuring no Granaries Master Daoist survives Investiture*; *recover the Register pages of the Unrecorded Year*; *breed a Star-lamp in a Households bloodline*; *provoke the two great sects of the Circuit into exhausting each other before the next Grand Audit*.
-
-**Their instruments:** forged Petitions, gifted heirlooms that converge to them, sponsored tournaments, arranged marriages, famines, floods, dreams, debts, and families raised on rich Precincts the way a farmer raises a crop, to be harvested for their Remnants when the time comes.
-
-**Honorifics.** Every seat-holder has a three-part honorific. Speaking it in full is a petition addressed to *them*, and they may answer. Knowing a full honorific is dangerous knowledge, and cults form around it. The player may one day be desperate enough to pray.
+- **Heart demons** 心魔 (0–100) rise with grief, humiliation (lost Face), betrayal, killing kin, broken oaths, blood elixirs and relic bones. They fall with seclusion, time with family, a calm mind (Ice roots), and certain treasures.
+- At 30 or more, breakthroughs carry a **qi deviation** risk. At 60 or more, personality drifts in fixed ways. At 90, deviation happens on its own.
+- **Qi deviation** is not instant death. It begins an **incubation** of one to three years with visible signs, such as an elder who speaks to the dead at dinner. After that the person becomes a **demonic cultivator**: stronger, unpredictable, hungry. Families face the restrained horror of deciding what to do with a grandfather in incubation.
+- **The demonic path** (blood elixirs, harvesting relic bones from the living) is forbidden by the regional hegemons and punished wherever they are watching. Where they are not watching, it is practised.
 
 ---
 
-## 11. Talent, bloodlines and geniuses
+## 9. The ancients: why they are monsters
 
-- **The Kindling** happens at age six. A child holds a cold bronze lamp at the ancestral altar, and if the lamp catches, their life changes. The flame's height and colour give the grade: Ember, Candle, Lantern, Beacon, Star-lamp.
-- **Inheritance:** each person carries two *wicks* from their parents, and a child's Lamp is drawn from them with a seeded mutation chance. Marriage therefore really is bloodline strategy, and a family's Lamp history is public knowledge that suitors weigh.
-- **Perception:** outsiders *estimate* a person's Lamp from their progress. Examinations cultivators read it exactly. Families hide their geniuses or flaunt them, and both choices have consequences.
-- **Rare traits:** *Twin Flame*, *Cold Flame*, *Black Wick*, and *Borrowed Flame*. The last means a child whose Lamp was lit by someone else; it is a genius with a string attached, and one of the seeded mysteries.
+They are not stronger in the way a bigger sword is stronger. **They know the hidden laws better than anyone alive, and they plan in centuries.**
 
----
+- **They keep room at the top** (H3) by culling promising rivals of their element long before those rivals can threaten them, usually through other people's hands.
+- **They time** their chosen ones' breakthroughs by the true calendar (H2), and they ruin others' timing.
+- **They plant doctrines** and **gift flawed methods**, so a family's line thins over three generations before anyone understands why.
+- **They arrange marriages** to breed root lineages they want, and to secure anchors (H5).
+- **They harvest relic bones** and vein surges (H4). Some families were raised on rich veins the way a farmer raises a crop.
+- **They rarely act in person.** At their level, acting openly disturbs heaven and earth in ways every peer can read, so they act through descendants, disciples, debts and dreams.
 
-## 12. Lost Yamens (pocket realms)
-
-**Yamens** were the Court's own office compounds. Some fell into the world in the Unrecorded Year, and each still belongs to an Office. They open on deterministic schedules and hold archives (Petitions), vaults of Remnants, Hollow clerks still filing paperwork for a court that no longer exists, and seclusion cells where the Proclamation cannot be seen. Entry requires a **Writ of Summons**. Writs are prizes at tournaments run by the Office of Examinations, and ancients sometimes sponsor those tournaments to choose who goes in.
-
----
-
-## 13. Seeded mysteries
-
-Each world seed decides:
-- which Principal and Assistant Seats are occupied, by whom, and their Long Designs;
-- which Circuits hide hermit Master Daoists who fill quotas unseen;
-- which families carry forged Petitions, and who forged them;
-- which children are Borrowed Flames, and whose;
-- which Seventh-Ministry seats are occupied;
-- fragments of the Unrecorded Year scattered through Lost Yamens;
-- whether anyone has started climbing toward the Vacant Throne.
-
-Clues are deterministic facts gated behind investigation (Investigations Office, spies, Yamen archives, and interrogation of captured Proxies). The AI layer can *describe* a clue but can never invent one (`02` §9).
+Each ancient has one to three **Long Designs**: secret goals spanning centuries, run as deterministic schemes with hidden progress that leave clues in the event log.
 
 ---
 
-## 14. Hooks into the simulation
+## 10. Grotto-heavens and blessed lands
+
+**Grotto-heavens** 洞天 and **blessed lands** 福地 are pocket realms. Some are natural, some are the abandoned homes of ancients, and a few are rumoured to be ancients' *bodies*. They open on deterministic schedules. Entry requires a token, usually won at regional tournaments, which is one reason ancients sponsor those tournaments. Inside are inheritances (methods, techniques, treasures), concentrated veins, relic bones, guardians, and fragments of the hidden laws.
+
+---
+
+## 11. Hooks into the simulation
 
 | Concept | Deterministic variables | Consumed by |
 |---|---|---|
-| Lamp & wicks | grade, traits, wick pair | births, marriage valuation, Kindling events |
-| Mandate & Conduct | per-cultivator integers; deed tags on events | cultivation tick, examination resolver |
-| Dissonance | integer and decay | examination, personality drift, Hollow spawning |
-| Precincts, leys, jurisdiction | per-county ownership and density | map, economy, examinations, war goals |
-| Quotas & seats | per Office per Circuit tables | examination gate, assassination and succession schemes |
-| Remnants | items with Office, grade, origin, convergence | economy, theft, inheritance, encounters |
-| Petitions | knowledge items: Office, Form, completeness, hidden flaw | libraries, espionage, gifts, examinations |
-| Proclamations | event with radius and duration | AI opportunism, raids |
-| Grand Audit & sessions | calendar | scheduling, war timing |
-| Sovereign dispositions & Long Designs | hidden agent state | examination modifiers, world events, clues |
+| Roots | Count per element, per person; inheritance | Births, testing events, marriage valuation, professions, cultivation speed, breakthroughs |
+| Hidden aptitudes | Comprehension, fortune, Dao Heart (never displayed) | Breakthroughs, learning speed, NPC decisions |
+| Methods and techniques | Element, grade, ceiling, completeness, owner | Libraries, theft, gifts, cultivation, breakthroughs |
+| Arts | Aptitude per art (derived from roots) | Production: elixirs, treasures, formations, healing, divination |
+| Spirit veins | Per-county grade, element profile, depletion | Map, economy, cultivation speed, breakthroughs, war goals |
+| Heart demons | Per person, integer | Breakthroughs, personality drift, deviation |
+| Omens | Event with radius and duration | Raids, opportunism |
+| Calendar | Solar terms; the true table is hidden | Scheduling, estimates, doctrines |
+| Room at the top | Per region per realm (hidden) | Breakthrough gate, ancients' culling schemes |
+| Relic bones and vein surges | Items and county changes on death | Economy, heart demons, ancients |
+| Doctrines | Weight sets per faction | Estimates, recruitment, scheduling, marriages |
+| Records | Per-faction archive of past breakthroughs | Estimate width, discovery of hidden laws |
 
 ---
 
-## 15. Questions for you
+## 12. Questions for you
 
-1. **Realm names.** My proposals, with alternatives:
-   - Realm 2: **Ordination** (受箓), or *Registration*, or *Enrolment*.
-   - Realm 5: **Investiture** (受封), or *Appointment*, or *Enfeoffment*.
-   - Realm 6: **Sovereignty** (正位), or *the Principal Seat*, or *Enthronement*.
-   - Realm 7: **The Vacant Throne** (虚位), or *the Court's Audience*, or *Heaven's Gate*.
-2. **Titles.** You specified Daoist (Foundation) and Master Daoist (Refinement). For the rest I propose *Qi Practitioner*, *Registered*, *Heavenly Official* and *Sovereign*. Do those work for you?
-3. **Eighteen Offices** is a lot of content. Should v1 ship three Ministries fully playable (nine Offices) with the rest NPC-only at first?
-4. **Vessels:** should it always be ambiguous whether a Vessel is an heir or a host body, or should each ancient's intent be seeded and discoverable?
-5. **Should the player ever reach Investiture?** I lean toward "possible but generational": a dynasty that survives two or three centuries might seat one member, and doing so makes them a pawn-holder in turn.
-6. **The Seventh Ministry:** playable for the player's family, or NPC-only?
-7. **Quota death rule:** I made petitioning without a vacancy *certain* death. It is brutal and generates great conflict, but invisible hermits can kill a beloved elder with no warning. Keep it, or soften it to a very large penalty?
+1. **Realm names:** Qi Condensation, **Grain Severance**, Foundation Establishment, **Spirit Refinement**, **Yang Spirit**, **Return to the Void**, **Union with the Dao**. Alternatives:
+   - Realm 2: Heavenly Circuit 周天, Meridian Opening 通脉.
+   - Realm 5: Sacred Embryo 圣胎, Golden Elixir 金丹 (classic, but common).
+   - Realm 6: Feathered Transformation 羽化, Grotto Heaven 洞天.
+   - Realm 7: Ascension 飞升, Great Unity 太一.
+2. **Titles:** Fangshi, Daoist, Master Daoist, True Lord, Celestial Venerable, Dao Ancestor. Keep these?
+3. **The ten elements:** are Metal, Wood, Water, Fire, Earth, Wind, Thunder, Ice, Yin and Yang the right set, or would you swap any (for example Sword, Poison, Blood or Space)?
+4. **Mixed roots:** I made more elements mean more options but more clashes at breakthroughs, and kept "one deep root beats many shallow ones" as common wisdom. Is that the trade-off you want?
+5. **How much of the hidden layer to keep:** all six hidden laws, a subset, or different ones?
+6. **Spirit stones as currency:** familiar to genre readers. Keep them, or use something else?
 
 ---
 
 ## Glossary
 
-**Circuit**: a region of ~25 counties; the unit of Master Daoist quotas. · **Conduct**: how fully a cultivator embodies their Office. · **Decree**: a Master Daoist's jurisdiction-wide power. · **Dissonance**: friction between self and Office. · **Grand Audit**: the twelve-yearly recount of the Court. · **Hollow Official**: an Unmoored cultivator. · **Impeachment**: the Court's sanction for Overstepping. · **Kindling**: the Lamp test at age six. · **Lamp**: talent. · **Lost Yamen**: a pocket realm. · **Mandate**: titled qi. · **Petition**: a breakthrough recipe. · **Precinct**: a place where an Office is in session. · **Proclamation**: the visible sign of an examination. · **Remnant**: the conserved mandate of the dead. · **Register**: the document of an Office received at Ordination. · **Seat**: Assistant or Principal post of an Office. · **Tally**: cultivator currency. · **Xun**: ten days, the simulation's tick.
+**Dantian**: where qi is stored. · **Dao injury**: a permanent flaw from a bad breakthrough. · **Depth**: the number of roots of one element. · **Doctrine**: a sect's belief about what decides breakthroughs. · **Grotto-heaven**: a pocket realm. · **Heart demons**: inner turmoil that rises with grief, shame and forbidden methods. · **Method**: a core cultivation scripture. · **Omen**: the visible sign of a breakthrough. · **Protector**: a guardian during seclusion. · **Qi deviation**: when the mind and qi go astray. · **Relic bones**: what remains of a strong dead cultivator. · **Spirit vein**: a map site of concentrated qi with an element. · **Xun**: ten days, the simulation's tick.
