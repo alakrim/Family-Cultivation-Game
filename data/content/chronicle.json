@@ -48,6 +48,8 @@
     "founded": "{p0}, a rogue cultivator, founded {f0} in {c}.",
     "ended": "{f0} came to an end: {x}.",
     "joined": "{p0}, a rogue cultivator, joined {f0}.",
+    "enrolled": "{p0} left {f1} in hard times, and {f0} took them in.",
+    "left.hard": "Hard times: {x} people left {f0} to make their way elsewhere.",
     "expand": "{f0} took {c} under its protection.",
     "recruit": "{f0} took in {x} new disciples.",
     "raid": "{f0} raided {f1} in {c}{x}.",

@@ -194,6 +194,7 @@ function household(w: World, a: Person, b: Person): number | null {
     if (p.faction < 0) return false;
     const f = w.factions[p.faction];
     if (f.leader === p.id || f.heir === p.id) return true; // a leader, or their named heir, does not leave
+    if (p.marryOut) return false; // hard times: they mean to marry into another household
     if (f.kind !== 'family') return p.faction >= 0 && other.faction < 0; // sects keep members; rogues and commoners move in
     const doctrine = factionInheritance(f);
     if (doctrine === 'father') return !p.female;
@@ -223,6 +224,8 @@ function matchScore(w: World, T: Tuning, own: Person, other: Person, judge: Pers
     if (power[other.faction] * 2 < power[own.faction]) s -= div(pers.pride, 4);
   }
   if (other.faction < 0 && other.realm < 2) s -= div(pers.pride, 5); // a commoner
+  // A prospering house draws suitors; one in hard times does not.
+  if (other.faction >= 0 && other.faction !== own.faction) s += div((w.factions[other.faction].provision ?? 0) * t(T, 'marriage.prosperityPull'), 100);
   return s + (rand(w.seed, 'MATCH/noise', keyBase, other.id) % 11) - 5;
 }
 
@@ -246,6 +249,8 @@ function wed(w: World, T: Tuning, a: Person, b: Person, home: number): void {
   const fa = a.faction;
   const fb = b.faction;
   marry(w, a, b);
+  delete a.marryOut;
+  delete b.marryOut;
   const prominent = [a, b].some((p) => p.realm >= 4 || (p.faction >= 0 && (w.factions[p.faction].leader === p.id || w.people[w.factions[p.faction].leader]?.children.includes(p.id))));
   if (fa >= 0 || fb >= 0) record(w, 'marriage', { people: [a.id, b.id], factions: [fa, fb], notability: fa >= 0 && fb >= 0 && fa !== fb && prominent ? 2 : 1 });
   for (const p of [a, b]) {
@@ -286,6 +291,7 @@ export function marriages(w: World, T: Tuning): void {
   const single = w.living.filter((p) => canMarry(w, T, p));
   const taken = new Set<number>();
   const power = powers(w, T);
+  const bar = (h: Faction | null) => t(T, 'marriage.acceptAbove') + (h ? div(Math.max(0, h.provision ?? 0) * t(T, 'marriage.namePride'), 100) : 0);
   for (const f of w.factions) {
     if (f.ended >= 0) continue;
     const judge = f.leader >= 0 ? w.people[f.leader] : null;
@@ -310,18 +316,24 @@ export function marriages(w: World, T: Tuning): void {
         }
       }
       // The other side must want it too, and the two households must agree where the couple lives.
-      if (best && bestScore >= t(T, 'marriage.acceptAbove')) {
+      // A prosperous house asks more of a match: its name is something to keep up.
+      if (best && bestScore >= bar(f)) {
         const theirJudge = best.faction >= 0 && w.factions[best.faction].leader >= 0 ? w.people[w.factions[best.faction].leader] : best;
         const home = household(w, own, best);
-        if (home !== null && matchScore(w, T, best, own, theirJudge, key + 1, power) >= t(T, 'marriage.acceptAbove')) {
+        if (home !== null && matchScore(w, T, best, own, theirJudge, key + 1, power) >= bar(best.faction >= 0 ? w.factions[best.faction] : null)) {
           taken.add(own.id);
           taken.add(best.id);
           wed(w, T, own, best, home);
           continue;
         }
       }
-      // Otherwise, a match from among the commoners of the county.
-      if (rand(w.seed, 'MATCH/commoner', key) % 100 < 40) {
+      // Otherwise, a match from among the commoners of the county. A prosperous house is slow to
+      // allow it; a hungry one has no room for another mouth; one who means to marry out will not.
+      const prov = f.provision ?? 0;
+      const pride = 100 - div(Math.max(0, prov) * t(T, 'marriage.commonerPride'), 100);
+      const hunger = 100 - div(Math.max(0, -prov) * t(T, 'marriage.commonerHunger'), 100);
+      const commoner = div(div(t(T, 'marriage.commonerChance') * pride, 100) * hunger, 100);
+      if (!own.marryOut && rand(w.seed, 'MATCH/commoner', key) % 100 < commoner) {
         taken.add(own.id);
         wed(w, T, own, outsider(w, T, own, key), own.faction);
       }
@@ -366,24 +378,37 @@ export function rogues(w: World, T: Tuning): void {
     }
     // Others look for a faction nearby that will have them.
     if (!roll(t(T, 'rogue.joinChance'), w.seed, 'ROGUE/join', w.year, p.id)) continue;
-    const near = [p.county, ...w.adjacency[p.county]];
-    const candidates = w.factions.filter((f) => f.ended < 0 && f.kind !== 'family' && w.counties.some((c) => c.owner === f.id && near.includes(c.id)) || (f.ended < 0 && f.kind === 'mercenary'));
-    for (const f of candidates) {
-      if (f.shortage) continue; // no stones to spare for another mouth
-      const leader = f.leader >= 0 ? w.people[f.leader] : null;
-      const want = f.kind === 'mercenary' ? 40 : rootCount(p) * 20 + p.realm * 10;
-      const bar = leader ? div(leader.personality.pride, 2) + 10 : 30;
-      // Neither takes in, nor goes to, someone they hold a grudge against.
-      if (leader && (grievance(leader, p.id) > 0 || grievance(p, leader.id) > 20)) continue;
-      if (want >= bar) {
-        p.faction = f.id;
-        if (f.seat >= 0) p.county = f.seat;
-        raiseBeliefs(w, T, p, []);
-        record(w, 'joined', { people: [p.id], factions: [f.id], notability: p.realm >= 3 ? 2 : 1 });
-        break;
-      }
-    }
+    const f = takenInBy(w, T, p);
+    if (f) enrol(w, T, p, f, 'joined');
   }
+}
+
+/**
+ * The first sect or company near a cultivator that would take them in: one with stones to spare,
+ * whose leader thinks them worth it, with no grudge either way. Families take in only by marriage.
+ */
+export function takenInBy(w: World, T: Tuning, p: Person): Faction | null {
+  const near = [p.county, ...w.adjacency[p.county]];
+  const candidates = w.factions.filter((f) => (f.ended < 0 && f.kind !== 'family' && w.counties.some((c) => c.owner === f.id && near.includes(c.id))) || (f.ended < 0 && f.kind === 'mercenary'));
+  for (const f of candidates) {
+    if (f.shortage || f.id === p.faction) continue; // no stones to spare for another mouth
+    const leader = f.leader >= 0 ? w.people[f.leader] : null;
+    const want = f.kind === 'mercenary' ? 40 : rootCount(p) * 20 + p.realm * 10;
+    const bar = leader ? div(leader.personality.pride, 2) + 10 : 30;
+    // Neither takes in, nor goes to, someone they hold a grudge against.
+    if (leader && (grievance(leader, p.id) > 0 || grievance(p, leader.id) > 20)) continue;
+    if (want >= bar) return f;
+  }
+  return null;
+}
+
+export function enrol(w: World, T: Tuning, p: Person, f: Faction, kind: 'joined' | 'enrolled'): void {
+  const from = p.faction;
+  p.faction = f.id;
+  p.dissent = 0;
+  if (f.seat >= 0) p.county = f.seat;
+  raiseBeliefs(w, T, p, []);
+  record(w, kind, { people: [p.id], factions: [f.id, from], notability: p.realm >= 3 ? 2 : 1 });
 }
 
 export function foundFamily(w: World, T: Tuning, head: Person, county: number, parent: number, how: 'founded' | 'schism', followers: Person[] = []): Faction {

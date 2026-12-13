@@ -9,7 +9,7 @@ import { cursor, div, clamp, rand } from './util.ts';
 import { t, type Tuning, DEFAULT_SIM_TUNING } from './tuning.ts';
 import { age, alive, newPerson, rollRoots, fullName } from './people.ts';
 import { record } from './chronicle.ts';
-import { relation, foundFamily, remember, die } from './life.ts';
+import { relation, foundFamily, remember, die, takenInBy, enrol } from './life.ts';
 import { force, battle } from './conflict.ts';
 import { believed } from './intel.ts';
 import { hasSteward } from './economy.ts';
@@ -45,6 +45,8 @@ export function opinion(w: World, a: Person, b: Person): number {
     o -= a.dissent;
     // The leader's record: victories and a rising name, or defeats and the dead.
     o += renownRegard(w, T0, a, f);
+    // And whether the house provides: plenty makes people content, hunger makes them sour.
+    o += div((f.provision ?? 0) * t(T0, 'provision.regard'), 100);
     // A family's own blood think less of a head who is not of it, or was not raised under its roof.
     if (f.kind === 'family' && isBlood(w, a, f)) {
       const legit = f.tenure?.legitimacy ?? 2;
@@ -875,6 +877,54 @@ function breakAway(w: World, T: Tuning, f: Faction, p: Person, followers: Person
  * as far as greed outruns loyalty, with spouse and young children, to wander as a rogue and join
  * whoever can pay. A family's people stay: it is their house, and its hunger is weighed elsewhere.
  */
+/**
+ * Hard times in a family (owner's answer, docs/05 §2.2). When the house cannot provide, its people
+ * find it easier to go: as far as hunger pushes them and ambition outweighs loyalty, less if they
+ * are of the blood, never if devoted to the head. An unwed cultivator seeks a sect that will enrol
+ * them; others unwed mean to marry into another household; a married couple, if both are pushed
+ * hard enough, simply leave with their young children. The head, the heir and the head's spouse stay.
+ */
+function hardTimes(w: World, T: Tuning, f: Faction, people: Person[]): boolean {
+  const push = div(-(f.provision ?? 0) * t(T, 'leave.hardship'), 100);
+  const leanOf = (p: Person) => push + div(p.personality.ambition - p.personality.loyalty, 2) - (isBlood(w, p, f) ? t(T, 'leave.bloodTie') : 0);
+  const going = new Set<number>();
+  let enrolled = 0;
+  for (const p of people) {
+    if (p.id === f.leader || p.id === f.heir || p.spouse === f.leader || age(w, p) < 16 || going.has(p.id) || p.marryOut) continue;
+    const lean = leanOf(p);
+    if (lean <= 0 || rand(w.seed, 'LEAVE', w.year, p.id) % 100 >= div(lean * t(T, 'leave.percent'), 100) || devoted(w, p, f)) continue;
+    const single = p.spouse < 0 || !alive(w.people[p.spouse]);
+    if (single && p.rooted && p.realm >= 2) {
+      const sect = takenInBy(w, T, p);
+      if (sect) {
+        enrol(w, T, p, sect, 'enrolled');
+        enrolled++;
+        continue;
+      }
+    }
+    if (single) {
+      p.marryOut = true;
+      w.stats['leave.marryOut'] = (w.stats['leave.marryOut'] ?? 0) + 1;
+      continue;
+    }
+    // To leave with a household for nothing better takes a hard push, on both of the couple.
+    const spouse = w.people[p.spouse];
+    if (lean < t(T, 'leave.alone') || spouse.faction !== f.id || spouse.id === f.heir || leanOf(spouse) < t(T, 'leave.alone')) continue;
+    going.add(p.id);
+    for (const q of people) {
+      if (q.id === f.leader || q.id === f.heir) continue;
+      if (q.id === p.spouse || ((q.father === p.id || q.mother === p.id) && age(w, q) < 16)) going.add(q.id);
+    }
+  }
+  for (const id of going) {
+    w.people[id].faction = -1;
+    if (f.heir === id) f.heir = -1;
+  }
+  if (going.size >= 2) record(w, 'left.hard', { factions: [f.id], x: going.size, notability: 1 });
+  w.stats['leave.gone'] = (w.stats['leave.gone'] ?? 0) + going.size;
+  return enrolled + going.size > 0;
+}
+
 function desert(w: World, T: Tuning, f: Faction, people: Person[]): boolean {
   const going = new Set<number>();
   for (const p of people) {
@@ -941,7 +991,10 @@ export function factionYear(w: World, T: Tuning): void {
       if (f.doctrine && f.doctrine !== now) record(w, 'doctrine', { factions: [f.id], x: now === 'stronger' ? 'the parent with more roots' : `the ${now}`, y: f.doctrine === 'stronger' ? 'the parent with more roots' : `the ${f.doctrine}`, notability: 2 });
       f.doctrine = now;
     }
-    if (f.kind === 'family') movesOut(w, T, f, people);
+    if (f.kind === 'family') {
+      movesOut(w, T, f, people);
+      if ((f.provision ?? 0) < 0 && hardTimes(w, T, f, people)) people = living(w, f.id);
+    }
     else if (f.shortage && desert(w, T, f, people)) people = living(w, f.id);
     // The strong who are not heard grow restless, as far as their ambition outruns their loyalty.
     // A steward far from the seat feels it doubly: they rule in all but name.

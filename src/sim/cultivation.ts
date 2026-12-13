@@ -41,6 +41,8 @@ export function rulingShares(w: World, T: Tuning): Map<number, number> {
     share += Math.max(0, held - 1) * t(T, 'rule.perCounty');
     out.set(f.leader, Math.min(t(T, 'rule.max'), share));
   }
+  // Those who worked for stones last year had that much less time to cultivate.
+  for (const p of w.living) if (p.working && !out.has(p.id)) out.set(p.id, t(T, 'work.time'));
   return out;
 }
 

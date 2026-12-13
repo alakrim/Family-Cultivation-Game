@@ -44,6 +44,7 @@ npm run standing                  # what victories and defeats do to a leader's 
 npm run heights                   # whether great cultivators deter attack, and what their duels cost
 npm run land                      # what holding land costs a faction: time, quarrels, spread, upkeep
 npm run treasures                 # rare treasures and seats: who seeks, who fights, who waits
+npm run provision                 # what a household's plenty or hunger does to its people
 npm test                          # pins lethality, determinism, world laws and the simulation core
 ```
 

@@ -69,6 +69,8 @@ export interface Person {
   woundedUntil?: number;
   killedBy?: number; // who killed them, if anyone did
   seat?: number; // a seat of their element: 2 the main seat, 1 a lesser one (docs/05 §6.3)
+  marryOut?: boolean; // in hard times, means to marry into another household
+  working?: boolean; // spent part of last year working for stones
   lifespan: number; // years
   personality: Personality;
   comprehension: number; // hidden, -3..3
@@ -125,6 +127,7 @@ export interface Faction {
   isPlayer: boolean;
   /** Not enough spirit stones for everyone's cultivation this year. */
   shortage?: boolean;
+  provision?: number; // how well it has provided for its people of late: -100 hard times .. 100 prosperous
   /** The current leader's record, to notice when a new leader changes the faction's course. */
   tenure?: { leader: number; since: number; aggressive: number; decisions: number; before: number | null; legitimacy?: number; renown?: number; revered?: boolean; regentFor?: number };
   /** Plots against the leader. Hidden: only those in them know, until they come to light or strike. */

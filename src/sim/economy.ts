@@ -3,7 +3,7 @@
 // slower, and its people feel it.
 
 import { acclaim } from './standing.ts';
-import type { World } from './types.ts';
+import type { Person, World } from './types.ts';
 import { REALM_KEYS } from './types.ts';
 import { div, clamp, rand } from './util.ts';
 import { t, type Tuning } from './tuning.ts';
@@ -65,6 +65,27 @@ export function economy(w: World, T: Tuning): void {
     else if (p.realm === 0 && w.year - p.born >= 16 && w.factions[p.faction].kind === 'family') upkeep.set(p.faction, (upkeep.get(p.faction) ?? 0) + t(T, 'upkeep.mortalKin'));
     band.set(p.faction, (band.get(p.faction) ?? 0) + 1);
   }
+  // Making a living (docs/05 §4): while a household is not prosperous, its people up to Foundation
+  // work for stones where they live. Work is as plentiful as the mortals there, shared by everyone
+  // working in that county; more hands than work earn nothing more. Leaders, stewards and experts
+  // do not; companies earn by escort instead. A cultivator who works cultivates less.
+  const holding = new Set(w.counties.filter((c) => c.steward >= 0).map((c) => c.steward));
+  const workers = new Map<number, Person[]>();
+  for (const p of w.living) {
+    p.working = false;
+    if (!alive(p) || p.faction < 0 || w.year - p.born < 16 || p.realm > t(T, 'work.maxRealm')) continue;
+    const f = w.factions[p.faction];
+    if (f.kind === 'mercenary' || f.leader === p.id || holding.has(p.id) || (f.provision ?? 0) >= t(T, 'work.below')) continue;
+    (workers.get(p.county) ?? workers.set(p.county, []).get(p.county)!).push(p);
+  }
+  for (const [county, ps] of workers) {
+    const jobs = div(w.counties[county].mortals, t(T, 'work.mortalsPerJob'));
+    const share = Math.min(100, div(jobs * 100, ps.length));
+    for (const p of ps) {
+      w.factions[p.faction].stones += div(t(T, `work.pay.${REALM_KEYS[p.realm]}`) * share, 100);
+      p.working = p.realm >= 1;
+    }
+  }
   // Escort work is as plentiful as the mortals where a company works: its own counties and wherever
   // its people are. More swords than jobs earn nothing more.
   const works = new Map<number, Set<number>>();
@@ -84,5 +105,10 @@ export function economy(w: World, T: Tuning): void {
     const need = div((upkeep.get(f.id) ?? 0) * (100 + Math.min(wars, 3) * t(T, 'upkeep.warPercent')), 100) + land;
     f.shortage = f.stones < need;
     f.stones = Math.max(0, f.stones - need);
+    // How well the house provides, as its people feel it over the years (docs/05 §2.2).
+    const prov = f.provision ?? 0;
+    if (f.shortage) f.provision = Math.max(-100, prov - t(T, 'provision.fall'));
+    else if (f.stones >= need * t(T, 'provision.reserveYears')) f.provision = Math.min(100, prov + t(T, 'provision.rise'));
+    else f.provision = prov > 0 ? Math.max(0, prov - t(T, 'provision.drift')) : Math.min(0, prov + t(T, 'provision.drift'));
   }
 }

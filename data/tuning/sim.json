@@ -2154,6 +2154,160 @@
    "min": 1,
    "max": 1000,
    "status": "placeholder"
+  },
+  "provision.fall": {
+   "label": "How much a year short of stones lowers how well a household is thought to provide",
+   "value": 25,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "provision.rise": {
+   "label": "How much a year with a reserve raises it",
+   "value": 10,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "provision.drift": {
+   "label": "How much it returns toward nothing in a year that is neither",
+   "value": 5,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "provision.reserveYears": {
+   "label": "Years of upkeep in the stores that count as a reserve",
+   "value": 3,
+   "min": 1,
+   "max": 50,
+   "status": "placeholder"
+  },
+  "provision.regard": {
+   "label": "What members think of a leader who provides well, at the most (and the reverse in hard times)",
+   "value": 20,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "marriage.namePride": {
+   "label": "How much more a prosperous household asks of a match, at the most",
+   "value": 15,
+   "min": 0,
+   "max": 200,
+   "status": "placeholder"
+  },
+  "marriage.commonerChance": {
+   "label": "Chance a year that a member with no match among the factions weds a commoner (percent)",
+   "value": 40,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "marriage.commonerPride": {
+   "label": "How much less a prosperous household lets its people wed commoners, at the most (percent)",
+   "value": 30,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "marriage.prosperityPull": {
+   "label": "How much a suitor's household prospering draws a match, per 100 of its provision",
+   "value": 20,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "leave.hardship": {
+   "label": "How strongly hard times push a member to go elsewhere, at the most",
+   "value": 60,
+   "min": 0,
+   "max": 200,
+   "status": "placeholder"
+  },
+  "leave.bloodTie": {
+   "label": "How strongly blood holds a member to a family in hard times",
+   "value": 40,
+   "min": 0,
+   "max": 200,
+   "status": "placeholder"
+  },
+  "leave.percent": {
+   "label": "Chance to go in a year, as a percent of how strongly they are pushed",
+   "value": 15,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "work.below": {
+   "label": "A household lets its people work for stones while its provision is below this",
+   "value": 50,
+   "min": -100,
+   "max": 101,
+   "status": "placeholder"
+  },
+  "work.maxRealm": {
+   "label": "Highest realm that still works for a living (3 = Foundation)",
+   "value": 3,
+   "min": 0,
+   "max": 6,
+   "status": "placeholder"
+  },
+  "work.mortalsPerJob": {
+   "label": "Mortals in a county that make one job a year for those who live there",
+   "value": 2000,
+   "min": 100,
+   "max": 100000,
+   "status": "placeholder"
+  },
+  "work.time": {
+   "label": "Share of a working cultivator's time the work takes (percent)",
+   "value": 30,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "work.pay.mortal": {
+   "label": "Spirit stones a year a grown mortal earns by work",
+   "value": 2,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "work.pay.body": {
+   "label": "Spirit stones a year a Body Constitution cultivator earns by work",
+   "value": 3,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "work.pay.qi": {
+   "label": "Spirit stones a year a Qi Condensation cultivator earns by work",
+   "value": 4,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "work.pay.foundation": {
+   "label": "Spirit stones a year a Foundation cultivator earns by work",
+   "value": 10,
+   "min": 0,
+   "max": 200,
+   "status": "placeholder"
+  },
+  "leave.alone": {
+   "label": "How strongly a married member must be pushed to leave with their household for nothing better",
+   "value": 50,
+   "min": 0,
+   "max": 300,
+   "status": "placeholder"
+  },
+  "marriage.commonerHunger": {
+   "label": "How much less a household in the hardest times weds its people to commoners, at the most (percent)",
+   "value": 50,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
   }
  }
 }

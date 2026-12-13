@@ -1,6 +1,6 @@
 # 05: The Simulation Core
 
-> **Status:** Draft 4 for owner review. Draft 4 adds the heights (§6.1): small gaps between experts of one realm, duels that lay the land waste and wound the winner, and councils that fear a rival's great cultivator. It makes pay real (§4): escort work is limited, and the unpaid leave. It makes land a burden and keeps experts to their cultivation (§6.2). It makes the heights need rare treasures and few seats (§6.3). Draft 3 added, from the owner's answers, blood and roof in families (§5.4), customs of succession in sects (§5.5), the price of mortal kin (§2.1) and a leader's standing: renown, devotion, plots and coups (§5.6). It re-measures everything. Draft 2 added beliefs about other factions (§5.3) and stewards who hold the land (§4, §5.2). This is the first running version of the living world described in `00-north-star.md` and `02-simulation-architecture.md`. It runs 300 years of a 75-county province in about 4.5 seconds on the development machine (§10). Every number is a placeholder in `data/tuning/sim.json`. The numbers in this doc come from `npm run world`, `npm run equilibrium`, `npm run leaders`, `npm run succession`, `npm run mercy`, `npm run standing`, `npm run heights`, `npm run land` and `npm run treasures`.
+> **Status:** Draft 4 for owner review. Draft 4 adds the heights (§6.1): small gaps between experts of one realm, duels that lay the land waste and wound the winner, and councils that fear a rival's great cultivator. It makes pay real (§4): escort work is limited, and the unpaid leave. It makes land a burden and keeps experts to their cultivation (§6.2). It makes the heights need rare treasures and few seats (§6.3). It checks families by what they can provide (§2.2) and lets people work for a living (§4). Draft 3 added, from the owner's answers, blood and roof in families (§5.4), customs of succession in sects (§5.5), the price of mortal kin (§2.1) and a leader's standing: renown, devotion, plots and coups (§5.6). It re-measures everything. Draft 2 added beliefs about other factions (§5.3) and stewards who hold the land (§4, §5.2). This is the first running version of the living world described in `00-north-star.md` and `02-simulation-architecture.md`. It runs 300 years of a 75-county province in about 4.5 seconds on the development machine (§10). Every number is a placeholder in `data/tuning/sim.json`. The numbers in this doc come from `npm run world`, `npm run provision`, `npm run equilibrium`, `npm run leaders`, `npm run succession`, `npm run mercy`, `npm run standing`, `npm run heights`, `npm run land` and `npm run treasures`.
 > **Code:** `src/sim/` (see §11 for the file map). **Tests:** `tests/sim-*.test.ts`.
 
 ---
@@ -71,6 +71,43 @@ Survival hardly differs over 60 years.
 
 One more thing this shows: about a third of all family-years are short of stones, while the rich hold thousands with nothing to spend them on. Scarcity is real for the poor and absent for the rich. That is the owner's point 1 (§12).
 
+### 2.2 What a household can provide (owner's answer)
+
+The owner: a family's growth is checked by its ability to provide for its members. "A prosperous family should both feel happier and a bit careful with marriage, as their name is now something important to upkeep, and a family in very tough times should be an easier thing for their members to go elsewhere: actively seek sect enrolment, marry into a different family or simply leave."
+
+**Provision** is how well a household has provided of late, from −100 (hard times) to 100 (prosperous). Every faction has one:
+- A year short of stones lowers it by 25.
+- A year that ends with three years' upkeep in the stores raises it by 10.
+- Any other year it drifts 5 toward nothing.
+
+| Effect | Rule |
+|---|---|
+| **Content or sour** | Members think better of a leader whose house provides: up to +20 when prosperous, −20 in the hardest times |
+| **Careful with marriage** | A prosperous house asks up to 15 more of a match, and lets its people wed commoners up to 30% less often. Suitors are drawn to a prosperous house and shy from a hungry one |
+| **No room for another mouth** | In the hardest times, a family weds its people to commoners up to half as often |
+| **Going elsewhere** | In a family whose provision is below zero, each grown member weighs going, as far as hunger pushes them (up to 60) and ambition outweighs loyalty. Blood holds them (−40); the devoted never go; the head, the heir and the head's spouse stay. 15% of that lean is the chance to go in a year. **Where:** an unwed cultivator seeks a sect that will take them (the rule rogues use); others unwed mean to marry into another household; a married couple leaves with their young children only if both are pushed hard (50 or more) |
+
+`npm run provision -- 6 300` follows every family every year, grouped by provision, and compares worlds where provision has no effect on marriage or leaving:
+
+| How well the family has provided | Family-years | Births per 100 members a year | Married in, per 100 a year | Left, per 100 a year | What grown members think of the head |
+|---|---|---|---|---|---|
+| Prosperous (50 or more) | 3,055 | 3.0 | 2.0 | 1.0 | 61 |
+| Comfortable (0 to 49) | 1,701 | 3.4 | 1.7 | 2.0 | 31 |
+| Lean (−1 to −49) | 451 | 3.2 | 1.7 | 3.1 | 20 |
+| Hard times (−50 or less) | 6,431 | 2.7 | 1.2 | 2.8 | 6 |
+
+| At year 300, 6 seeds | Families | Their members | Everyone alive |
+|---|---|---|---|
+| As tuned | 22 | 609 | 5,072 |
+| No effect on marriage or leaving | 48 | 3,145 | 8,395 |
+
+What it does:
+- **Growth is checked.** Without it, families keep growing in peace: 3,145 members by year 300. With it, 609.
+- **Poor houses fade.** More than half of all family-years are hard times. Most of them belong to landless families, remnants of conquest with no income but work (§4). Their people marry out, enrol in sects or leave, and the family ends. 22 families are left at year 300, against 48.
+- **People feel it.** Members of a prosperous family think 61 of their head on average; in hard times, 6.
+
+**How it was tuned.** The first version emptied families: 37 members in 15 families at year 300. Two things drove it: a whole household walked out when one in-law wanted to, and a family in the hardest times could not marry at all. Now a couple leaves only if both would, and hunger halves commoner matches at most.
+
 ## 3. Cultivation
 
 People cultivate on their beliefs and are judged by the true laws (doc 01, doc 03 §6.8):
@@ -86,6 +123,7 @@ People cultivate on their beliefs and are judged by the true laws (doc 01, doc 0
 | Tax | Grain from mortals, sold for stones |
 | Veins | Stones by grade² |
 | Upkeep | Every cultivator at Qi Condensation or above draws stones, and so does every grown mortal kin a family keeps (§2.1); war adds 40% per war. Short factions cultivate slower and turn rogues away |
+| **Work** | While a household's provision is below 50, its grown people up to Foundation work for stones where they live: 2 a year for a mortal, 3 at Body Constitution, 4 at Qi Condensation, 10 at Foundation. Work is one job per 2,000 mortals in the county, shared by everyone working there; more hands than jobs earn nothing more. A cultivator who works loses 30% of their cultivation time. Leaders, stewards and experts do not work; companies earn by escort instead. Without it, a family with no land had no income at all |
 | Escort work | A company earns 3 stones per job a year. Jobs come from the mortals where it works: its counties and wherever its people are, one job per 5,000 mortals. Swords beyond the jobs earn nothing |
 | **The unpaid leave** | After a year short of stones, each grown cultivator of a sect or company who is not devoted to the leader may leave, as far as greed outruns loyalty (30% of greed − loyalty + 10, per year). Spouse and young children go too. They wander as rogues and join whoever can pay. A family's people stay: it is their house |
 | **Reach** | Rule thins with travel time from the seat: beyond 15 days, each day costs 2% of the county's income and adds unrest |
@@ -413,21 +451,22 @@ A simulated world can die in three ways: it **stagnates** (nothing happens), it 
 
 | Measure | Century 1 | Century 2 | Century 3 |
 |---|---|---|---|
-| Factions alive | 7 / 14 / 16 | 10 / 14 / 19 | 9 / 17 / 21 |
-| Of them families | 1 / 8 / 11 | 1 / 6 / 13 | 1 / 6 / 14 |
-| Largest faction's share of counties (%) | 20 / 26 / 34 | 21 / 32 / 40 | 21 / 33 / 38 |
-| Wars declared | 21 / 29 / 38 | 15 / 20 / 25 | 9 / 20 / 29 |
-| Counties changing hands | 35 / 52 / 64 | 21 / 37 / 47 | 9 / 29 / 52 |
-| New factions (schisms, foundings) | 1 / 3 / 7 | 1 / 5 / 8 | 0 / 4 / 8 |
-| Factions ended | 5 / 7 / 11 | 0 / 3 / 8 | 0 / 3 / 4 |
-| People alive | 432 / 551 / 933 | 598 / 795 / 1684 | 545 / 1118 / 2014 |
-| Changes of leader | 14 / 24 / 40 | 6 / 28 / 32 | 10 / 21 / 33 |
-| Highest realm alive | 4 / 4 / 4 | 4 / 4 / 5 | 4 / 4 / 4 |
+| Factions alive | 7 / 12 / 16 | 8 / 13 / 16 | 9 / 16 / 20 |
+| Of them families | 1 / 7 / 10 | 1 / 5 / 11 | 0 / 4 / 12 |
+| Largest faction's share of counties (%) | 16 / 28 / 30 | 20 / 36 / 46 | 24 / 38 / 58 |
+| Wars declared | 19 / 28 / 31 | 8 / 19 / 26 | 7 / 16 / 36 |
+| Counties changing hands | 37 / 43 / 60 | 17 / 29 / 46 | 10 / 25 / 49 |
+| New factions (schisms, foundings) | 0 / 3 / 6 | 3 / 3 / 9 | 2 / 5 / 9 |
+| Factions ended | 5 / 8 / 13 | 2 / 4 / 6 | 1 / 3 / 6 |
+| People alive | 358 / 590 / 968 | 484 / 811 / 1773 | 609 / 852 / 1581 |
+| Changes of leader | 14 / 27 / 37 | 7 / 18 / 23 | 7 / 13 / 30 |
+| Highest realm alive | 4 / 4 / 4 | 4 / 4 / 4 | 4 / 4 / 4 |
 
-**Result:** of the 36 centuries, none stagnated and none collapsed (fewer than 4 factions or 150 people), and none ended under a great power holding 60% of the land; the most any faction held was 40%. Compared with Draft 3 (same script):
-- **More factions, and families survive.** A median of 17 factions and 6 families at year 300, against 12 and 3. A small house now faces only the part of a great sect's strength that can reach it (§6.2).
-- **As much war, but in the lower world.** Wars per century 29 / 20 / 20, against 28 / 19 / 15. Experts deter attacks on their homes (§6.1), stay out of border fights, and fight each other over treasures instead (§6.3).
-- **More people.** The median alive at year 300 is 1,118, against 782; one seed reached 2,014. Pay limits sects and companies (§4). Nothing yet limits a family's growth in peace except its stores of stones for mortal kin (§12).
+**Result:** of the 36 centuries, none stagnated and none collapsed (fewer than 4 factions or 150 people), and none ended under a great power holding 60% of the land; the most any faction held was 58%, close to the line. Compared with Draft 3 (same script):
+- **More factions.** A median of 16 factions at year 300, against 12. A small house faces only the part of a great sect's strength that can reach it (§6.2).
+- **Families: about as many as in Draft 3.** A median of 4 at year 300, against 3. Fewer than just before provision (6): poor, landless families now fade (§2.2). One seed ended with none.
+- **As much war, but in the lower world.** Wars per century 28 / 19 / 16, against 28 / 19 / 15. Experts deter attacks on their homes (§6.1), stay out of border fights, and fight each other over treasures instead (§6.3).
+- **Growth checked.** The median alive at year 300 is 852, against 782 in Draft 3 and 1,118 before provision (§2.2).
 
 **How it was tuned.** Deterrence alone (§6.1) first made the world too quiet: wars after the first century fell to a median of 6 and 7, and one century stagnated. Halving the peril, limiting escort pay and letting the unpaid leave (§4) brought wars back to 10 a century. Making land a burden and keeping experts home (§6.2) brought the lower world's wars back to Draft 3's level.
 
@@ -505,7 +544,7 @@ Under hawkish leaders, the same factions in the same worlds declare nearly 4 tim
 | `src/sim/step.ts` | The clock: `step`, `runYears`, the yearly hash |
 | `src/sim/life.ts` | Death, births, roots, growing up, marriage, rogues, founding families, memories |
 | `src/sim/cultivation.ts` | Cultivation speed, time spent ruling, breakthroughs on beliefs |
-| `src/sim/economy.ts` | Harvest, veins, reach, unrest, revolt, escort work, upkeep |
+| `src/sim/economy.ts` | Harvest, veins, reach, unrest, revolt, work, escort work, upkeep, provision |
 | `src/sim/factions.ts` | Councils, decisions and their peril, peace terms, succession, challenges, stewards, dissent, plots, desertion, coalitions |
 | `src/sim/lineage.ts` | Blood, roof and close kin (§5.4) |
 | `src/sim/standing.ts` | Renown and admiration (§5.6); plots and coups are in `factions.ts` |
@@ -526,6 +565,7 @@ Under hawkish leaders, the same factions in the same worlds declare nearly 4 tim
 | `tools/heights.ts` | `npm run heights` |
 | `tools/land.ts` | `npm run land` |
 | `tools/treasures.ts` | `npm run treasures` |
+| `tools/provision.ts` | `npm run provision` |
 
 ## 12. Decisions and questions for the owner
 
@@ -551,7 +591,7 @@ Under hawkish leaders, the same factions in the same worlds declare nearly 4 tim
 | 1 | What do Spirit Refinement and above need? | Not one holder but very few, two or three. And rare items. Fill the gaps from *The Mirror Legacy* | **Done (§6.3)**: rare treasures for every layer and crossing from Spirit Refinement up; one main seat and two lesser seats per element |
 | 2 | What makes more land a burden at the top? | Time spent ruling it and settling local quarrels, talent spread thin, resources spent on upkeep | **Done (§6.2)** |
 | 3 | Is a quieter world right? | The world of Foundation and below should be more chaotic. Spirit Refinement and above should feel rare and usually occupied. About 37 at Spirit Refinement in a world of thousands of cultivators is fine | **Done (§6.2)**: the lower world fights as much as in Draft 3, and experts stay home |
-| 4 | What should check a family's growth in peace? | Its ability to provide for its members. A prosperous family is happier and a bit careful with marriage: its name is now something to keep up. In very hard times it is easier for members to go elsewhere: seek a sect, marry into another family, or simply leave | Next |
+| 4 | What should check a family's growth in peace? | Its ability to provide for its members. A prosperous family is happier and a bit careful with marriage: its name is now something to keep up. In very hard times it is easier for members to go elsewhere: seek a sect, marry into another family, or simply leave | **Done (§2.2)**, with work for a living (§4). Poor landless families now fade; is that the merciless world you want, or should a landless family be able to find a new home? |
 | 5 | Seats in play | Seats are for longer games | Decided: the pace stays |
 | 6 | Border seats and ownerless seats | Asked again in plainer words | Open |
 | 7 | Mercy toward mortal kin | Later | Parked |
