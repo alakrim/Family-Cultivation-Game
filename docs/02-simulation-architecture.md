@@ -250,6 +250,8 @@ Nothing in that chain is scripted as a story. Each step is an ordinary rule reac
 
 ## 9. The voice layer (AI)
 
+**Being built:** `09-voice-brief.md` (a person answers as themselves, then diplomacy with the player).
+
 **The principle: the simulation decides; the model speaks.** Following your direction, AI keys are used **only for dialogue**, plus a few cases we may decide on later. Every outcome, including decisions with the player in the room, comes from the same seeded utility AI that runs everyone else. The model is told what was decided and why, and says it in character.
 
 ### 9.1 When the model is called

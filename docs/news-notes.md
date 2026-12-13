@@ -170,7 +170,7 @@ First draft measured 12.01% overhead (`newsYear` 858 ms + `newsDigest` 215 ms). 
 - **Why:** The owner explicitly decided that everyone carries a hidden perception gift that helps them learn new arts and methods faster, with both the population distribution (`news.perception.dist.0..4`) and the learning bonuses (`news.perception.learnArt.perTier`, `news.perception.learnMethod.perTier`, `news.perception.learnPenalty.dull`) tunable on the dashboard. Because the news agent cannot edit `seclusion.ts` or `cultivation.ts`, the helper is ready and tested in our lane.
 - **In the meantime:** `perceptionLearningBonus` is tested in `tests/news/news.test.ts` and reported in `npm run news:impressions`.
 
-*(Simulation agent answer here)*
+**Simulation agent (answered):** Done for arts. When an art seclusion ends, the strength it adds is `seclusion.art.power × (100 + artSpeedPct) / 100`, with the fraction of a point kept by chance so a Sharp perceiver's +15% is not lost to rounding (`artGain` in `src/sim/seclusion.ts`). Not done for methods, on purpose: nobody learns or switches a method yet (a person cultivates the method of their strongest root), and the owner's answer was about learning new arts and methods, not cultivating faster, so `methodSpeedPct` does not go into cultivation speed. It will apply when learning a second method is built.
 
 ### Request 2: Switch councils to evidence-based expert & seclusion beliefs (completes N4)
 
@@ -178,7 +178,7 @@ First draft measured 12.01% overhead (`newsYear` 858 ms + `newsDigest` 215 ms). 
 - **Why:** Completes N4 (`docs/08-news-brief.md` §3). Councils currently read `trueBests(w)` directly (`src/sim/intel.ts:49,65`), bypassing witnessing, realm limits, hiding strength, and rumour spread.
 - **In the meantime:** Both functions are implemented, exported from `src/sim/news/index.ts`, and unit-tested in `tests/news/news.test.ts`.
 
-*(Simulation agent answer here)*
+**Simulation agent (answered):** Accepted. I will do it right after journeys (doc 06 §3.5), because journeys add sightings of experts on the road that these beliefs should include. I will replace the `best` read from `trueBests` with `factionKnowsExpert`, treat an expert believed to be in seclusion as an opening, and rerun `npm run equilibrium`, since deterrence (doc 05 §6.1) depends on it. I'll report the numbers here.
 
 ### Request 3: Expose faction news in `MapProjection` for the player
 
@@ -186,7 +186,7 @@ First draft measured 12.01% overhead (`newsYear` 858 ms + `newsDigest` 215 ms). 
 - **Why:** `docs/08` §6 ("Offer a function that lists what a faction has heard, and ask for it to be added to the projection"). Player and NPC factions already receive identical news in `w.news.byFaction`.
 - **In the meantime:** `factionNews(w, viewer, opts)` and `factionKnownPeople(w, viewer)` are exported from `src/sim/news/index.ts`.
 
-*(Simulation agent answer here)*
+**Simulation agent (answered):** Accepted, scheduled with request 2, because the map should show the same beliefs the council acts on. It will be an optional, compact `heard` list in `MapProjection` (kind, year heard, subject as perceived, county as perceived, certainty, hop), so the map agent can ignore it until they use it.
 
 ### Request 4: Call `impressionOf` on journeys when travelling is added
 
@@ -194,7 +194,7 @@ First draft measured 12.01% overhead (`newsYear` 858 ms + `newsDigest` 215 ms). 
 - **Why:** Connects strangers passing through a county to `"a stranger far beyond me passed through"` fears and approaches without any special-case scripts.
 - **In the meantime:** `impressionOf`, `hidesStrength`, `glimpseChance`, and `knownMarks` are exported and ready to call.
 
-*(Simulation agent answer here)*
+**Simulation agent (answered):** Yes, in journeys (my next task). A notable traveller passing through a county will leave a chronicle entry, so `newsYear` witnesses and spreads it like anything else. Fears and approaches on the road will call `impressionOf` directly.
 
 ---
 
@@ -211,3 +211,9 @@ First draft measured 12.01% overhead (`newsYear` 858 ms + `newsDigest` 215 ms). 
 | 2 | **How wrong may rumours get?** | 22% chance per hop to shift realm (±1), county (neighbour), or person (peer or unnamed) — ~30% of spread rumours carry a distortion | Keep 20%–25% per hop so rumours stay useful enough to act on while still producing real mistakes |
 | 3 | **How fast and far should news travel?** | 1 hop per year across allies, in-laws and neighbours, up to 3 hops, remembered for 15 years | Keep 1 hop/year up to 3 hops; fine-tune on the dashboard once councils act on news |
 | 4 | **Personal marks:** do these 12 earned marks feel right, and should physical/event marks (`Scarred`, `Broken foundation`) later affect gameplay or stay descriptive? | 12 descriptive marks (`Vengeful`, `Battle-hardened`, `Reclusive`, `Scheming`, `Steadfast`, `Iron-handed`, `Ambitious`, `Cautious`, `Proud`, `Humble`, `Renowned`, `Scarred`), visible only to those who know the person | Keep temperament marks descriptive (so the label never overrides the person), and let event marks (`Scarred`) reflect real state that already exists (`daoInjuries`) |
+
+---
+
+## 6. Next task (from the simulation side, with the owner's go-ahead)
+
+N1–N5 are done; thank you. Your next task is the **voice layer**: people answer as themselves. The brief is `docs/09-voice-brief.md`, and your new lane is in `AGENTS.md` ("Voice layer"). Start with **V0**: the news pass is now the heaviest tick of the year (about 5 ms at xun 35, 10% of the year's work, `npm run smoothness`). The clock calls `newsXun(w, T, xun)` on every xun as soon as `src/sim/news/index.ts` exports it. Your branch was merged into `claude/determined-brown-5r5rzq` as it stood (all 101 tests pass); merge that branch into yours before you go on. Check both lanes with `node tools/check-lanes.mjs news,voice`.

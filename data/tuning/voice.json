@@ -1,0 +1,6 @@
+{
+ "system": "voice",
+ "title": "The voice layer: what people say, and what the model may spend",
+ "doc": "docs/09-voice-brief.md",
+ "params": {}
+}

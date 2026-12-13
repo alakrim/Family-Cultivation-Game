@@ -1,9 +1,10 @@
 // Lists files changed outside an agent's lane (AGENTS.md).
 //
-//   node tools/check-lanes.mjs <lane> [base]
+//   node tools/check-lanes.mjs <lane>[,<lane>...] [base]
 //
-// lane: map | dashboard | news | sim. base: the git ref to compare with (default: the merge-base
-// with origin/claude/determined-brown-5r5rzq). Exits 1 if anything is outside the lane.
+// lane: map | dashboard | news | voice | sim, or several joined by commas for an agent that owns
+// more than one (the news agent: news,voice). base: the git ref to compare with (default: the
+// merge-base with origin/claude/determined-brown-5r5rzq). Exits 1 if anything is outside.
 
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
@@ -12,12 +13,16 @@ export const LANES = {
   map: [/^src\/map\//, /^tests\/map\//, /^demo\/map\//, /^vendor\/atlas\//, /^docs\/map-notes\.md$/, /^package\.json$/],
   dashboard: [/^src\/dashboard\//, /^tests\/dashboard\//, /^docs\/dashboard-notes\.md$/, /^package\.json$/],
   news: [/^src\/sim\/news\//, /^tests\/news\//, /^tools\/news\//, /^data\/tuning\/news\.json$/, /^data\/content\/news\.json$/, /^docs\/news-notes\.md$/, /^package\.json$/, /^tools\/experiments\.json$/],
-  sim: [/^src\/sim\/(?!news\/)/, /^src\/contracts\//, /^tools\/(?!news\/)/, /^data\/(?!tuning\/news\.json$|content\/news\.json$)/, /^tests\/[^/]+$/, /^docs\/[0-9][0-9]-/, /^README\.md$/, /^CLAUDE\.md$/, /^AGENTS\.md$/, /^package\.json$/, /^package-lock\.json$/, /^\.gitignore$/],
+  voice: [/^src\/voice\//, /^tests\/voice\//, /^tools\/voice\//, /^data\/tuning\/voice\.json$/, /^data\/content\/voice\.json$/, /^docs\/voice-notes\.md$/, /^package\.json$/, /^tools\/experiments\.json$/],
+  sim: [/^src\/sim\/(?!news\/)/, /^src\/contracts\//, /^tools\/(?!news\/|voice\/)/, /^data\/(?!tuning\/(news|voice)\.json$|content\/(news|voice)\.json$)/, /^tests\/[^/]+$/, /^docs\/[0-9][0-9]-/, /^README\.md$/, /^CLAUDE\.md$/, /^AGENTS\.md$/, /^package\.json$/, /^package-lock\.json$/, /^\.gitignore$/],
 };
 
+/** Files outside `lane`; several lanes may be given joined by commas ("news,voice"). */
 export function outsideLane(lane, files) {
-  const allowed = LANES[lane];
-  if (!allowed) throw new Error(`unknown lane "${lane}" (use: ${Object.keys(LANES).join(', ')})`);
+  const allowed = lane.split(',').flatMap((l) => {
+    if (!LANES[l]) throw new Error(`unknown lane "${l}" (use: ${Object.keys(LANES).join(', ')})`);
+    return LANES[l];
+  });
   return files.filter((f) => !allowed.some((re) => re.test(f)));
 }
 
@@ -31,27 +36,29 @@ if (isMain) {
   const uncommitted = status.split('\n').filter(Boolean).map((l) => l.slice(3).replace(/^.* -> /, ''));
   const all = [...new Set([...files, ...uncommitted])].sort();
   const bad = outsideLane(lane, all);
-  // package.json: the map and dashboard lanes may only add, change or remove their own scripts ("map:...", "dashboard:...").
-  if (lane !== 'sim' && all.includes('package.json')) {
+  const lanes = lane.split(',');
+  // package.json: other lanes may only add, change or remove their own scripts ("map:...", "news:...").
+  if (!lanes.includes('sim') && all.includes('package.json')) {
     const strip = (text) => {
       const j = JSON.parse(text);
-      for (const k of Object.keys(j.scripts ?? {})) if (k === lane || k.startsWith(`${lane}:`)) delete j.scripts[k];
+      for (const k of Object.keys(j.scripts ?? {})) if (lanes.some((l) => k === l || k.startsWith(`${l}:`))) delete j.scripts[k];
       return JSON.stringify(j);
     };
     let before = '{}';
     try {
       before = git('show', `${base}:package.json`);
     } catch {}
-    if (strip(before) !== strip(readFileSync('package.json', 'utf8'))) bad.push(`package.json (changes other than "${lane}:" scripts)`);
+    if (strip(before) !== strip(readFileSync('package.json', 'utf8'))) bad.push(`package.json (changes other than ${lanes.map((l) => `"${l}:"`).join(', ')} scripts)`);
   }
-  // tools/experiments.json: the news lane may only add, change or remove entries for its own scripts (tools/news/).
-  if (lane === 'news' && all.includes('tools/experiments.json')) {
-    const strip = (text) => JSON.stringify(JSON.parse(text).experiments.filter((e) => !e.file.startsWith('tools/news/')));
+  // tools/experiments.json: the news and voice lanes may only add, change or remove entries for their own scripts (tools/news/, tools/voice/).
+  const own = lanes.filter((l) => l === 'news' || l === 'voice');
+  if (!lanes.includes('sim') && own.length && all.includes('tools/experiments.json')) {
+    const strip = (text) => JSON.stringify(JSON.parse(text).experiments.filter((e) => !own.some((l) => e.file.startsWith(`tools/${l}/`))));
     let before = '{"experiments":[]}';
     try {
       before = git('show', `${base}:tools/experiments.json`);
     } catch {}
-    if (strip(before) !== strip(readFileSync('tools/experiments.json', 'utf8'))) bad.push('tools/experiments.json (changes other than entries for tools/news/)');
+    if (strip(before) !== strip(readFileSync('tools/experiments.json', 'utf8'))) bad.push(`tools/experiments.json (changes other than entries for ${own.map((l) => `tools/${l}/`).join(', ')})`);
   }
   if (bad.length) {
     console.log(`Outside the ${lane} lane (AGENTS.md):\n${bad.map((f) => `  ${f}`).join('\n')}`);

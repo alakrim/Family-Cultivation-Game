@@ -18,6 +18,16 @@ test('lanes: the news agent stays in its own lane, and the simulation agent out 
   assert.deepEqual(outsideLane('sim', ['src/sim/newsletter.ts', 'data/tuning/sim.json', 'tools/temper.ts']), []);
 });
 
+test('lanes: the voice layer has its own lane; the news agent, who owns it too, may check both at once', () => {
+  const voice = ['src/voice/frame.ts', 'tests/voice/frame.test.ts', 'tools/voice/ask.ts', 'data/tuning/voice.json', 'data/content/voice.json', 'docs/voice-notes.md', 'tools/experiments.json'];
+  assert.deepEqual(outsideLane('voice', voice), []);
+  assert.deepEqual(outsideLane('voice', ['src/sim/news/index.ts', 'src/sim/step.ts', 'docs/09-voice-brief.md']), ['src/sim/news/index.ts', 'src/sim/step.ts', 'docs/09-voice-brief.md']);
+  assert.deepEqual(outsideLane('news,voice', [...voice, 'src/sim/news/index.ts', 'tests/news/seen.test.ts']), []);
+  assert.deepEqual(outsideLane('news,voice', ['src/sim/factions.ts', 'data/tuning/sim.json']), ['src/sim/factions.ts', 'data/tuning/sim.json']);
+  assert.deepEqual(outsideLane('sim', voice), voice.filter((f) => f !== 'tools/experiments.json'));
+  assert.throws(() => outsideLane('news,nowhere', []));
+});
+
 test('lanes: the dashboard agent stays in its own lane, and never commits tuning values', () => {
   assert.deepEqual(outsideLane('dashboard', ['src/dashboard/server.mjs', 'src/dashboard/page/index.html', 'tests/dashboard/save.test.mjs', 'docs/dashboard-notes.md']), []);
   assert.deepEqual(outsideLane('dashboard', ['data/tuning/sim.json', 'src/sim/tuning.ts', 'tools/experiments.json', 'src/map/render.ts', 'docs/07-dashboard-brief.md']), ['data/tuning/sim.json', 'src/sim/tuning.ts', 'tools/experiments.json', 'src/map/render.ts', 'docs/07-dashboard-brief.md']);

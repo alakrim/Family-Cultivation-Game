@@ -1,6 +1,6 @@
 # Working on this repository
 
-**Read `docs/00-north-star.md` before any design or code work, and `AGENTS.md` for your lane.** Several agents work here at once, each in a lane (`AGENTS.md` says which files are whose): the simulation agent (`src/sim`, `src/contracts`, `tools`, `data`, `tests/*`, the numbered docs (`docs/00-…`, `docs/01-…`, …)), the news agent (`src/sim/news`, `tests/news`, `tools/news`, `data/tuning/news.json`, `data/content/news.json`, `docs/news-notes.md`; brief: `docs/08-news-brief.md`), a map agent (`src/map`, `tests/map`, `demo/map`, `vendor/atlas`, `docs/map-notes.md`) and a dashboard agent (`src/dashboard`, `tests/dashboard`, `docs/dashboard-notes.md`). Never edit another lane: agents other than the simulation agent write requests in their own notes file (`docs/<lane>-notes.md`), and the simulation agent answers there. Add every new measurement script to `tools/experiments.json`, which the dashboard reads.
+**Read `docs/00-north-star.md` before any design or code work, and `AGENTS.md` for your lane.** Several agents work here at once, each in a lane (`AGENTS.md` says which files are whose): the simulation agent (`src/sim`, `src/contracts`, `tools`, `data`, `tests/*`, the numbered docs (`docs/00-…`, `docs/01-…`, …)), the news agent, who also builds the voice layer (news: `src/sim/news`, `tests/news`, `tools/news`, `data/tuning/news.json`, `data/content/news.json`, `docs/news-notes.md`, brief `docs/08-news-brief.md`; voice: `src/voice`, `tests/voice`, `tools/voice`, `data/tuning/voice.json`, `data/content/voice.json`, `docs/voice-notes.md`, brief `docs/09-voice-brief.md`), a map agent (`src/map`, `tests/map`, `demo/map`, `vendor/atlas`, `docs/map-notes.md`) and a dashboard agent (`src/dashboard`, `tests/dashboard`, `docs/dashboard-notes.md`). Never edit another lane: agents other than the simulation agent write requests in their own notes file (`docs/<lane>-notes.md`), and the simulation agent answers there. Add every new measurement script to `tools/experiments.json`, which the dashboard reads.
 
 The goal is a truly simulated world: organizations made of individuals, behaviour that comes from people's personalities, goals, beliefs and situations, and history that emerges from conditions instead of scripts. A faction turns peaceful when a peaceful leader is chosen; a hermit answers as himself; nothing is true because a type says so.
 
@@ -45,7 +45,7 @@ npm run temper         # how far experience moves temperament (docs/06 §3.1)
 npm run wants          # what people want and fear (docs/06 §3.3–3.4)
 npm run seclusion      # who withdraws and why (docs/06 §3.6)
 npm run smoothness     # how evenly a year's work is spread over its ticks (docs/05 §1.1)
-npm run lanes -- sim   # files changed outside the simulation lane (or: news, map, dashboard)
+npm run lanes -- sim   # files changed outside the simulation lane (or: news,voice, map, dashboard)
 ```
 
 Node.js 22.18+ (it runs the TypeScript in `src/` directly: erasable syntax only, so no enums, namespaces or parameter properties). No runtime dependencies.

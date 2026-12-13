@@ -18,7 +18,13 @@ import { treasureYear } from './treasures.ts';
 import { seclusion } from './seclusion.ts';
 import { temperYear } from './temper.ts';
 import { wantsYear } from './wants.ts';
-import { newsYear, newsDigest } from './news/index.ts';
+import * as news from './news/index.ts';
+
+/**
+ * The news lane may spread its work over the year by exporting `newsXun(w, T, xun)`, called
+ * on every xun (docs/09 V0, docs/05 §1.1). Until it does, `newsYear` runs once, at the year's end.
+ */
+const newsXun = (news as { newsXun?: (w: World, T: Tuning, xun: number) => void }).newsXun;
 
 export { XUN_PER_YEAR };
 
@@ -31,7 +37,7 @@ export function stateDigest(w: World): string {
   const factions = w.factions.map((f) => `${f.id}:${f.ended}:${f.leader}:${f.seat}:${f.stones}:${f.grain}:${f.archivist}:${Object.entries(f.relations).map(([k, r]) => `${k}=${r.value}${r.war ? 'w' : ''}${r.alliance ? 'a' : ''}`).join(',')}`).join('|');
   const counties = w.counties.map((c) => `${c.owner}:${c.mortals}:${c.unrest}`).join('|');
   const treasures = (w.treasures ?? []).map((tr) => `${tr.id}:${tr.county}:${tr.holder}:${tr.keeper}:${tr.used ? 1 : 0}`).join('|');
-  return `${w.year}#${w.people.length}#${w.chronicle.length}#${people}#${factions}#${counties}#${treasures}#${newsDigest(w)}`;
+  return `${w.year}#${w.people.length}#${w.chronicle.length}#${people}#${factions}#${counties}#${treasures}#${news.newsDigest(w)}`;
 }
 
 export function step(w: World, T: Tuning = DEFAULT_SIM_TUNING): void {
@@ -63,7 +69,8 @@ export function step(w: World, T: Tuning = DEFAULT_SIM_TUNING): void {
   // Each faction's year, on its own xun: settle its house, then decide.
   factionYear(w, T, xun);
   factionDecisions(w, T, xun);
-  if (xun === WORLD_XUN.news) newsYear(w, T); // last, so it sees the whole year
+  if (newsXun) newsXun(w, T, xun);
+  else if (xun === WORLD_XUN.news) news.newsYear(w, T); // last, so it sees the whole year
   w.tick++;
   if (w.tick % XUN_PER_YEAR === 0) {
     w.hashes.push(hashString(stateDigest(w)));

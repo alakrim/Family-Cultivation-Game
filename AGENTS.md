@@ -77,12 +77,38 @@ The news agent is a second simulation agent. It builds who sees what happens, wh
 5. **`npm test` must stay green.** Don't edit, skip or loosen anyone else's tests.
 6. **Need something from the simulation?** Write a request in `docs/news-notes.md` under "Requests to the simulation side", and keep working without it.
 
+### Voice layer (also the news agent's)
+
+The news agent also builds the voice layer: people answer as themselves. The simulation decides what a person knows, what they will tell and how they feel about who asks; the model, when the owner switches it on, only puts it into words. Your brief is `docs/09-voice-brief.md`. You own this lane and the news lane: check both at once with `node tools/check-lanes.mjs news,voice`.
+
+**You may create and change only:**
+- `src/voice/**`: the voice layer: frames, what a person will say, the template voice and the model voice.
+- `tests/voice/**`: your tests. Name them `*.test.mjs` or `*.test.ts` so `npm test` runs them.
+- `tools/voice/**`: your measurement and demonstration scripts.
+- `data/tuning/voice.json`: your balance numbers (read into `T` as `voice.<id>`).
+- `data/content/voice.json`: your text templates and the model's style guide.
+- `docs/voice-notes.md`: your design, measurements, decisions, questions for the owner, and requests to the simulation side.
+- In `package.json`: only the script `voice` and scripts whose names start with `voice:`.
+- In `tools/experiments.json`: only entries for your own scripts (`tools/voice/…`).
+
+**Read-only for you:** everything outside this lane and the news lane.
+
+**Rules of the lane:**
+1. **The simulation decides; the model speaks.** What a person says (which facts, told truly, kept back or bent) is decided by deterministic rules in your lane. The model only words it, and never chooses an outcome.
+2. **Nothing said changes the world.** Voice code writes no world state, not even under `w.news`. If talking should leave a memory or change an opinion, ask.
+3. **Beliefs, not truth.** A frame holds only what the speaker knows or believes. Never the true world laws, never a hidden fact they have no evidence of.
+4. **No invented lore.** Templates and the style guide use plain words and say only what the world state says. Ask the owner about tone.
+5. **The network only for the model voice, and only once the owner has configured it** (provider, model, key, spending cap). Read keys from the environment; never commit or log them. Tests and measurement scripts never call the network: inject a fake. The template voice is the default and works offline.
+6. **Same simulation rules** for frames and decisions: integer math, randomness only through `src/sim/util.ts` with stream names starting `VOICE/`, stable ordering, every number in `data/tuning/voice.json`. The model's words are recorded and never fed back into the simulation.
+7. **Nothing in the clock.** The voice layer is called by tools and, later, the game; it adds no work to `step()`.
+8. **No new dependencies** (use Node's built-in `fetch`). **`npm test` must stay green.** Don't edit, skip or loosen anyone else's tests.
+
 ### Simulation agent
 
 The simulation agent owns the simulation, the rules and the world laws.
-- **Lane:** `src/sim/**` except `src/sim/news/**`, `src/contracts/**`, `tools/**` except `tools/news/**`, `data/**` except `data/tuning/news.json` and `data/content/news.json`, `tests/*`, the numbered docs (`docs/00-…`, `docs/01-…`, …), `README.md`, `CLAUDE.md`, `AGENTS.md`, and `package.json` except `map:`, `dashboard` and `news` scripts.
-- **It does not touch** the map agent's lane (`src/map/**`, `tests/map/**`, `demo/map/**`, `vendor/atlas/**`, `docs/map-notes.md`), the dashboard agent's (`src/dashboard/**`, `tests/dashboard/**`, `docs/dashboard-notes.md`) or the news agent's (above).
-- **It answers requests** in `docs/map-notes.md`, `docs/dashboard-notes.md` and `docs/news-notes.md`, under the request.
+- **Lane:** `src/sim/**` except `src/sim/news/**`, `src/contracts/**`, `tools/**` except `tools/news/**` and `tools/voice/**`, `data/**` except `data/tuning/news.json`, `data/content/news.json`, `data/tuning/voice.json` and `data/content/voice.json`, `tests/*`, the numbered docs (`docs/00-…`, `docs/01-…`, …), `README.md`, `CLAUDE.md`, `AGENTS.md`, and `package.json` except `map:`, `dashboard`, `news` and `voice` scripts.
+- **It does not touch** the map agent's lane (`src/map/**`, `tests/map/**`, `demo/map/**`, `vendor/atlas/**`, `docs/map-notes.md`), the dashboard agent's (`src/dashboard/**`, `tests/dashboard/**`, `docs/dashboard-notes.md`), the news lane or the voice lane (above).
+- **It answers requests** in `docs/map-notes.md`, `docs/dashboard-notes.md`, `docs/news-notes.md` and `docs/voice-notes.md`, under the request.
 - **It keeps `tools/experiments.json` complete:** every new measurement script goes in it (`tests/experiments.test.mjs` checks).
 
 ## Branches and git
@@ -93,7 +119,7 @@ The simulation agent owns the simulation, the rules and the world laws.
 - **Small commits** with clear messages. Never commit secrets, API keys or personal information.
 - **Check your lane before pushing:**
   ```bash
-  node tools/check-lanes.mjs <map|dashboard|news|sim> origin/claude/determined-brown-5r5rzq
+  node tools/check-lanes.mjs <map|dashboard|news,voice|sim> origin/claude/determined-brown-5r5rzq
   ```
   It lists every changed file outside your lane. Fix anything it reports before you push.
 
@@ -101,5 +127,5 @@ The simulation agent owns the simulation, the rules and the world laws.
 
 - **Determinism:** simulation state uses integer math only and `tools/rng.mjs` for randomness, in a stable order. No `Math.random` in anything that affects the world.
 - **Every balance number lives in `data/tuning/`.**
-- **The AI voices; the simulation decides.** AI keys are for dialogue only.
+- **The AI voices; the simulation decides.** AI keys are for dialogue only, and only the voice layer uses them (`docs/09-voice-brief.md`).
 - **Ask the owner** when a decision is theirs. Write the question in your notes; don't guess at lore or design.

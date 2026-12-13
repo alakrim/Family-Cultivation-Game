@@ -22,6 +22,7 @@ The project is between design and its first playable core. **The simulation core
 | [`docs/06-cultivators-as-people.md`](docs/06-cultivators-as-people.md) | **People with minds of their own.** What a cultivator is today and whether temperament shapes a life (measured), how experience moves temperament and why people withdraw into seclusion (built, measured), then wants, fears, plans, marks, being seen by others, and gifts and invitations between people (proposal) |
 | [`docs/07-dashboard-brief.md`](docs/07-dashboard-brief.md) | **Brief for the tuning dashboard**, for the agent who builds it: the tuning files, running with unsaved numbers, the experiments list, the pages, saving as a clean diff, rules, done-when tests |
 | [`docs/08-news-brief.md`](docs/08-news-brief.md) | **Brief for the news agent**, a second simulation agent: who sees what happens, what they make of it, how word travels, impressions of strength and hiding it, marks; where its work meets the simulation's |
+| [`docs/09-voice-brief.md`](docs/09-voice-brief.md) | **Brief for the voice layer** (the news agent's next task): people answer as themselves. The simulation decides what a person knows and will tell; the model, when the owner switches it on, only words it |
 
 ## Working with several agents
 

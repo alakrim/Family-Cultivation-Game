@@ -29,6 +29,7 @@ It is a tool for the developer, not part of the game. It never decides anything 
 | `data/tuning/laws.json` | 37 | `tools/laws.mjs` | One number per line |
 | `data/tuning/knowledge.json` | 25 | `tools/knowledge.mjs` | One number per line, no spaces inside braces |
 | `data/tuning/news.json` | 0 so far | `src/sim/tuning.ts`, ids prefixed `news.` in `T` | Written by the news agent (`08-news-brief.md`); one field per line, indented by one space |
+| `data/tuning/voice.json` | 0 so far | `src/sim/tuning.ts`, ids prefixed `voice.` in `T` | Written by the voice layer (`09-voice-brief.md`), from the same agent |
 
 Read the list of files from `TUNING_FILES` in `tools/tuning-overrides.mjs`, not from this table: files are added as the game grows (news.json came after this brief).
 
