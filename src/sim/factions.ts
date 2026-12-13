@@ -384,8 +384,17 @@ function chooseSuccessor(w: World, f: Faction, people: Person[]): Person | null 
   if (!candidates.length) return null;
   const old = f.leader >= 0 ? w.people[f.leader] : null;
   if (f.succession === 'eldest' && old) {
-    const kids = candidates.filter((p) => old.children.includes(p.id) && age(w, p) >= 16).sort((a, b) => a.born - b.born || a.id - b.id);
-    if (kids.length) return kids[0];
+    // Blood first: the old head's children, then grandchildren, siblings and their children.
+    const grown = candidates.filter((p) => age(w, p) >= 16);
+    const kids = old.children;
+    const grandkids = kids.flatMap((c) => w.people[c].children);
+    const parents = [old.father, old.mother].filter((x) => x >= 0);
+    const siblings = parents.flatMap((x) => w.people[x].children).filter((x) => x !== old.id);
+    const nephews = siblings.flatMap((s) => w.people[s].children);
+    for (const ring of [kids, grandkids, siblings, nephews]) {
+      const heirs = grown.filter((p) => ring.includes(p.id)).sort((a, b) => a.born - b.born || a.id - b.id);
+      if (heirs.length) return heirs[0];
+    }
   }
   return candidates.slice().sort((a, b) => b.realm - a.realm || b.layer - a.layer || a.born - b.born || a.id - b.id)[0];
 }
@@ -529,6 +538,10 @@ export function factionYear(w: World, T: Tuning): void {
     let people = living(w, f.id);
     if (!people.length) {
       endFaction(w, f, 'its last member died');
+      continue;
+    }
+    if (!people.some((p) => p.realm >= 1 || p.rooted)) {
+      endFaction(w, f, 'no one was left who could cultivate');
       continue;
     }
     if (f.leader < 0 || !alive(w.people[f.leader]) || w.people[f.leader].faction !== f.id) succession(w, T, f, people);

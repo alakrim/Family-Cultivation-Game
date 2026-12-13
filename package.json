@@ -10,7 +10,8 @@
     "laws": "node tools/laws.mjs",
     "knowledge": "node tools/knowledge.mjs",
     "ascent": "node tools/ascent.mjs",
-    "lanes": "node tools/check-lanes.mjs"
+    "lanes": "node tools/check-lanes.mjs",
+    "world": "node tools/world.ts"
   },
   "engines": {
     "node": ">=22.18"
