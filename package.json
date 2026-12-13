@@ -12,7 +12,8 @@
     "ascent": "node tools/ascent.mjs",
     "lanes": "node tools/check-lanes.mjs",
     "world": "node tools/world.ts",
-    "equilibrium": "node tools/equilibrium.ts"
+    "equilibrium": "node tools/equilibrium.ts",
+    "leaders": "node tools/leaders.ts"
   },
   "engines": {
     "node": ">=22.18"

@@ -7,7 +7,7 @@
 
 A merciless, deterministic **cultivation sandbox for mobile**. You lead a small family, a small sect or a small mercenary company in a living world that does not revolve around you. Spiritual roots decide what a cultivator can become; breakthroughs decide whether they survive. The true laws of cultivation are hidden, and **every world seed rolls its own**: each run is a new mystery the player works out from evidence, alongside NPC factions learning the same way. The goal is Dwarf Fortress-style emergence: the simulation sets conditions and history follows, with very little scripted. Most of the game is played on the map, with management screens for people, resources and events.
 
-The project is at the **design stage (M0)**. Nothing here is final; every document ends with questions for the project owner.
+The project is between design and its first playable core. **The simulation core runs**: people are born, marry, cultivate, break through and die; factions decide by council and change course when their leaders change; three centuries of a province run in a few seconds (`docs/05`). Nothing here is final; every document ends with questions for the project owner.
 
 ## Documents
 
@@ -18,6 +18,7 @@ The project is at the **design stage (M0)**. Nothing here is final; every docume
 | [`docs/02-simulation-architecture.md`](docs/02-simulation-architecture.md) | Stack (TypeScript + Capacitor) for a map-first game with management screens, layers, world model and level of detail, time controls, determinism, agents, social systems (observer-relative Face, rumours, feuds, marriage), events and cascades, the AI voice layer (dialogue only) with a worked marriage-proposal example, what the game needs from the map, saves and testing, the tuning dashboard, the performance budget, the roadmap |
 | [`docs/03-world-laws.md`](docs/03-world-laws.md) | Seeded world laws: what is fixed and what varies, the library of 22 laws (5 core), generation and constraints, sample worlds, how people learn the laws from their situation (teaching, senses, records), why powerful lineages are sure more often, who climbs past Foundation and on what beliefs, records that grow with appointed jobs, asking (or attacking) anyone, how NPCs learn, pre-history, emergence |
 | [`docs/04-map-requirements.md`](docs/04-map-requirements.md) | What the game needs from the map: the geography contract (counties, edges, regions, landmarks), the per-tick projection, events, look and feel, milestones with acceptance tests, and what the map must never do |
+| [`docs/05-simulation-core.md`](docs/05-simulation-core.md) | **The running simulation.** The year, people, cultivation, economy and reach, councils that decide from their members' temperaments, succession, challenges, schisms, conflict and peace terms, what the map sees, whether worlds stay alive (measured), and whether behaviour comes from the people (measured) |
 
 ## Working with several agents
 
@@ -33,7 +34,11 @@ npm run laws                      # the laws of three sample worlds, and one att
 npm run laws -- "Crimson Winter"  # the laws of any seed
 npm run knowledge                 # what people in different situations believe in a sample world
 npm run ascent                    # who climbs past Foundation, and on what beliefs
-npm test                          # pins lethality, determinism and the world-law constraints
+npm run world -- "Crimson Winter" 300         # run a world: census, factions, great events
+npm run world -- "Crimson Winter" 300 --why   # ...and how each council voted
+npm run equilibrium               # do worlds stay alive? (stagnation, collapse, hegemony)
+npm run leaders                   # same factions, different leaders: does behaviour follow?
+npm test                          # pins lethality, determinism, world laws and the simulation core
 ```
 
 Requires Node.js 22.18 or newer (it runs the TypeScript in `src/` directly). There are no dependencies.

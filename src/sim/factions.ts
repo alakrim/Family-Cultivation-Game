@@ -216,8 +216,10 @@ function why(w: World, f: Faction, d: Decision): string {
   const leaderVote = d.votes.find((v) => v.person === f.leader);
   const against = d.votes.filter((v) => v.person !== f.leader && v.choice !== d.chosen.label).length;
   const elders = d.votes.length - (leaderVote ? 1 : 0);
-  const lead = leaderVote ? `${LEADER_TITLE[f.kind]}, ${fullName(w.people[f.leader])}, ${leaderVote.choice === d.chosen.label ? 'wanted it' : `wanted to ${leaderVote.choice}, but was outvoted`}` : 'no leader';
-  return elders ? `${lead}; ${against} of ${elders} elders wanted something else` : lead;
+  // The council sums everyone's scores, so a choice can win without being anyone's first wish.
+  const lead = leaderVote ? `${LEADER_TITLE[f.kind]}, ${fullName(w.people[f.leader])}, ${leaderVote.choice === d.chosen.label ? 'wanted it' : `would rather ${leaderVote.choice}`}` : 'no leader';
+  if (!elders) return lead;
+  return `${lead}; ${against ? `${against} of ${elders} elders would rather have done something else` : 'the elders agreed'}`;
 }
 
 function recruit(w: World, T: Tuning, f: Faction): number {

@@ -35,7 +35,7 @@ export function record(w: World, kind: string, r: Record_): ChronicleEvent {
     if (k === 'c') return r.county !== undefined && r.county >= 0 ? w.geo.counties[r.county].name : 'the wilds';
     if (k === 'x') return String(r.x ?? '');
     return String(r.y ?? '');
-  });
+  }).replace(/s's\b/g, "s'");
   const e: ChronicleEvent = {
     year: w.year,
     term: Math.floor(((w.tick % 36) * 2) / 3),

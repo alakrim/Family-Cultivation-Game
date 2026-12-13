@@ -81,7 +81,8 @@ export function battle(w: World, T: Tuning, a: Faction, d: Faction, county: numb
   }
   // The defenders' people remember who came for them.
   for (const p of D.fighters) if (alive(p)) remember(p, { year: w.year, kind: 'humiliated', person: a.leader, faction: a.id, weight: won ? -25 : -10 });
-  const toll = attackerDead + defenderDead ? `; ${attackerDead + defenderDead} cultivators died` : '';
+  const dead = attackerDead + defenderDead;
+  const toll = dead ? `; ${dead} ${dead === 1 ? 'cultivator' : 'cultivators'} died` : '';
   const notability = kind === 'war' ? 2 : attackerDead + defenderDead > 0 ? 2 : 1;
   w.counties[county].lastRaided = w.year;
   if (kind === 'raid') {

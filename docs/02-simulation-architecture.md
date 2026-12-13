@@ -1,7 +1,7 @@
 # 02: Simulation Architecture
 
 > **Status:** Draft 5 for owner review. Read with `00-north-star.md`: organizations are made of individuals (§6.3), and nobody, ancients included, runs on special rules (§6.5). Stack **decided: TypeScript + Capacitor** (§1), pending only the map performance test on a real phone (§1.1). Realms as set by the owner. World laws are generated per seed and learned by people from evidence (`03`); factions appoint people to jobs (§6.6); AI is for dialogue (§9).
-> **Companions:** `01-cultivation-system.md` defines the rules this architecture runs; `03-world-laws.md` defines the laws that differ per seed.
+> **Companions:** `01-cultivation-system.md` defines the rules this architecture runs; `03-world-laws.md` defines the laws that differ per seed. `05-simulation-core.md` describes what is built and running now, with measurements.
 
 ---
 

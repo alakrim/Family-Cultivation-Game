@@ -30,6 +30,9 @@ npm run calibrate      # breakthrough odds tables (docs/01)
 npm run laws           # sample worlds' laws (docs/03)
 npm run knowledge      # what people believe in a sample world (docs/03 §6.1)
 npm run ascent         # who climbs past Foundation, and on what beliefs (docs/03 §6.8)
+npm run world -- "Crimson Winter" 300 [--why]   # run a world and read its history (docs/05)
+npm run equilibrium    # stagnation, collapse, hegemony over many seeds (docs/05 §8)
+npm run leaders        # same factions, different leaders (docs/05 §9)
 npm run lanes -- sim   # files changed outside the simulation lane
 ```
 
