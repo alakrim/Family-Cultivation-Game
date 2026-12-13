@@ -41,6 +41,7 @@ npm run leaders                   # same factions, different leaders: does behav
 npm run succession                # who comes to lead: blood, heirs, elections
 npm run mercy                     # what keeping mortal kin costs a family, and what turning them out costs
 npm run standing                  # what victories and defeats do to a leader's own people
+npm run heights                   # whether great cultivators deter attack, and what their duels cost
 npm test                          # pins lethality, determinism, world laws and the simulation core
 ```
 

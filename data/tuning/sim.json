@@ -1818,6 +1818,174 @@
    "min": 0,
    "max": 100,
    "status": "placeholder"
+  },
+  "power.layerPercent.body": {
+   "label": "Power added by each layer above the first, in percent of the realm's power: body (small from Spirit Refinement up: experts of one realm are close)",
+   "value": 10,
+   "min": 0,
+   "max": 50,
+   "status": "placeholder"
+  },
+  "power.layerPercent.qi": {
+   "label": "Power added by each layer above the first, in percent of the realm's power: qi (small from Spirit Refinement up: experts of one realm are close)",
+   "value": 8,
+   "min": 0,
+   "max": 50,
+   "status": "placeholder"
+  },
+  "power.layerPercent.foundation": {
+   "label": "Power added by each layer above the first, in percent of the realm's power: foundation (small from Spirit Refinement up: experts of one realm are close)",
+   "value": 10,
+   "min": 0,
+   "max": 50,
+   "status": "placeholder"
+  },
+  "power.layerPercent.refinement": {
+   "label": "Power added by each layer above the first, in percent of the realm's power: refinement (small from Spirit Refinement up: experts of one realm are close)",
+   "value": 3,
+   "min": 0,
+   "max": 50,
+   "status": "placeholder"
+  },
+  "power.layerPercent.yangspirit": {
+   "label": "Power added by each layer above the first, in percent of the realm's power: yangspirit (small from Spirit Refinement up: experts of one realm are close)",
+   "value": 3,
+   "min": 0,
+   "max": 50,
+   "status": "placeholder"
+  },
+  "power.layerPercent.returnvoid": {
+   "label": "Power added by each layer above the first, in percent of the realm's power: returnvoid (small from Spirit Refinement up: experts of one realm are close)",
+   "value": 3,
+   "min": 0,
+   "max": 50,
+   "status": "placeholder"
+  },
+  "duel.minRealm": {
+   "label": "Realm from which a side's greatest cultivator meets the other's before a battle (4 = Spirit Refinement)",
+   "value": 4,
+   "min": 1,
+   "max": 6,
+   "status": "placeholder"
+  },
+  "duel.clearPercent": {
+   "label": "A duel winner clearly outclassed the loser when stronger by this much (percent); otherwise the winner is wounded too",
+   "value": 150,
+   "min": 100,
+   "max": 400,
+   "status": "placeholder"
+  },
+  "duel.deathClear": {
+   "label": "Chance the loser of a duel between experts dies, when clearly outclassed (percent)",
+   "value": 70,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "duel.deathClose": {
+   "label": "Chance the loser of a close duel between experts dies; otherwise they flee wounded (percent)",
+   "value": 30,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "duel.woundYears": {
+   "label": "Years a wound from a duel between experts lasts",
+   "value": 10,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "duel.woundPower": {
+   "label": "Fighting strength while wounded (percent)",
+   "value": 50,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "duel.devastation": {
+   "label": "Share of a county's mortals lost where two experts fight (percent)",
+   "value": 50,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "duel.devastationNear": {
+   "label": "Share of the mortals lost in each neighbouring county (percent)",
+   "value": 20,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "duel.unrest": {
+   "label": "Unrest added where two experts fight, scaled by the share lost",
+   "value": 60,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "duel.veinBreak": {
+   "label": "Chance each vein in the county loses a grade when two experts fight (percent)",
+   "value": 30,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "decision.peril.outmatched": {
+   "label": "How much a councillor shrinks from attacking a faction whose greatest cultivator is of a higher realm than ours (Spirit Refinement up)",
+   "value": 80,
+   "min": 0,
+   "max": 500,
+   "status": "placeholder"
+  },
+  "decision.peril.duel": {
+   "label": "How much a councillor shrinks from attacking a faction whose greatest cultivator is of our best's realm: a duel, wounds, ruined land",
+   "value": 30,
+   "min": 0,
+   "max": 500,
+   "status": "placeholder"
+  },
+  "decision.peril.prudence": {
+   "label": "More peril, per point of prudence, in percent",
+   "value": 40,
+   "min": 0,
+   "max": 200,
+   "status": "placeholder"
+  },
+  "decision.peril.self": {
+   "label": "More still for the councillor who would have to fight",
+   "value": 30,
+   "min": 0,
+   "max": 500,
+   "status": "placeholder"
+  },
+  "mercenary.escortPay": {
+   "label": "Spirit stones a company earns per escort job filled in a year",
+   "value": 3,
+   "min": 0,
+   "max": 50,
+   "status": "placeholder"
+  },
+  "mercenary.mortalsPerJob": {
+   "label": "Mortals in the counties a company works that make one escort job a year",
+   "value": 5000,
+   "min": 500,
+   "max": 100000,
+   "status": "placeholder"
+  },
+  "desert.base": {
+   "label": "Added to greed minus loyalty when an unpaid member weighs leaving",
+   "value": 10,
+   "min": -100,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "desert.percent": {
+   "label": "Chance to leave in a year of shortage, as a percent of that lean",
+   "value": 30,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
   }
  }
 }

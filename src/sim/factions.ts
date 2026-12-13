@@ -18,6 +18,7 @@ import { distanceToSeat } from './reach.ts';
 import { appointArchivist, factionInheritance, raiseBeliefs, upbringing } from './knowledge.ts';
 import { surname, sectName } from './names.ts';
 import { acclaim, fadeRenown, renownRegard } from './standing.ts';
+import { personPower } from './power.ts';
 import type { Plot } from './types.ts';
 
 const living = (w: World, f: number) => w.living.filter((p) => p.faction === f && alive(p));
@@ -82,6 +83,8 @@ interface Situation {
   own: number; // our power
   losses: number; // our people killed in battle in the last ten years
   shortage: boolean;
+  best: number; // our greatest realm
+  champion: number; // our strongest fighter
   powers: Map<number, number>;
   prizes: Map<number, number>; // the best county each neighbour holds within our reach, by value
   threat: number; // the worst power edge a hostile neighbour has over us, in tens of percent
@@ -139,7 +142,22 @@ function score(w: World, T: Tuning, f: Faction, p: Person, o: DecisionOption, s:
   const g = o.target >= 0 && o.kind !== 'expand' ? grudge(p, o.target) : 0;
   // No one likes to send swords against their own parents, children, siblings or spouse.
   const kin = o.target >= 0 && o.kind !== 'expand' && o.kind !== 'consolidate' && o.kind !== 'recruit' ? kinIn(w, p, o.target) * t(T, 'decision.kinInTarget') : 0;
-  let u = 0;
+  // Peril at the heights: a rival's greatest cultivator, known by fame. Outmatched, we would be cut down;
+  // matched, our best must fight theirs, the land fought over is laid waste, and even the winner may be
+  // wounded. The one who would have to fight weighs it most.
+  let peril = 0;
+  let ruin = 0;
+  if ((o.kind === 'raid' || o.kind === 'war') && o.target >= 0) {
+    const theirBest = believed(w, T, f, o.target).best ?? 0;
+    if (theirBest >= t(T, 'duel.minRealm')) {
+      if (s.best < theirBest) peril = t(T, 'decision.peril.outmatched') + pc(q.prudence, 'decision.peril.prudence');
+      else if (s.best === theirBest) {
+        peril = t(T, 'decision.peril.duel') + pc(q.prudence, 'decision.peril.prudence') + (p.id === s.champion ? t(T, 'decision.peril.self') : 0);
+        ruin = t(T, 'duel.devastation');
+      }
+    }
+  }
+  let u = -peril;
   switch (o.kind) {
     case 'consolidate':
       u = t(T, 'decision.consolidate.base') + pc(q.prudence, 'decision.consolidate.prudence') + s.losses * t(T, 'decision.consolidate.lossPerDeath') + div(s.unrest * t(T, 'decision.consolidate.unrest'), 100);
@@ -150,14 +168,14 @@ function score(w: World, T: Tuning, f: Faction, p: Person, o: DecisionOption, s:
     case 'raid':
       // Loot within reach, as far as the raider can guess it, times the chance of getting it.
       const loot = div(Math.min(believed(w, T, f, o.target).stones, t(T, 'decision.raid.lootCap')) * t(T, 'decision.raid.loot') * share, 100000);
-      u = t(T, 'decision.raid.base') + loot + pc(q.greed, 'decision.raid.greed') + pc(q.ruthlessness, 'decision.raid.ruthlessness') + pc(q.prudence, 'decision.raid.prudence') + pc(g, 'decision.raid.grudge') + edge * t(T, 'decision.raid.edge') + pc(rel, 'decision.raid.relation') + (s.shortage ? t(T, 'decision.raid.shortage') : 0);
+      u += t(T, 'decision.raid.base') + loot + pc(q.greed, 'decision.raid.greed') + pc(q.ruthlessness, 'decision.raid.ruthlessness') + pc(q.prudence, 'decision.raid.prudence') + pc(g, 'decision.raid.grudge') + edge * t(T, 'decision.raid.edge') + pc(rel, 'decision.raid.relation') + (s.shortage ? t(T, 'decision.raid.shortage') : 0);
       if (share < t(T, 'decision.acceptRatio')) u -= 1000;
       break;
     case 'war': {
       const ongoing = f.relations[o.target]?.war ? t(T, 'decision.war.ongoing') : 0;
-      // What could be won, times the chance of winning it.
-      const prize = div((s.prizes.get(o.target) ?? 0) * t(T, 'decision.war.prize') * share, 1000);
-      u = t(T, 'decision.war.base') + ongoing + prize + pc(q.ambition, 'decision.war.ambition') + pc(q.ruthlessness, 'decision.war.ruthlessness') + pc(q.pride, 'decision.war.pride') + pc(q.prudence, 'decision.war.prudence') + pc(g, 'decision.war.grudge') + edge * t(T, 'decision.war.edge') + pc(rel, 'decision.war.relation');
+      // What could be won, less what a fight between experts would leave of it.
+      const prize = div(div((s.prizes.get(o.target) ?? 0) * (100 - ruin), 100) * t(T, 'decision.war.prize') * share, 1000);
+      u += t(T, 'decision.war.base') + ongoing + prize + pc(q.ambition, 'decision.war.ambition') + pc(q.ruthlessness, 'decision.war.ruthlessness') + pc(q.pride, 'decision.war.pride') + pc(q.prudence, 'decision.war.prudence') + pc(g, 'decision.war.grudge') + edge * t(T, 'decision.war.edge') + pc(rel, 'decision.war.relation');
       if (share < t(T, 'decision.acceptRatio') && !ongoing) u -= 1000;
       break;
     }
@@ -194,7 +212,9 @@ function situation(w: World, T: Tuning, f: Faction, near: number[]): Situation {
     if (mine.size && !w.adjacency[c.id].some((nb) => mine.has(nb))) continue;
     prizes.set(c.owner, Math.max(prizes.get(c.owner) ?? 0, countyValue(w, c.id)));
   }
-  return { own, losses, shortage: !!f.shortage, powers, prizes, threat: clamp(threat, 0, 10), unrest };
+  const mineForce = force(w, T, f.id);
+  const champ = mineForce.fighters.slice().sort((x, y) => personPower(w, T, y) - personPower(w, T, x) || x.id - y.id)[0];
+  return { own, losses, shortage: !!f.shortage, powers, prizes, threat: clamp(threat, 0, 10), unrest, best: mineForce.best, champion: champ ? champ.id : -1 };
 }
 
 /** Run a council: every voice scores every option; the weighted sum decides. */
@@ -559,8 +579,8 @@ function challenge(w: World, T: Tuning, f: Faction, people: Person[]): void {
     .sort((a, b) => b.realm - a.realm || b.personality.ambition - a.personality.ambition || a.id - b.id);
   if (!rivals.length) return;
   const rival = rivals[0];
-  const pa = t(T, `power.${REALM_KEYS[rival.realm]}`);
-  const pd = t(T, `power.${REALM_KEYS[leader.realm]}`);
+  const pa = Math.max(1, personPower(w, T, rival));
+  const pd = Math.max(1, personPower(w, T, leader));
   const key = rand(w.seed, 'CHALLENGE', w.year, f.id, rival.id);
   const won = key % 1000 < div(pa * 1000, pa + pd);
   const loser = won ? leader : rival;
@@ -665,7 +685,7 @@ function commonEnemies(w: World, T: Tuning): void {
 /** Devoted: thinks so well of the leader that they will not betray them, and tell them of anyone who would. */
 export const devoted = (w: World, q: Person, f: Faction): boolean => f.leader >= 0 && q.id !== f.leader && opinion(w, q, w.people[f.leader]) >= t(T0, 'devotion.threshold');
 
-const strength = (T: Tuning, list: Person[]) => list.reduce((s, p) => s + t(T, `power.${REALM_KEYS[p.realm]}`), 0);
+const strength = (w: World, T: Tuning, list: Person[]) => list.reduce((s, p) => s + personPower(w, T, p), 0);
 
 /**
  * Plots (owner's answer, docs/05 §5.6). Discontent does not break out at once: an
@@ -730,8 +750,8 @@ function plots(w: World, T: Tuning, f: Faction, people: Person[]): void {
     const waited = w.year - pl.since >= t(T, 'plot.patience');
     if (pl.aim === 'coup') {
       // Only the leader and the devoted stand in the way of a blade; the rest wait to see who wins.
-      const guard = strength(T, [leader, ...people.filter((q) => !inPlot.has(q.id) && q.realm >= 1 && devoted(w, q, f))]);
-      const mine = strength(T, pl.members.map((id) => w.people[id]));
+      const guard = strength(w, T, [leader, ...people.filter((q) => !inPlot.has(q.id) && q.realm >= 1 && devoted(w, q, f))]);
+      const mine = strength(w, T, pl.members.map((id) => w.people[id]));
       if (pl.members.length >= t(T, 'plot.minMembers') && (mine * 100 >= guard * t(T, 'plot.coupRatio') || waited)) {
         coup(w, T, f, pl, people, inPlot);
         return;
@@ -771,8 +791,8 @@ function coup(w: World, T: Tuning, f: Faction, pl: Plot, people: Person[], inPlo
   const by = w.people[pl.by];
   const rebels = pl.members.map((id) => w.people[id]);
   const guard = [leader, ...people.filter((q) => !inPlot.has(q.id) && q.realm >= 1 && devoted(w, q, f))];
-  const a = Math.max(1, strength(T, rebels));
-  const d = Math.max(1, strength(T, guard));
+  const a = Math.max(1, strength(w, T, rebels));
+  const d = Math.max(1, strength(w, T, guard));
   const won = rand(w.seed, 'PLOT/coup', w.year, pl.by) % 1000 < div(a * 1000, a + d);
   f.plots = [];
   if (won) {
@@ -823,6 +843,36 @@ function breakAway(w: World, T: Tuning, f: Faction, p: Person, followers: Person
   }
 }
 
+/**
+ * Unpaid, people drift away (docs/05 §6.2). A sect or company that could not pay its people last
+ * year loses those who serve for a share: each grown cultivator not devoted to the leader leaves
+ * as far as greed outruns loyalty, with spouse and young children, to wander as a rogue and join
+ * whoever can pay. A family's people stay: it is their house, and its hunger is weighed elsewhere.
+ */
+function desert(w: World, T: Tuning, f: Faction, people: Person[]): boolean {
+  const going = new Set<number>();
+  for (const p of people) {
+    if (p.id === f.leader || p.realm < 2 || age(w, p) < 16 || going.has(p.id) || devoted(w, p, f)) continue;
+    const lean = p.personality.greed - p.personality.loyalty + t(T, 'desert.base');
+    if (lean <= 0 || rand(w.seed, 'DESERT', w.year, p.id) % 100 >= div(lean * t(T, 'desert.percent'), 100)) continue;
+    going.add(p.id);
+    for (const q of people) {
+      if (q.id === f.leader) continue;
+      if (q.id === p.spouse || ((q.father === p.id || q.mother === p.id) && age(w, q) < 16)) going.add(q.id);
+    }
+  }
+  if (!going.size) return false;
+  let grown = 0;
+  for (const id of going) {
+    const q = w.people[id];
+    q.faction = -1;
+    if (q.realm >= 2) grown++;
+    if (f.heir === id) f.heir = -1;
+  }
+  if (grown >= 2) record(w, 'deserted', { factions: [f.id], x: grown, notability: grown >= 5 ? 2 : 1 });
+  return true;
+}
+
 export function factionYear(w: World, T: Tuning): void {
   commonEnemies(w, T);
   for (const f of w.factions) {
@@ -866,6 +916,7 @@ export function factionYear(w: World, T: Tuning): void {
       f.doctrine = now;
     }
     if (f.kind === 'family') movesOut(w, T, f, people);
+    else if (f.shortage && desert(w, T, f, people)) people = living(w, f.id);
     // The strong who are not heard grow restless, as far as their ambition outruns their loyalty.
     // A steward far from the seat feels it doubly: they rule in all but name.
     appointStewards(w, T, f, people);

@@ -5,11 +5,12 @@ import type { Faction, Person, World } from './types.ts';
 import { REALM_KEYS } from './types.ts';
 import { cursor, div, clamp, rand } from './util.ts';
 import { t, type Tuning } from './tuning.ts';
-import { age, alive } from './people.ts';
+import { age, alive, fullName } from './people.ts';
 import { record } from './chronicle.ts';
 import { die, relation, remember } from './life.ts';
 import { learnFromBattle } from './intel.ts';
 import { acclaim, acclaimBattle } from './standing.ts';
+import { personPower } from './power.ts';
 
 export interface Force {
   fighters: Person[];
@@ -22,7 +23,7 @@ export function force(w: World, T: Tuning, f: number): Force {
   let total = 0;
   let best = 0;
   for (const p of fighters) {
-    total += t(T, `power.${REALM_KEYS[p.realm]}`);
+    total += personPower(w, T, p);
     if (p.realm > best) best = p.realm;
   }
   for (const c of w.counties) if (c.owner === f) total += div(c.mortals, t(T, 'combat.levyPerMortals'));
@@ -63,16 +64,71 @@ export interface BattleResult {
   defenderDead: number;
 }
 
+/** The strongest fighter on a side. */
+const champion = (w: World, T: Tuning, side: Force) => side.fighters.slice().sort((x, y) => personPower(w, T, y) - personPower(w, T, x) || x.id - y.id)[0];
+
+/**
+ * When both sides field a cultivator of Spirit Refinement or above, the two best
+ * meet first. Strength decides, with luck; within a realm the odds are close.
+ * The land around is laid waste. Unless the winner clearly outclassed the loser,
+ * the winner is wounded too. The loser dies or flees badly hurt, and is out of
+ * the battle.
+ */
+function highDuel(w: World, T: Tuning, a: Faction, d: Faction, A: Force, D: Force, county: number, key: number): void {
+  const ca = champion(w, T, A);
+  const cd = champion(w, T, D);
+  const pa = Math.max(1, personPower(w, T, ca));
+  const pd = Math.max(1, personPower(w, T, cd));
+  const aWins = rand(w.seed, 'DUEL', key) % 1000 < div(pa * 1000, pa + pd);
+  const [win, lose, wf, lf] = aWins ? [ca, cd, a, d] : [cd, ca, d, a];
+  const clear = Math.max(pa, pd) * 100 >= Math.min(pa, pd) * t(T, 'duel.clearPercent');
+  const fatal = rand(w.seed, 'DUEL/death', key) % 100 < t(T, clear ? 'duel.deathClear' : 'duel.deathClose');
+  const wound = (p: Person) => {
+    p.daoInjuries++;
+    p.woundedUntil = w.year + t(T, 'duel.woundYears');
+  };
+  if (!clear) wound(win);
+  if (fatal) die(w, T, lose, 'duel', { killer: win.id, enemy: wf.id, county });
+  else wound(lose);
+  // The loser is out of this battle, dead or fled.
+  for (const side of [A, D]) {
+    if (!side.fighters.includes(lose)) continue;
+    side.fighters = side.fighters.filter((p) => p !== lose);
+    side.total = side.fighters.reduce((s, p) => s + personPower(w, T, p), 0) + levy(w, T, lf.id);
+    side.best = side.fighters.reduce((m, p) => Math.max(m, p.realm), 0);
+  }
+  devastate(w, T, county, key);
+  const outcome = `${fatal ? `${fullName(lose)} fell` : `${fullName(lose)} fled, gravely hurt`}${clear ? '' : `, and ${fullName(win)} was wounded`}`;
+  record(w, 'duel.high', { people: [win.id, lose.id], factions: [wf.id, lf.id], county, x: outcome, notability: 3 });
+}
+
+const levy = (w: World, T: Tuning, f: number) => w.counties.reduce((s, c) => (c.owner === f ? s + div(c.mortals, t(T, 'combat.levyPerMortals')) : s), 0);
+
+/** A fight between experts lays waste to the land: the county most, its neighbours less; its veins may be broken. */
+function devastate(w: World, T: Tuning, county: number, key: number): void {
+  for (const id of [county, ...w.adjacency[county]]) {
+    const c = w.counties[id];
+    const pct = t(T, id === county ? 'duel.devastation' : 'duel.devastationNear');
+    c.mortals -= div(c.mortals * pct, 100);
+    c.unrest = clamp(c.unrest + div(t(T, 'duel.unrest') * pct, 100), 0, 100);
+  }
+  for (const v of w.counties[county].veins) if (v.grade > 1 && rand(w.seed, 'DUEL/vein', key, v.element) % 100 < t(T, 'duel.veinBreak')) v.grade--;
+}
+
 export function battle(w: World, T: Tuning, a: Faction, d: Faction, county: number, kind: 'raid' | 'war', why: string): BattleResult {
   const key = rand(w.seed, 'BATTLE', w.year, w.tick, a.id, d.id, county);
   const A = force(w, T, a.id);
   const D = force(w, T, d.id);
+  const minRealm = t(T, 'duel.minRealm');
+  const aBest = A.best;
+  const dBest = D.best;
+  if (A.best >= minRealm && D.best >= minRealm) highDuel(w, T, a, d, A, D, county, key);
   const home = w.counties[county].owner === d.id ? 100 + t(T, 'combat.defence') : 100;
   const attack = Math.max(1, A.total);
   const defend = Math.max(1, div(D.total * home, 100) + allyPower(w, T, d, a.id));
   const aChance = div(attack * 1000, attack + defend);
   const won = rand(w.seed, 'BATTLE/roll', key) % 1000 < aChance;
-  learnFromBattle(w, a, d, A.total, D.total);
+  learnFromBattle(w, a, d, A.total, D.total, aBest, dBest);
   const attackerDead = casualties(w, T, A, !won, D, d.id, county, key);
   const defenderDead = casualties(w, T, D, won, A, a.id, county, key + 1);
   acclaimBattle(T, a, d, won, kind, aChance, attackerDead, defenderDead);

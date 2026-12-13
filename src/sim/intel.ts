@@ -11,21 +11,22 @@
 // neighbour can grow strong without anyone noticing.
 
 import type { Faction, World } from './types.ts';
-import { REALM_KEYS } from './types.ts';
 import { div, rand } from './util.ts';
 import { t, type Tuning } from './tuning.ts';
 import { knowledgeOf } from './projection.ts';
+import { personPower } from './power.ts';
 
 export interface Estimate {
   power: number;
   stones: number;
   year: number; // when it was last formed
+  best?: number; // the realm of its greatest cultivator: famous, so known to anyone who knows of the faction
 }
 
 /** Every faction's true strength, in one pass over the living. */
 export function truePowers(w: World, T: Tuning): number[] {
   const s = w.factions.map(() => 0);
-  for (const p of w.living) if (p.died < 0 && p.faction >= 0 && p.realm >= 1 && w.year - p.born >= 16) s[p.faction] += t(T, `power.${REALM_KEYS[p.realm]}`);
+  for (const p of w.living) if (p.died < 0 && p.faction >= 0 && p.realm >= 1 && w.year - p.born >= 16) s[p.faction] += personPower(w, T, p);
   for (const c of w.counties) if (c.owner >= 0) s[c.owner] += div(c.mortals, t(T, 'combat.levyPerMortals'));
   return s;
 }
@@ -35,9 +36,17 @@ function blur(w: World, value: number, spread: number, ...key: number[]): number
   return Math.max(0, div(value * (100 + noise), 100));
 }
 
+/** Every faction's greatest realm among its grown cultivators. */
+export function trueBests(w: World): number[] {
+  const b = w.factions.map(() => 0);
+  for (const p of w.living) if (p.died < 0 && p.faction >= 0 && w.year - p.born >= 16 && p.realm > b[p.faction]) b[p.faction] = p.realm;
+  return b;
+}
+
 /** Once a year: each faction looks at the others as far as its knowledge reaches. */
 export function observeOthers(w: World, T: Tuning): void {
   const power = truePowers(w, T);
+  const best = trueBests(w);
   const alive = w.factions.filter((f) => f.ended < 0);
   for (const f of alive) {
     const k = knowledgeOf(w, f.id, T);
@@ -52,9 +61,12 @@ export function observeOthers(w: World, T: Tuning): void {
       const level = sight.get(g.id) ?? 0;
       if (level === 0) continue;
       const old = f.intel[g.id];
-      if (level === 1 && old && w.year - old.year < t(T, 'intel.rumourStale')) continue;
+      if (level === 1 && old && w.year - old.year < t(T, 'intel.rumourStale')) {
+        old.best = best[g.id]; // a great cultivator's name travels further than any count of swords
+        continue;
+      }
       const spread = t(T, level >= 3 ? 'intel.watched' : level === 2 ? 'intel.known' : 'intel.rumoured');
-      f.intel[g.id] = { power: blur(w, power[g.id], spread, f.id, g.id, 0), stones: blur(w, g.stones, spread, f.id, g.id, 1), year: w.year };
+      f.intel[g.id] = { power: blur(w, power[g.id], spread, f.id, g.id, 0), stones: blur(w, g.stones, spread, f.id, g.id, 1), year: w.year, best: best[g.id] };
     }
     // Forget factions that are gone.
     for (const id of Object.keys(f.intel)) if (w.factions[Number(id)].ended >= 0) delete f.intel[Number(id)];
@@ -62,9 +74,9 @@ export function observeOthers(w: World, T: Tuning): void {
 }
 
 /** After a battle each side knows what the other really fielded. */
-export function learnFromBattle(w: World, a: Faction, d: Faction, aPower: number, dPower: number): void {
-  (a.intel ??= {})[d.id] = { power: dPower, stones: a.intel[d.id]?.stones ?? d.stones, year: w.year };
-  (d.intel ??= {})[a.id] = { power: aPower, stones: d.intel[a.id]?.stones ?? a.stones, year: w.year };
+export function learnFromBattle(w: World, a: Faction, d: Faction, aPower: number, dPower: number, aBest = 0, dBest = 0): void {
+  (a.intel ??= {})[d.id] = { power: dPower, stones: a.intel[d.id]?.stones ?? d.stones, year: w.year, best: dBest };
+  (d.intel ??= {})[a.id] = { power: aPower, stones: d.intel[a.id]?.stones ?? a.stones, year: w.year, best: aBest };
 }
 
 /** What `f` believes about `g`. With no evidence at all, a rumour is all it has. */
@@ -73,5 +85,5 @@ export function believed(w: World, T: Tuning, f: Faction, g: number): Estimate {
   if (e) return e;
   const truth = truePowers(w, T)[g];
   const spread = t(T, 'intel.rumoured');
-  return { power: blur(w, truth, spread, f.id, g, 2), stones: blur(w, w.factions[g].stones, spread, f.id, g, 3), year: w.year };
+  return { power: blur(w, truth, spread, f.id, g, 2), stones: blur(w, w.factions[g].stones, spread, f.id, g, 3), year: w.year, best: trueBests(w)[g] };
 }

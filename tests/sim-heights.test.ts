@@ -1,0 +1,80 @@
+// The heights (owner's answer 1, docs/05 §6.1): experts of one realm are close to
+// each other, a duel between them ruins the land and wounds the winner, and a
+// council fears a rival's great cultivator. The same rules hold for every faction.
+
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createWorld } from '../src/sim/world.ts';
+import { runYears } from '../src/sim/step.ts';
+import { battle } from '../src/sim/conflict.ts';
+import { decide } from '../src/sim/factions.ts';
+import { believed } from '../src/sim/intel.ts';
+import { personPower } from '../src/sim/power.ts';
+import { DEFAULT_SIM_TUNING as T } from '../src/sim/tuning.ts';
+import type { Faction, Person, World } from '../src/sim/types.ts';
+
+const members = (w: World, f: Faction) => w.living.filter((p) => p.faction === f.id && p.died < 0 && w.year - p.born >= 16);
+
+test('inside a realm the gaps are small; a wound halves a cultivator', () => {
+  const w = createWorld('Heights Test A');
+  const p = w.living.find((x) => x.died < 0)!;
+  p.realm = 4;
+  p.layer = 1;
+  const first = personPower(w, T, p);
+  p.layer = T['layers.refinement'];
+  const top = personPower(w, T, p);
+  assert.ok(top > first, 'a higher layer counts for more');
+  assert.ok(top * 100 < first * T['duel.clearPercent'], `top layer ${top} against first ${first}: no clear advantage inside the realm`);
+  p.woundedUntil = w.year + 5;
+  assert.equal(personPower(w, T, p), Math.floor((top * T['duel.woundPower']) / 100));
+});
+
+test('two matched experts: the land is laid waste and the winner is wounded', () => {
+  const w = createWorld('Heights Test B');
+  runYears(w, 10);
+  const alive = w.factions.filter((f) => f.ended < 0 && members(w, f).length >= 2 && w.counties.some((c) => c.owner === f.id));
+  const [a, d] = alive;
+  const set = (f: Faction): Person => {
+    for (const p of members(w, f)) if (p.realm >= 4) p.realm = 3;
+    const champ = members(w, f)[0];
+    champ.realm = 4;
+    champ.layer = 3;
+    return champ;
+  };
+  const ca = set(a);
+  const cd = set(d);
+  const county = w.counties.find((c) => c.owner === d.id)!;
+  const before = county.mortals;
+  const veins = county.veins.reduce((s, v) => s + v.grade, 0);
+  battle(w, T, a, d, county.id, 'war', 'test');
+  const duel = w.chronicle.find((e) => e.kind === 'duel.high');
+  assert.ok(duel, 'the experts fought each other');
+  assert.ok(county.mortals * 100 <= before * (100 - T['duel.devastation']) + 100, `mortals ${before} -> ${county.mortals}`);
+  assert.ok(county.veins.reduce((s, v) => s + v.grade, 0) <= veins);
+  const [winner, loser] = duel!.people.map((id) => w.people[id]);
+  assert.deepEqual(new Set([winner.id, loser.id]), new Set([ca.id, cd.id]));
+  assert.ok((winner.woundedUntil ?? -1) > w.year, 'no clear advantage, so the winner is wounded');
+  assert.ok(loser.died >= 0 || (loser.woundedUntil ?? -1) > w.year, 'the loser is dead or wounded');
+});
+
+test('a council weighs a rival\'s great cultivator before making war', () => {
+  const w = createWorld('Heights Test C');
+  runYears(w, 15);
+  let checked = 0;
+  for (const f of w.factions) {
+    if (f.ended >= 0) continue;
+    const first = decide(w, T, f);
+    const war = first?.chosen && Object.keys(first.votes[0]?.scores ?? {}).find((l) => l.startsWith('make war on '));
+    if (!war) continue;
+    const g = w.factions.find((x) => war === `make war on ${x.name}`)!;
+    const total = (d: ReturnType<typeof decide>) => d!.votes.reduce((s, v) => s + v.scores[war] * v.weight, 0);
+    f.intel ??= {};
+    f.intel[g.id] = { ...believed(w, T, f, g.id), best: 0 };
+    const unafraid = total(decide(w, T, f));
+    f.intel[g.id] = { ...f.intel[g.id], best: 6 };
+    const afraid = total(decide(w, T, f));
+    assert.ok(afraid < unafraid, `${f.name} on ${g.name}: ${afraid} with a great cultivator against ${unafraid} without`);
+    checked++;
+  }
+  assert.ok(checked >= 2, `checked ${checked} councils`);
+});

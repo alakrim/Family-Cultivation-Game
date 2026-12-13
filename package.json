@@ -16,7 +16,8 @@
     "leaders": "node tools/leaders.ts",
     "succession": "node tools/succession.ts",
     "mercy": "node tools/mercy.ts",
-    "standing": "node tools/standing.ts"
+    "standing": "node tools/standing.ts",
+    "heights": "node tools/heights.ts"
   },
   "engines": {
     "node": ">=22.18"

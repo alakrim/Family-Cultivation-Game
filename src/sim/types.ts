@@ -65,6 +65,8 @@ export interface Person {
   progress: number; // permille toward the next layer
   heartDemons: number;
   daoInjuries: number;
+  /** Wounded in a fight between experts: fights at reduced strength until this year. */
+  woundedUntil?: number;
   lifespan: number; // years
   personality: Personality;
   comprehension: number; // hidden, -3..3

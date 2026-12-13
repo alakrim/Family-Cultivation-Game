@@ -36,6 +36,7 @@ npm run leaders        # same factions, different leaders (docs/05 §9)
 npm run succession     # who comes to lead: blood, heirs, elections (docs/05 §5.4–5.5)
 npm run mercy          # what mortal kin cost a family, kept or turned out (docs/05 §2.1)
 npm run standing       # victories, devotion, plots and coups (docs/05 §5.6)
+npm run heights        # deterrence, duels between experts, ruin and wounds (docs/05 §6.1)
 npm run lanes -- sim   # files changed outside the simulation lane
 ```
 

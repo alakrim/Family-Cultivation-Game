@@ -65,9 +65,18 @@ export function economy(w: World, T: Tuning): void {
     else if (p.realm === 0 && w.year - p.born >= 16 && w.factions[p.faction].kind === 'family') upkeep.set(p.faction, (upkeep.get(p.faction) ?? 0) + t(T, 'upkeep.mortalKin'));
     band.set(p.faction, (band.get(p.faction) ?? 0) + 1);
   }
+  // Escort work is as plentiful as the mortals where a company works: its own counties and wherever
+  // its people are. More swords than jobs earn nothing more.
+  const works = new Map<number, Set<number>>();
+  for (const c of w.counties) if (c.owner >= 0 && w.factions[c.owner].kind === 'mercenary') (works.get(c.owner) ?? works.set(c.owner, new Set()).get(c.owner)!).add(c.id);
+  for (const p of w.living) if (alive(p) && p.faction >= 0 && w.factions[p.faction].kind === 'mercenary') (works.get(p.faction) ?? works.set(p.faction, new Set()).get(p.faction)!).add(p.county);
   for (const f of w.factions) {
     if (f.ended >= 0) continue;
-    if (f.kind === 'mercenary') f.stones += 3 * (band.get(f.id) ?? 0);
+    if (f.kind === 'mercenary') {
+      let mortals = 0;
+      for (const c of works.get(f.id) ?? []) mortals += w.counties[c].mortals;
+      f.stones += Math.min(band.get(f.id) ?? 0, div(mortals, t(T, 'mercenary.mortalsPerJob'))) * t(T, 'mercenary.escortPay');
+    }
     const wars = Object.values(f.relations).filter((r) => r.war).length;
     const need = div((upkeep.get(f.id) ?? 0) * (100 + Math.min(wars, 3) * t(T, 'upkeep.warPercent')), 100);
     f.shortage = f.stones < need;
