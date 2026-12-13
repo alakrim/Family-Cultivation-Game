@@ -22,8 +22,9 @@
 
 import { readFileSync } from 'node:fs';
 import { cursor } from './rng.mjs';
+import { withOverrides } from './tuning-overrides.mjs';
 
-const TUNING_FILE = JSON.parse(readFileSync(new URL('../data/tuning/laws.json', import.meta.url), 'utf8'));
+const TUNING_FILE = withOverrides('laws', JSON.parse(readFileSync(new URL('../data/tuning/laws.json', import.meta.url), 'utf8')));
 export const DEFAULT_TUNING = Object.fromEntries(Object.entries(TUNING_FILE.params).map(([id, p]) => [id, p.value]));
 
 export const ELEMENTS = ['metal', 'wood', 'water', 'fire', 'earth', 'wind', 'thunder', 'ice', 'void', 'light'];

@@ -18,10 +18,11 @@
 //   node tools/knowledge.mjs "Seed"     -> the same people in another world
 
 import { readFileSync } from 'node:fs';
+import { withOverrides } from './tuning-overrides.mjs';
 import { cursor } from './rng.mjs';
 import { ELEMENTS, ALMANAC, SOLAR_TERMS, folkVein, veinRelation } from './laws.mjs';
 
-const TUNING_FILE = JSON.parse(readFileSync(new URL('../data/tuning/knowledge.json', import.meta.url), 'utf8'));
+const TUNING_FILE = withOverrides('knowledge', JSON.parse(readFileSync(new URL('../data/tuning/knowledge.json', import.meta.url), 'utf8')));
 export const DEFAULT_TUNING = Object.fromEntries(Object.entries(TUNING_FILE.params).map(([id, p]) => [id, p.value]));
 
 export const REALMS = ['mortal', 'body', 'qi', 'foundation', 'refinement', 'yangspirit', 'returnvoid', 'union'];

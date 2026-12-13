@@ -2,8 +2,11 @@
 // T is one flat map: sim.json ids as they are, roots.json ids under "roots.".
 
 import { readFileSync } from 'node:fs';
+// @ts-ignore: plain JavaScript module
+import { withOverrides } from '../../tools/tuning-overrides.mjs';
 
-const load = (name: string) => JSON.parse(readFileSync(new URL(`../../data/tuning/${name}.json`, import.meta.url), 'utf8'));
+// The saved values, with any overrides for this run (the dashboard: tools/tuning-overrides.mjs).
+const load = (name: string) => withOverrides(name, JSON.parse(readFileSync(new URL(`../../data/tuning/${name}.json`, import.meta.url), 'utf8')));
 const flat = (file: any, prefix = '') => Object.fromEntries(Object.entries(file.params).map(([id, p]: [string, any]) => [prefix + id, p.value as number]));
 
 export type Tuning = Record<string, number>;

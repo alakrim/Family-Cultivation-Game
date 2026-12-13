@@ -32,12 +32,34 @@ The map agent makes the world visible: it integrates the ATLAS renderer and prov
 7. **`npm test` must stay green.** Don't edit, skip or loosen anyone else's tests. Fix your own.
 8. **Do not modify the `Map-Generator` repository from here.** If the owner has also asked you to work in Map-Generator, that work happens in that repository and arrives here only as a new pinned build in `vendor/atlas/`.
 
+### Dashboard agent
+
+The dashboard agent builds the tuning dashboard: a developer web page, run locally, where the owner reads and changes every balance number, runs the measurements with the changed numbers next to the saved ones, watches one world unfold, and saves the numbers back. Your brief is `docs/07-dashboard-brief.md`.
+
+**You may create and change only:**
+- `src/dashboard/**`: the local server, the runners and the page.
+- `tests/dashboard/**`: your tests. Name them `*.test.mjs` or `*.test.ts` so `npm test` runs them.
+- `docs/dashboard-notes.md`: your progress notes, decisions, questions for the owner, and requests to the simulation side.
+- In `package.json`: only the script `dashboard` and scripts whose names start with `dashboard:`.
+
+**Read-only for you:** everything else, including `data/tuning/**`, `tools/**` (you run the scripts there, and read `tools/experiments.json` and `tools/tuning-overrides.mjs`), `src/sim/**` and `src/contracts/**`.
+
+**Rules of the lane:**
+1. **A view and a runner, never a mind.** Never change how the simulation behaves, and never decide anything the simulation decides.
+2. **The dashboard writes only tuning values the owner chose to save**, on the owner's machine, and only the `value` numbers, with every other byte of the file left as it was (`docs/07` §3.4). You never commit changes to `data/tuning/`. Tests work on copies.
+3. **Unsaved numbers reach a run only through `CULTIVATION_TUNING_OVERRIDES`** (`docs/07` §1.2): every run is a child process.
+4. **Local only:** listen on `127.0.0.1`; no network calls, no AI calls.
+5. **No dependencies** without the owner's approval: Node built-ins and a plain HTML, CSS and JavaScript page.
+6. **`npm test` must stay green.** Don't edit, skip or loosen anyone else's tests. Tests must not open a browser or leave a port open.
+7. **Need something from the simulation?** Write a request in `docs/dashboard-notes.md` under "Requests to the simulation side", and keep working without it.
+
 ### Simulation agent
 
 The simulation agent owns the simulation, the rules and the world laws.
-- **Lane:** `src/sim/**`, `src/contracts/**`, `tools/**`, `data/**`, `tests/*`, the numbered docs (`docs/00-…`, `docs/01-…`, …), `README.md`, `CLAUDE.md`, `AGENTS.md`, and `package.json` except `map:` scripts.
-- **It does not touch** the map agent's lane (`src/map/**`, `tests/map/**`, `demo/map/**`, `vendor/atlas/**`, `docs/map-notes.md`).
-- **It answers contract change requests** in `docs/map-notes.md`, under the request.
+- **Lane:** `src/sim/**`, `src/contracts/**`, `tools/**`, `data/**`, `tests/*`, the numbered docs (`docs/00-…`, `docs/01-…`, …), `README.md`, `CLAUDE.md`, `AGENTS.md`, and `package.json` except `map:` and `dashboard` scripts.
+- **It does not touch** the map agent's lane (`src/map/**`, `tests/map/**`, `demo/map/**`, `vendor/atlas/**`, `docs/map-notes.md`) or the dashboard agent's (`src/dashboard/**`, `tests/dashboard/**`, `docs/dashboard-notes.md`).
+- **It answers requests** in `docs/map-notes.md` and `docs/dashboard-notes.md`, under the request.
+- **It keeps `tools/experiments.json` complete:** every new measurement script goes in it (`tests/experiments.test.mjs` checks).
 
 ## Branches and git
 
@@ -47,7 +69,7 @@ The simulation agent owns the simulation, the rules and the world laws.
 - **Small commits** with clear messages. Never commit secrets, API keys or personal information.
 - **Check your lane before pushing:**
   ```bash
-  node tools/check-lanes.mjs map origin/claude/determined-brown-5r5rzq
+  node tools/check-lanes.mjs <map|dashboard|sim> origin/claude/determined-brown-5r5rzq
   ```
   It lists every changed file outside your lane. Fix anything it reports before you push.
 

@@ -2,7 +2,7 @@
 //
 //   node tools/check-lanes.mjs <lane> [base]
 //
-// lane: map | sim. base: the git ref to compare with (default: the merge-base
+// lane: map | dashboard | sim. base: the git ref to compare with (default: the merge-base
 // with origin/claude/determined-brown-5r5rzq). Exits 1 if anything is outside the lane.
 
 import { execFileSync } from 'node:child_process';
@@ -10,6 +10,7 @@ import { readFileSync } from 'node:fs';
 
 export const LANES = {
   map: [/^src\/map\//, /^tests\/map\//, /^demo\/map\//, /^vendor\/atlas\//, /^docs\/map-notes\.md$/, /^package\.json$/],
+  dashboard: [/^src\/dashboard\//, /^tests\/dashboard\//, /^docs\/dashboard-notes\.md$/, /^package\.json$/],
   sim: [/^src\/sim\//, /^src\/contracts\//, /^tools\//, /^data\//, /^tests\/[^/]+$/, /^docs\/[0-9][0-9]-/, /^README\.md$/, /^CLAUDE\.md$/, /^AGENTS\.md$/, /^package\.json$/, /^package-lock\.json$/, /^\.gitignore$/],
 };
 
@@ -29,18 +30,18 @@ if (isMain) {
   const uncommitted = status.split('\n').filter(Boolean).map((l) => l.slice(3).replace(/^.* -> /, ''));
   const all = [...new Set([...files, ...uncommitted])].sort();
   const bad = outsideLane(lane, all);
-  // package.json: the map lane may only add, change or remove scripts named "map:...".
-  if (lane === 'map' && all.includes('package.json')) {
+  // package.json: the map and dashboard lanes may only add, change or remove their own scripts ("map:...", "dashboard:...").
+  if (lane !== 'sim' && all.includes('package.json')) {
     const strip = (text) => {
       const j = JSON.parse(text);
-      for (const k of Object.keys(j.scripts ?? {})) if (k.startsWith('map:')) delete j.scripts[k];
+      for (const k of Object.keys(j.scripts ?? {})) if (k === lane || k.startsWith(`${lane}:`)) delete j.scripts[k];
       return JSON.stringify(j);
     };
     let before = '{}';
     try {
       before = git('show', `${base}:package.json`);
     } catch {}
-    if (strip(before) !== strip(readFileSync('package.json', 'utf8'))) bad.push('package.json (changes other than "map:" scripts)');
+    if (strip(before) !== strip(readFileSync('package.json', 'utf8'))) bad.push(`package.json (changes other than "${lane}:" scripts)`);
   }
   if (bad.length) {
     console.log(`Outside the ${lane} lane (AGENTS.md):\n${bad.map((f) => `  ${f}`).join('\n')}`);

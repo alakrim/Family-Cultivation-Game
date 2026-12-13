@@ -1,6 +1,6 @@
 # Working on this repository
 
-**Read `docs/00-north-star.md` before any design or code work, and `AGENTS.md` for your lane.** Several agents work here at once: the simulation agent (this lane: `src/sim`, `src/contracts`, `tools`, `data`, `tests/*`, the numbered docs (`docs/00-…`, `docs/01-…`, …)) and a map agent (`src/map`, `tests/map`, `demo/map`, `vendor/atlas`, `docs/map-notes.md`). Never edit another lane; answer the map agent's requests in `docs/map-notes.md`.
+**Read `docs/00-north-star.md` before any design or code work, and `AGENTS.md` for your lane.** Several agents work here at once: the simulation agent (this lane: `src/sim`, `src/contracts`, `tools`, `data`, `tests/*`, the numbered docs (`docs/00-…`, `docs/01-…`, …)), a map agent (`src/map`, `tests/map`, `demo/map`, `vendor/atlas`, `docs/map-notes.md`) and a dashboard agent (`src/dashboard`, `tests/dashboard`, `docs/dashboard-notes.md`). Never edit another lane; answer requests in `docs/map-notes.md` and `docs/dashboard-notes.md`. Add every new measurement script to `tools/experiments.json`, which the dashboard reads.
 
 The goal is a truly simulated world: organizations made of individuals, behaviour that comes from people's personalities, goals, beliefs and situations, and history that emerges from conditions instead of scripts. A faction turns peaceful when a peaceful leader is chosen; a hermit answers as himself; nothing is true because a type says so.
 

@@ -20,6 +20,7 @@ The project is between design and its first playable core. **The simulation core
 | [`docs/04-map-requirements.md`](docs/04-map-requirements.md) | What the game needs from the map: the geography contract (counties, edges, regions, landmarks), the per-tick projection, events, look and feel, milestones with acceptance tests, and what the map must never do |
 | [`docs/05-simulation-core.md`](docs/05-simulation-core.md) | **The running simulation.** The year, people, cultivation, economy and reach, councils that decide from their members' temperaments, succession, challenges, schisms, conflict and peace terms, what the map sees, whether worlds stay alive (measured), and whether behaviour comes from the people (measured) |
 | [`docs/06-cultivators-as-people.md`](docs/06-cultivators-as-people.md) | **People with minds of their own (proposal).** What a cultivator is today and whether temperament shapes a life (measured), then wants, fears, plans, marks, being seen by others, and gifts and invitations between people |
+| [`docs/07-dashboard-brief.md`](docs/07-dashboard-brief.md) | **Brief for the tuning dashboard**, for the agent who builds it: the tuning files, running with unsaved numbers, the experiments list, the pages, saving as a clean diff, rules, done-when tests |
 
 ## Working with several agents
 
