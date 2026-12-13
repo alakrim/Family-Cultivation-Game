@@ -2575,6 +2575,13 @@
    "max": 50,
    "status": "placeholder"
   },
+  "temper.humiliated.loyalty": {
+   "label": "Humiliated (defeated, cast out, beaten): loyalty moves by this much (points, in the middle of the range)",
+   "value": -15,
+   "min": -50,
+   "max": 50,
+   "status": "placeholder"
+  },
   "temper.humiliated.proud.ruthlessness": {
    "label": "Humiliated (defeated, cast out, beaten), as the proud learn it: ruthlessness moves by this much (replaces the plain lesson)",
    "value": 27,
@@ -2589,6 +2596,13 @@
    "max": 50,
    "status": "placeholder"
   },
+  "temper.humiliated.proud.loyalty": {
+   "label": "Humiliated (defeated, cast out, beaten), as the proud learn it: loyalty moves by this much (replaces the plain lesson)",
+   "value": -20,
+   "min": -50,
+   "max": 50,
+   "status": "placeholder"
+  },
   "temper.betrayed.loyalty": {
    "label": "Betrayed by one of their own: loyalty moves by this much (points, in the middle of the range)",
    "value": -30,
@@ -2599,6 +2613,20 @@
   "temper.betrayed.guile": {
    "label": "Betrayed by one of their own: guile moves by this much (points, in the middle of the range)",
    "value": 23,
+   "min": -50,
+   "max": 50,
+   "status": "placeholder"
+  },
+  "temper.wronged_by_kin.loyalty": {
+   "label": "Wronged by their own close kin (betrayed, humiliated, turned out, kin killed by kin), on top of the lesson of the wrong itself: loyalty moves by this much (points, in the middle of the range)",
+   "value": -25,
+   "min": -50,
+   "max": 50,
+   "status": "placeholder"
+  },
+  "temper.wronged_by_kin.ruthlessness": {
+   "label": "Wronged by their own close kin, on top of the lesson of the wrong itself: ruthlessness moves by this much (points, in the middle of the range)",
+   "value": 5,
    "min": -50,
    "max": 50,
    "status": "placeholder"
@@ -2849,8 +2877,8 @@
    "status": "placeholder"
   },
   "temper.hardship.loyalty": {
-   "label": "A year of hard times in their household: loyalty moves by this much (points, in the middle of the range)",
-   "value": -3,
+   "label": "A year of hard times in their household: loyalty moves by this much (points, in the middle of the range) (owner: hard times wear loyalty down slowly)",
+   "value": -1,
    "min": -50,
    "max": 50,
    "status": "placeholder"

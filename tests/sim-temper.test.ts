@@ -75,6 +75,28 @@ test('a year is taken in at its turn: last year\'s memories and what befell them
   assert.equal(p.lately, undefined);
 });
 
+test('a wrong from close kin costs more loyalty than the same wrong from a stranger', () => {
+  const w = createWorld('Temper Test');
+  runYears(w, 5);
+  // Only the lessons of a wrong: no hard times, plenty, ruling or seclusion to blur it.
+  const only = Object.fromEntries(Object.entries(T).filter(([k]) => !/^temper\.(hardship|plenty|rule|seclusion)\./.test(k))) as typeof T;
+  const adult = (q: Person) => alive(q) && w.year - q.born >= 30 && w.year - q.born < 100;
+  const p = w.living.find((q) => adult(q) && q.spouse >= 0)!;
+  const kin = w.people[p.spouse];
+  const other = w.living.find((q) => adult(q) && q.id !== p.id && q.id !== kin.id)!;
+  const stranger = w.living.find((q) => q.id !== p.id && q.id !== other.id && q.faction !== p.faction && q.faction !== other.faction)!;
+  for (const q of [p, other]) {
+    for (const k of TRAITS) q.personality[k] = 50;
+    q.taught = {};
+    q.memories = [];
+  }
+  remember(p, { year: w.year - 1, kind: 'humiliated', person: kin.id, faction: -1, weight: -50 });
+  remember(other, { year: w.year - 1, kind: 'humiliated', person: stranger.id, faction: -1, weight: -50 });
+  temperYear(w, only);
+  assert.ok(other.personality.loyalty < 50);
+  assert.ok(p.personality.loyalty < other.personality.loyalty, `${p.personality.loyalty} against ${other.personality.loyalty}`);
+});
+
 test('with the switch off, people stay as they were born', () => {
   const { w, p } = setup();
   const before = { ...p.personality };

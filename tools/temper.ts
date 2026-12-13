@@ -25,8 +25,9 @@ export function temper(seed: string, years: number, T: Tuning) {
   }
   const lives = w.people.filter((p) => p.born > 0 && p.died >= 0 && p.realm >= 2 && p.nature);
   const stats = Object.fromEntries(Object.entries(w.stats).filter(([k]) => k.startsWith('temper.')));
+  const moved = Object.fromEntries(Object.entries(w.stats).filter(([k]) => k.startsWith('moved.')));
   const events = Object.fromEntries(EVENTS.map((k) => [k, w.stats[`event.${k}`] ?? 0]));
-  return { lives: lives.map((p) => ({ nature: p.nature!, now: p.personality, years: p.died - p.born })), drift, stats, events };
+  return { lives: lives.map((p) => ({ nature: p.nature!, now: p.personality, years: p.died - p.born })), drift, stats, moved, events };
 }
 
 const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / Math.max(1, xs.length);
@@ -70,6 +71,20 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   console.log('| Experience | Times taken in |');
   console.log('|---|---|');
   for (const [k, v] of Object.entries(taken).sort((a, b) => b[1] - a[1])) console.log(`| ${k.replace('temper.', '')} | ${v} |`);
+  const net: Record<string, number> = {};
+  for (const r of tuned) for (const [k, v] of Object.entries(r.moved)) net[k] = (net[k] ?? 0) + v;
+  const thousands = (v: number) => `${v > 0 ? '+' : '−'}${Math.round(Math.abs(v) / 1000)}k`;
+  console.log('\nWhat moved each trait, in points summed over everyone, all seeds (the three largest each way):\n');
+  console.log('| Trait | Pushed up by | Pushed down by |');
+  console.log('|---|---|---|');
+  for (const k of TRAITS) {
+    const by = Object.entries(net)
+      .filter(([key]) => key.endsWith(`.${k}`))
+      .map(([key, v]) => [key.slice('moved.'.length, -k.length - 1), v] as const);
+    const up = by.filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).slice(0, 3);
+    const down = by.filter(([, v]) => v < 0).sort((a, b) => a[1] - b[1]).slice(0, 3);
+    console.log(`| ${k[0].toUpperCase() + k.slice(1)} | ${up.map(([x, v]) => `${x} ${thousands(v)}`).join(', ')} | ${down.map(([x, v]) => `${x} ${thousands(v)}`).join(', ')} |`);
+  }
   console.log(`\n| In ${years} years, all seeds | ${runs.map((r) => r.label).join(' | ')} |`);
   console.log(`|---|${runs.map(() => '---').join('|')}|`);
   for (const k of EVENTS) console.log(`| ${k} | ${runs.map((r) => r.rs.reduce((s, x) => s + x.events[k], 0)).join(' | ')} |`);

@@ -4,7 +4,9 @@
 // memories they formed (betrayed, humiliated, kin killed…), what befell them
 // (battles, breakthroughs, wounds) and how they lived (hard times or plenty, ruling,
 // seclusion). Each experience moves a few traits, by `temper.<kind>.<trait>` in
-// data/tuning/sim.json.
+// data/tuning/sim.json. A wrong done by close kin teaches a further lesson of its own
+// (`temper.wronged_by_kin.*`). Hard times wear loyalty down slowly; betrayal by family
+// and public humiliation wear it down fast (owner's answer, docs/06 §3.1).
 //
 // The same experience teaches different lessons: where a `temper.<kind>.proud.*`
 // lesson exists, the proud learn it instead (a humiliation hardens the proud and
@@ -18,7 +20,7 @@ import type { Person, Personality, World } from './types.ts';
 import { TRAITS } from './types.ts';
 import { below, clamp, div } from './util.ts';
 import { t, type Tuning } from './tuning.ts';
-import { age, alive } from './people.ts';
+import { age, alive, isCloseKin } from './people.ts';
 import { secluded } from './seclusion.ts';
 
 type Lesson = Partial<Record<keyof Personality, number>>;
@@ -77,7 +79,9 @@ export function learn(w: World, T: Tuning, p: Person, kind: string, scale = 100)
     // In ten-thousandths of a point; the fraction is kept by chance.
     const raw = Math.abs(d) * weight * room;
     const step = div(raw, 10000) + (below(10000, w.seed, 'TEMPER', p.id, w.year, kind, n, trait) < raw % 10000 ? 1 : 0);
-    p.personality[trait] = clamp(v + Math.sign(d) * step, 0, 100);
+    const now = clamp(v + Math.sign(d) * step, 0, 100);
+    p.personality[trait] = now;
+    if (now !== v) w.stats[`moved.${kind}.${trait}`] = (w.stats[`moved.${kind}.${trait}`] ?? 0) + now - v; // net points, for npm run temper
   }
   w.stats[`temper.${kind}`] = (w.stats[`temper.${kind}`] ?? 0) + 1;
 }
@@ -96,7 +100,13 @@ export function temperYear(w: World, T: Tuning): void {
   const leaders = new Set(w.factions.filter((f) => f.ended < 0 && f.leader >= 0).map((f) => f.leader));
   for (const p of w.living) {
     if (!alive(p)) continue;
-    for (const m of p.memories) if (m.year === last) learn(w, T, p, m.kind, Math.min(200, div(Math.abs(m.weight) * 100, unit)));
+    for (const m of p.memories) {
+      if (m.year !== last) continue;
+      const scale = Math.min(200, div(Math.abs(m.weight) * 100, unit));
+      learn(w, T, p, m.kind, scale);
+      // A wrong from one's own close kin cuts deepest (owner: betraying family members).
+      if (m.weight < 0 && m.person >= 0 && m.person !== p.id && isCloseKin(w, p, w.people[m.person])) learn(w, T, p, 'wronged_by_kin', scale);
+    }
     for (const kind of p.lately ?? []) learn(w, T, p, kind);
     delete p.lately;
     // How they live.
