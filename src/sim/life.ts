@@ -142,8 +142,10 @@ export function births(w: World, T: Tuning): void {
 /** At six, roots are tested in front of the family; at twelve or so, a rooted child starts to cultivate. */
 export function growUp(w: World, T: Tuning): void {
   for (const p of w.living) {
-    if (!alive(p) || !p.rooted) continue;
+    if (!alive(p)) continue;
     const a = age(w, p);
+    if (a === 16) p.raisedIn = p.faction; // the roof they came of age under
+    if (!p.rooted) continue;
     if (a === t(T, 'cultivation.bodyFromAge')) {
       const father = p.father >= 0 ? w.people[p.father] : null;
       const mother = p.mother >= 0 ? w.people[p.mother] : null;
@@ -395,6 +397,7 @@ export function foundFamily(w: World, T: Tuning, head: Person, county: number, p
     lastDecision: null,
     isPlayer: false,
   };
+  f.founder = head.id;
   if (w.factions.some((x) => x.name === f.name && x.ended < 0)) f.name = county >= 0 ? `${head.surname} family of ${w.geo.counties[county].name}` : `${head.surname} family of ${fullName(head).split(' ')[1]}`;
   w.factions.push(f);
   if (county >= 0) w.counties[county].owner = id;

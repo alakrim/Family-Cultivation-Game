@@ -1192,6 +1192,13 @@
    "max": 5,
    "status": "placeholder"
   },
+  "decision.kinInTarget": {
+   "label": "Reluctance to raid or war on a faction per close relative in it (and wish for peace or alliance with it)",
+   "value": 20,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
   "dissent.minGap": {
    "label": "Score gap at which being overruled breeds dissent",
    "value": 15,
@@ -1212,6 +1219,20 @@
    "value": 5,
    "min": 0,
    "max": 50,
+   "status": "placeholder"
+  },
+  "legitimacy.marriedIn": {
+   "label": "How much worse a family's blood think of a head who married in (taboo)",
+   "value": 40,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "legitimacy.raisedElsewhere": {
+   "label": "How much worse a family's blood think of a head of their blood raised under another roof",
+   "value": 15,
+   "min": 0,
+   "max": 100,
    "status": "placeholder"
   },
   "dissent.unheard": {

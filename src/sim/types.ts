@@ -50,6 +50,8 @@ export interface Person {
   died: number; // year, or -1
   cause: string; // how they died, if they did
   faction: number; // -1: no faction (a rogue, or a mortal relative)
+  bornInto: number; // the faction whose household they were born into, -1 if none
+  raisedIn: number; // the faction they lived in when they came of age (16), -1 if none or not yet
   county: number;
   father: number; // -1 if unknown or outside the simulation
   mother: number;
@@ -94,6 +96,7 @@ export interface Faction {
   ended: number; // year, or -1
   endReason: string;
   parent: number; // faction it split from, or -1
+  founder?: number; // person id of its founder, if known (a family's blood descends from them)
   leader: number; // person id, -1 if none
   succession: Succession;
   seat: number; // county id, -1 if landless
@@ -110,7 +113,7 @@ export interface Faction {
   /** Not enough spirit stones for everyone's cultivation this year. */
   shortage?: boolean;
   /** The current leader's record, to notice when a new leader changes the faction's course. */
-  tenure?: { leader: number; since: number; aggressive: number; decisions: number; before: number | null };
+  tenure?: { leader: number; since: number; aggressive: number; decisions: number; before: number | null; legitimacy?: number };
   /** The doctrine on inheritance last announced, to notice when the records change it. */
   doctrine?: string;
   /** The year each of its people fell in battle, the last ten years only. */

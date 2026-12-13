@@ -43,7 +43,9 @@ test('state stays integer and consistent over a century', () => {
   for (const f of w.factions) {
     if (f.ended >= 0) continue;
     const leader = w.people[f.leader];
-    assert.ok(alive(leader) && leader.faction === f.id, `${f.name} is led by someone outside it`);
+    // Succession happens at the turn of the year, so a leader who fell this past year may still hold the seat.
+    assert.ok(alive(leader) || leader.died >= w.year - 1, `${f.name} is led by someone long dead`);
+    assert.equal(leader.faction, f.id, `${f.name} is led by someone outside it`);
     for (const r of Object.values(f.relations)) assert.ok(r.value >= -100 && r.value <= 100);
   }
   for (const c of w.counties) if (c.owner >= 0) assert.equal(w.factions[c.owner].ended, -1, `county ${c.id} held by an ended faction`);

@@ -6,13 +6,14 @@
 import type { Decision, DecisionOption, Faction, Person, World } from './types.ts';
 import { TRAITS, REALM_KEYS } from './types.ts';
 import { cursor, div, clamp, rand } from './util.ts';
-import { t, type Tuning } from './tuning.ts';
+import { t, type Tuning, DEFAULT_SIM_TUNING } from './tuning.ts';
 import { age, alive, newPerson, rollRoots, fullName } from './people.ts';
 import { record } from './chronicle.ts';
 import { relation, foundFamily, remember, die } from './life.ts';
 import { force, battle } from './conflict.ts';
 import { believed } from './intel.ts';
 import { hasSteward } from './economy.ts';
+import { isBlood, legitimacy, kinIn } from './lineage.ts';
 import { distanceToSeat } from './reach.ts';
 import { appointArchivist, factionInheritance, raiseBeliefs, upbringing } from './knowledge.ts';
 import { surname, sectName } from './names.ts';
@@ -35,7 +36,15 @@ export function opinion(w: World, a: Person, b: Person): number {
   o += 20 - div(diff, 20);
   for (const m of a.memories) if (m.person === b.id) o += m.weight;
   const f = a.faction >= 0 ? w.factions[a.faction] : null;
-  if (f && f.leader === b.id) o -= a.dissent;
+  if (f && f.leader === b.id) {
+    o -= a.dissent;
+    // A family's own blood think less of a head who is not of it, or was not raised under its roof.
+    if (f.kind === 'family' && isBlood(w, a, f)) {
+      const legit = f.tenure?.legitimacy ?? 2;
+      if (legit === 0) o -= t(T0, 'legitimacy.marriedIn');
+      else if (legit === 1) o -= t(T0, 'legitimacy.raisedElsewhere');
+    }
+  }
   return o;
 }
 
@@ -45,6 +54,8 @@ function grudge(p: Person, faction: number): number {
   for (const m of p.memories) if (m.faction === faction && m.weight < 0) g -= m.weight;
   return Math.min(g, 150);
 }
+
+const T0 = DEFAULT_SIM_TUNING;
 
 const LEADER_TITLE: Record<string, string> = { family: 'the head', sect: 'the sect master', mercenary: 'the captain' };
 
@@ -120,6 +131,8 @@ function score(w: World, T: Tuning, f: Faction, p: Person, o: DecisionOption, s:
   const share = theirs + s.own > 0 ? div(s.own * 100, s.own + theirs) : 50;
   const rel = o.target >= 0 && o.kind !== 'expand' ? f.relations[o.target]?.value ?? 0 : 0;
   const g = o.target >= 0 && o.kind !== 'expand' ? grudge(p, o.target) : 0;
+  // No one likes to send swords against their own parents, children, siblings or spouse.
+  const kin = o.target >= 0 && o.kind !== 'expand' && o.kind !== 'consolidate' && o.kind !== 'recruit' ? kinIn(w, p, o.target) * t(T, 'decision.kinInTarget') : 0;
   let u = 0;
   switch (o.kind) {
     case 'consolidate':
@@ -154,6 +167,8 @@ function score(w: World, T: Tuning, f: Faction, p: Person, o: DecisionOption, s:
       break;
     }
   }
+  if (o.kind === 'raid' || o.kind === 'war') u -= kin;
+  else if (o.kind === 'peace' || o.kind === 'ally') u += kin;
   return u + noise;
 }
 
@@ -389,20 +404,31 @@ function chooseSuccessor(w: World, f: Faction, people: Person[]): Person | null 
   const candidates = pool.length ? pool : people;
   if (!candidates.length) return null;
   const old = f.leader >= 0 ? w.people[f.leader] : null;
-  if (f.succession === 'eldest' && old) {
-    // Blood first: the old head's children, then grandchildren, siblings and their children.
-    const grown = candidates.filter((p) => age(w, p) >= 16);
-    const kids = old.children;
-    const grandkids = kids.flatMap((c) => w.people[c].children);
-    const parents = [old.father, old.mother].filter((x) => x >= 0);
-    const siblings = parents.flatMap((x) => w.people[x].children).filter((x) => x !== old.id);
-    const nephews = siblings.flatMap((s) => w.people[s].children);
-    for (const ring of [kids, grandkids, siblings, nephews]) {
-      const heirs = grown.filter((p) => ring.includes(p.id)).sort((a, b) => a.born - b.born || a.id - b.id);
-      if (heirs.length) return heirs[0];
+  const strongest = (list: Person[]) => list.slice().sort((a, b) => b.realm - a.realm || b.layer - a.layer || a.born - b.born || a.id - b.id)[0];
+  if (f.kind === 'family') {
+    // Blood raised under the roof first, then blood raised elsewhere; one who married in only when no blood is left.
+    // A mortal of the blood comes before a cultivator who married in.
+    const grown = people.filter((p) => age(w, p) >= 16);
+    for (const legit of [2, 1]) {
+      const all = grown.filter((p) => legitimacy(w, p, f) === legit);
+      const tier = all.some((p) => p.realm >= 1) ? all.filter((p) => p.realm >= 1) : all;
+      if (!tier.length) continue;
+      if (f.succession === 'eldest' && old) {
+        // The old head's children, then grandchildren, siblings and their children.
+        const kids = old.children;
+        const grandkids = kids.flatMap((c) => w.people[c].children);
+        const parents = [old.father, old.mother].filter((x) => x >= 0);
+        const siblings = parents.flatMap((x) => w.people[x].children).filter((x) => x !== old.id);
+        const nephews = siblings.flatMap((s) => w.people[s].children);
+        for (const ring of [kids, grandkids, siblings, nephews]) {
+          const heirs = tier.filter((p) => ring.includes(p.id)).sort((a, b) => a.born - b.born || a.id - b.id);
+          if (heirs.length) return heirs[0];
+        }
+      }
+      return strongest(tier);
     }
   }
-  return candidates.slice().sort((a, b) => b.realm - a.realm || b.layer - a.layer || a.born - b.born || a.id - b.id)[0];
+  return strongest(candidates);
 }
 
 function endFaction(w: World, f: Faction, reason: string): void {
@@ -421,7 +447,7 @@ function endFaction(w: World, f: Faction, reason: string): void {
 function setLeader(w: World, f: Faction, next: Person, people: Person[]): void {
   const before = f.tenure && f.tenure.decisions >= 3 ? div(f.tenure.aggressive * 100, f.tenure.decisions) : null;
   f.leader = next.id;
-  f.tenure = { leader: next.id, since: w.year, aggressive: 0, decisions: 0, before };
+  f.tenure = { leader: next.id, since: w.year, aggressive: 0, decisions: 0, before, legitimacy: legitimacy(w, next, f) };
   for (const p of people) p.dissent = 0;
 }
 
@@ -434,6 +460,12 @@ function succession(w: World, T: Tuning, f: Faction, people: Person[]): void {
   }
   setLeader(w, f, next, people);
   if (old >= 0) record(w, 'succession', { people: [next.id, old], factions: [f.id], notability: f.kind === 'sect' ? 3 : 2 });
+  // Rule by one who married in is taboo: the family's blood read it as their birth family swallowing them.
+  const legit = f.tenure!.legitimacy;
+  if (legit === 0) {
+    const from = next.bornInto >= 0 && w.factions[next.bornInto].ended < 0 && next.bornInto !== f.id ? next.bornInto : -1;
+    record(w, from >= 0 ? 'succession.annexation' : 'succession.inlaw', { people: [next.id], factions: [f.id, from], notability: 3 });
+  } else if (legit === 1) record(w, 'succession.outsider', { people: [next.id], factions: [f.id], notability: 2 });
 }
 
 /**
@@ -586,6 +618,17 @@ export function factionYear(w: World, T: Tuning): void {
     if (f.leader < 0 || !alive(w.people[f.leader]) || w.people[f.leader].faction !== f.id) succession(w, T, f, people);
     if (f.ended >= 0) continue;
     f.tenure ??= { leader: f.leader, since: w.year, aggressive: 0, decisions: 0, before: null };
+    f.tenure.legitimacy ??= legitimacy(w, w.people[f.leader], f);
+    if (f.kind === 'family' && f.tenure.legitimacy < 2) {
+      // A head not of the blood, or raised elsewhere, may hand the family to a better heir now grown,
+      // if their loyalty outweighs their ambition. Otherwise they keep it, and the blood remember.
+      const head = w.people[f.leader];
+      const heir = chooseSuccessor(w, f, people.filter((p) => p.id !== head.id));
+      if (heir && legitimacy(w, heir, f) > f.tenure.legitimacy && head.personality.loyalty >= head.personality.ambition) {
+        setLeader(w, f, heir, people);
+        record(w, 'succession.yield', { people: [heir.id, head.id], factions: [f.id], notability: 2 });
+      }
+    }
     const keeper = f.archivist;
     appointArchivist(w, T, f, people);
     if (f.archivist >= 0 && f.archivist !== keeper) record(w, 'archivist', { people: [f.archivist], factions: [f.id], notability: 1 });

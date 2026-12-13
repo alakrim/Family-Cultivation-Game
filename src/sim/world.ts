@@ -204,6 +204,8 @@ export function createWorld(seedText: string | number, options: WorldOptions = {
     const headAge = headRealm === 3 ? c.range(70, 160) : c.range(50, 90);
     const head = founder(w, T, f, sn, headFemale, headRealm, headRealm === 3 ? c.range(1, 4) : c.range(6, 9), headAge, seat, lean);
     f.leader = head.id;
+    f.founder = head.id;
+    head.bornInto = head.raisedIn = f.id;
     const spouse = founder(w, T, f, surname(seed, 'family', k, 'spouse'), !headFemale, c.chance(60) ? 2 : 0, c.range(2, 7), headAge - c.range(-5, 15), seat, null);
     marry(w, head, spouse);
     const kids = 2 + c.below(3);

@@ -93,6 +93,7 @@ export interface NewPerson {
   realm?: Realm;
   layer?: number;
   personality?: Personality;
+  bornInto?: number;
 }
 
 export function newPerson(w: World, T: Tuning, f: NewPerson): Person {
@@ -110,6 +111,9 @@ export function newPerson(w: World, T: Tuning, f: NewPerson): Person {
     died: -1,
     cause: '',
     faction: f.faction,
+    // Born to known parents: born into their household. Otherwise, from outside.
+    bornInto: f.bornInto ?? ((f.father ?? -1) >= 0 || (f.mother ?? -1) >= 0 ? f.faction : -1),
+    raisedIn: -1,
     county: f.county,
     father: f.father ?? -1,
     mother: f.mother ?? -1,
@@ -132,6 +136,7 @@ export function newPerson(w: World, T: Tuning, f: NewPerson): Person {
     dissent: 0,
     nextAttempt: 0,
   };
+  if (w.year - p.born >= 16) p.raisedIn = p.bornInto;
   w.people.push(p);
   w.living.push(p);
   if (p.father >= 0) w.people[p.father].children.push(id);
