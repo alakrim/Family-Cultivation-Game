@@ -21,6 +21,7 @@ The project is between design and its first playable core. **The simulation core
 | [`docs/05-simulation-core.md`](docs/05-simulation-core.md) | **The running simulation.** The year, people, cultivation, economy and reach, councils that decide from their members' temperaments, succession, challenges, schisms, conflict and peace terms, what the map sees, whether worlds stay alive (measured), and whether behaviour comes from the people (measured) |
 | [`docs/06-cultivators-as-people.md`](docs/06-cultivators-as-people.md) | **People with minds of their own.** What a cultivator is today and whether temperament shapes a life (measured), how experience moves temperament and why people withdraw into seclusion (built, measured), then wants, fears, plans, marks, being seen by others, and gifts and invitations between people (proposal) |
 | [`docs/07-dashboard-brief.md`](docs/07-dashboard-brief.md) | **Brief for the tuning dashboard**, for the agent who builds it: the tuning files, running with unsaved numbers, the experiments list, the pages, saving as a clean diff, rules, done-when tests |
+| [`docs/08-news-brief.md`](docs/08-news-brief.md) | **Brief for the news agent**, a second simulation agent: who sees what happens, what they make of it, how word travels, impressions of strength and hiding it, marks; where its work meets the simulation's |
 
 ## Working with several agents
 

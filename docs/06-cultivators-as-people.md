@@ -348,6 +348,8 @@ Seclusion came first, because the owner answered it (§3.6). Then temperament mo
 
 Each step gets a test, a script, a section here and a commit.
 
+**Split with the news agent** (owner: another agent helps; `08-news-brief.md`): being seen (step 3) and the names in marks (step 5) are the news agent's, along with impressions of strength and hiding it (§8 Q2). The simulation agent builds wants and fears, journeys and approaches, which read what the news agent offers.
+
 ## 8. Decisions and open questions for the owner
 
 | # | Question | My recommendation |

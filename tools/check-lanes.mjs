@@ -2,7 +2,7 @@
 //
 //   node tools/check-lanes.mjs <lane> [base]
 //
-// lane: map | dashboard | sim. base: the git ref to compare with (default: the merge-base
+// lane: map | dashboard | news | sim. base: the git ref to compare with (default: the merge-base
 // with origin/claude/determined-brown-5r5rzq). Exits 1 if anything is outside the lane.
 
 import { execFileSync } from 'node:child_process';
@@ -11,7 +11,8 @@ import { readFileSync } from 'node:fs';
 export const LANES = {
   map: [/^src\/map\//, /^tests\/map\//, /^demo\/map\//, /^vendor\/atlas\//, /^docs\/map-notes\.md$/, /^package\.json$/],
   dashboard: [/^src\/dashboard\//, /^tests\/dashboard\//, /^docs\/dashboard-notes\.md$/, /^package\.json$/],
-  sim: [/^src\/sim\//, /^src\/contracts\//, /^tools\//, /^data\//, /^tests\/[^/]+$/, /^docs\/[0-9][0-9]-/, /^README\.md$/, /^CLAUDE\.md$/, /^AGENTS\.md$/, /^package\.json$/, /^package-lock\.json$/, /^\.gitignore$/],
+  news: [/^src\/sim\/news\//, /^tests\/news\//, /^tools\/news\//, /^data\/tuning\/news\.json$/, /^data\/content\/news\.json$/, /^docs\/news-notes\.md$/, /^package\.json$/, /^tools\/experiments\.json$/],
+  sim: [/^src\/sim\/(?!news\/)/, /^src\/contracts\//, /^tools\/(?!news\/)/, /^data\/(?!tuning\/news\.json$|content\/news\.json$)/, /^tests\/[^/]+$/, /^docs\/[0-9][0-9]-/, /^README\.md$/, /^CLAUDE\.md$/, /^AGENTS\.md$/, /^package\.json$/, /^package-lock\.json$/, /^\.gitignore$/],
 };
 
 export function outsideLane(lane, files) {
@@ -42,6 +43,15 @@ if (isMain) {
       before = git('show', `${base}:package.json`);
     } catch {}
     if (strip(before) !== strip(readFileSync('package.json', 'utf8'))) bad.push(`package.json (changes other than "${lane}:" scripts)`);
+  }
+  // tools/experiments.json: the news lane may only add, change or remove entries for its own scripts (tools/news/).
+  if (lane === 'news' && all.includes('tools/experiments.json')) {
+    const strip = (text) => JSON.stringify(JSON.parse(text).experiments.filter((e) => !e.file.startsWith('tools/news/')));
+    let before = '{"experiments":[]}';
+    try {
+      before = git('show', `${base}:tools/experiments.json`);
+    } catch {}
+    if (strip(before) !== strip(readFileSync('tools/experiments.json', 'utf8'))) bad.push('tools/experiments.json (changes other than entries for tools/news/)');
   }
   if (bad.length) {
     console.log(`Outside the ${lane} lane (AGENTS.md):\n${bad.map((f) => `  ${f}`).join('\n')}`);

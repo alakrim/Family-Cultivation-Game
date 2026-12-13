@@ -3,6 +3,7 @@
 // have no will of their own (docs/00-north-star.md).
 
 import type { Geography } from '../contracts/map.ts';
+import type { NewsState } from './news/types.ts';
 
 export type Element = 'metal' | 'wood' | 'water' | 'fire' | 'earth' | 'wind' | 'thunder' | 'ice' | 'void' | 'light';
 
@@ -228,6 +229,7 @@ export interface World {
   hashes: string[]; // one per completed year
   stats: Record<string, number>;
   treasures?: Treasure[]; // rare treasures the heights need (docs/05 §6.3)
+  news?: NewsState; // who saw what, what has been heard, impressions: the news agent's (docs/08)
   seats?: Partial<Record<Element, SeatHolders>>;
 }
 
