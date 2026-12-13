@@ -11,6 +11,9 @@ import { age, alive, newPerson, rollRoots, fullName } from './people.ts';
 import { record } from './chronicle.ts';
 import { relation, foundFamily, remember, die } from './life.ts';
 import { force, battle } from './conflict.ts';
+import { believed } from './intel.ts';
+import { hasSteward } from './economy.ts';
+import { distanceToSeat } from './reach.ts';
 import { appointArchivist, factionInheritance, raiseBeliefs, upbringing } from './knowledge.ts';
 import { surname, sectName } from './names.ts';
 
@@ -127,7 +130,7 @@ function score(w: World, T: Tuning, f: Faction, p: Person, o: DecisionOption, s:
       break;
     case 'raid':
       // Loot within reach, as far as the raider can guess it, times the chance of getting it.
-      const loot = div(Math.min(w.factions[o.target].stones, t(T, 'decision.raid.lootCap')) * t(T, 'decision.raid.loot') * share, 100000);
+      const loot = div(Math.min(believed(w, T, f, o.target).stones, t(T, 'decision.raid.lootCap')) * t(T, 'decision.raid.loot') * share, 100000);
       u = t(T, 'decision.raid.base') + loot + pc(q.greed, 'decision.raid.greed') + pc(q.ruthlessness, 'decision.raid.ruthlessness') + pc(q.prudence, 'decision.raid.prudence') + pc(g, 'decision.raid.grudge') + edge * t(T, 'decision.raid.edge') + pc(rel, 'decision.raid.relation') + (s.shortage ? t(T, 'decision.raid.shortage') : 0);
       if (share < t(T, 'decision.acceptRatio')) u -= 1000;
       break;
@@ -156,7 +159,8 @@ function score(w: World, T: Tuning, f: Faction, p: Person, o: DecisionOption, s:
 
 function situation(w: World, T: Tuning, f: Faction, near: number[]): Situation {
   const powers = new Map<number, number>();
-  for (const g of near) powers.set(g, force(w, T, g).total);
+  // Others' strength as we believe it; our own we know.
+  for (const g of near) powers.set(g, believed(w, T, f, g).power);
   const own = force(w, T, f.id).total;
   let threat = 0;
   for (const g of near) if ((f.relations[g]?.value ?? 0) < 0) threat = Math.max(threat, div(((powers.get(g) ?? 0) - own) * 10, Math.max(1, own)));
@@ -242,7 +246,7 @@ function recruit(w: World, T: Tuning, f: Faction): number {
 
 /** What the weaker side offers for peace: the county the other wants most, or else a share of its stones. */
 function offerTerms(w: World, T: Tuning, f: Faction, g: Faction): { county: number; tribute: number } {
-  if (force(w, T, f.id).total >= force(w, T, g.id).total) return { county: -1, tribute: 0 };
+  if (force(w, T, f.id).total >= believed(w, T, f, g.id).power) return { county: -1, tribute: 0 };
   const theirs = new Set(ownCounties(w, g.id));
   const border = ownCounties(w, f.id).filter((c) => c !== f.seat && w.adjacency[c].some((nb) => theirs.has(nb)));
   if (border.length) return { county: border.sort((a, b) => countyValue(w, a) - countyValue(w, b) || a - b)[0], tribute: 0 };
@@ -254,7 +258,7 @@ function accepts(w: World, T: Tuning, g: Faction, kind: 'peace' | 'ally', other:
   if (!people.length) return false;
   const near = neighbours(w, g, people);
   const s = situation(w, T, g, near);
-  s.powers.set(other, force(w, T, other).total);
+  s.powers.set(other, believed(w, T, g, other).power);
   const key = rand(w.seed, 'ANSWER', w.year, g.id, other, kind);
   let yes = 0;
   let no = 0;
@@ -479,6 +483,32 @@ function movesOut(w: World, T: Tuning, f: Faction, people: Person[]): void {
   }
 }
 
+/**
+ * Every county a faction holds, other than its seat, needs someone to hold it.
+ * The leader appoints whom they trust most (their own opinion: kin, like minds,
+ * old debts), stronger candidates first among equals. The steward lives there.
+ */
+function appointStewards(w: World, T: Tuning, f: Faction, people: Person[]): void {
+  const leader = w.people[f.leader];
+  const held = w.counties.filter((c) => c.owner === f.id && c.id !== f.seat);
+  const busy = new Set<number>();
+  for (const c of held) if (hasSteward(w, c)) busy.add(c.steward);
+  const pool = people
+    .filter((p) => p.id !== f.leader && p.realm >= 2 && age(w, p) >= 18 && !busy.has(p.id) && p.id !== f.archivist)
+    .map((p) => ({ p, trust: opinion(w, leader, p) + p.realm * t(T, 'steward.perRealm') }))
+    .sort((a, b) => b.trust - a.trust || a.p.id - b.p.id);
+  for (const c of held) {
+    if (hasSteward(w, c)) {
+      w.people[c.steward].county = c.id;
+      continue;
+    }
+    const next = pool.shift();
+    c.steward = next ? next.p.id : -1;
+    if (next) next.p.county = c.id;
+  }
+  for (const c of w.counties) if (c.owner !== f.id && c.steward >= 0 && w.people[c.steward].faction === f.id) c.steward = -1;
+}
+
 /** Factions that fight the same enemy warm to each other: the beginning of a coalition. */
 function commonEnemies(w: World, T: Tuning): void {
   for (const h of w.factions) {
@@ -506,8 +536,10 @@ function schism(w: World, T: Tuning, f: Faction, people: Person[]): void {
     if (rand(w.seed, 'SCHISM', w.year, p.id) % 100 >= t(T, 'schism.chance')) continue;
     // Followers: those who think more of the rebel than of the leader, and the rebel's own household.
     const followers = people.filter((q) => q.id !== p.id && q.id !== f.leader && (opinion(w, q, p) > opinion(w, q, leader) || q.spouse === p.id || q.father === p.id || q.mother === p.id));
-    const mine = ownCounties(w, f.id);
-    let county = mine.length >= 2 && mine.includes(p.county) && p.county !== f.seat ? p.county : -1;
+    // The rebels take the counties they hold as stewards; the rebel's own becomes the new seat.
+    const rebels = new Set([p.id, ...followers.map((q) => q.id)]);
+    const taken = w.counties.filter((c) => c.owner === f.id && c.id !== f.seat && hasSteward(w, c) && rebels.has(c.steward)).map((c) => c.id);
+    let county = taken.find((c) => w.counties[c].steward === p.id) ?? taken[0] ?? -1;
     if (county < 0) county = [p.county, ...w.adjacency[p.county]].find((c) => w.counties[c].owner < 0) ?? -1;
     let g: Faction;
     if (f.kind === 'family') g = foundFamily(w, T, p, county, f.id, 'schism', followers);
@@ -517,6 +549,11 @@ function schism(w: World, T: Tuning, f: Faction, people: Person[]): void {
       g.succession = f.succession;
       g.name = f.kind === 'sect' ? sectName(w.seed, 'schism', g.id) : `${p.surname}'s Company`;
     }
+    for (const c of taken) {
+      w.counties[c].owner = g.id;
+      if (c !== g.seat) w.people[w.counties[c].steward].county = c;
+    }
+    if (g.seat >= 0) w.counties[g.seat].steward = -1;
     for (const q of [p, ...followers]) raiseBeliefs(w, T, q, []);
     // The breakaway starts with the parent's records, copied or stolen.
     g.archive = JSON.parse(JSON.stringify(f.archive));
@@ -528,7 +565,7 @@ function schism(w: World, T: Tuning, f: Faction, people: Person[]): void {
     ]) relation(w, x, y).value = -50;
     for (const q of [p, ...followers]) remember(q, { year: w.year, kind: 'betrayed', person: f.leader, faction: f.id, weight: -30 });
     remember(leader, { year: w.year, kind: 'betrayed', person: p.id, faction: g.id, weight: -60 });
-    record(w, 'schism', { people: [p.id], factions: [g.id, f.id], county, x: followers.length, notability: 3 });
+    record(w, 'schism', { people: [p.id], factions: [g.id, f.id], county, x: taken.length > 1 ? `${followers.length} followers and ${taken.length} counties` : `${followers.length} followers`, notability: 3 });
     return; // one schism a year is plenty
   }
 }
@@ -560,9 +597,12 @@ export function factionYear(w: World, T: Tuning): void {
     }
     if (f.kind === 'family') movesOut(w, T, f, people);
     // The strong who are not heard grow restless, as far as their ambition outruns their loyalty.
+    // A steward far from the seat feels it doubly: they rule in all but name.
+    appointStewards(w, T, f, people);
     const heard = new Set(council(w, T, f, people).map((s) => s.p.id));
+    const farAway = new Set(w.counties.filter((c) => c.owner === f.id && hasSteward(w, c) && distanceToSeat(w, c.id) > t(T, 'reach.freeDays')).map((c) => c.steward));
     for (const p of people) {
-      if (!heard.has(p.id) && p.realm >= t(T, 'schism.minRealm')) p.dissent += div(Math.max(0, p.personality.ambition - p.personality.loyalty) * t(T, 'dissent.unheard'), 100);
+      if (!heard.has(p.id) && p.realm >= t(T, 'schism.minRealm')) p.dissent += div(Math.max(0, p.personality.ambition - p.personality.loyalty) * t(T, 'dissent.unheard') * (farAway.has(p.id) ? 2 : 1), 100);
       p.dissent = Math.max(0, p.dissent - t(T, 'dissent.decay'));
     }
     challenge(w, T, f, people);

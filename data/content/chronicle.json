@@ -19,7 +19,7 @@
     "marriage": "{pf0} married {pf1}.",
     "succession": "{p0} succeeded {p1} as head of {f0}.",
     "succession.none": "{f0} has no one left to lead it.",
-    "schism": "{p0} broke away from {f1} with {x} followers and founded {f0}.",
+    "schism": "{p0} broke away from {f1} with {x} and founded {f0}.",
     "founded": "{p0}, a rogue cultivator, founded {f0} in {c}.",
     "ended": "{f0} came to an end: {x}.",
     "joined": "{p0}, a rogue cultivator, joined {f0}.",

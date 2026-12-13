@@ -10,13 +10,16 @@ import { alive } from './people.ts';
 import { record } from './chronicle.ts';
 import { distanceToSeat } from './reach.ts';
 
+/** Holding land takes a person: a steward calms a county, a county no one holds grows restless. */
+function stewardEffect(w: World, T: Tuning, c: World['counties'][number]): number {
+  if (c.id === w.factions[c.owner].seat) return 0;
+  return hasSteward(w, c) ? -t(T, 'unrest.stewardCalm') : t(T, 'unrest.noSteward');
+}
+
+export const hasSteward = (w: World, c: World['counties'][number]) => c.steward >= 0 && alive(w.people[c.steward]) && w.people[c.steward].faction === c.owner;
+
 export function economy(w: World, T: Tuning): void {
-  // Holding land takes people: a faction with too few members for its counties feels it in every one.
-  const held = new Map<number, number>();
-  const hands = new Map<number, number>();
-  for (const c of w.counties) if (c.owner >= 0) held.set(c.owner, (held.get(c.owner) ?? 0) + 1);
-  for (const p of w.living) if (p.faction >= 0 && alive(p) && p.realm >= 1 && held.has(p.faction)) hands.set(p.faction, (hands.get(p.faction) ?? 0) + 1);
-  const thin = (f: number) => Math.max(0, (held.get(f) ?? 0) - div(hands.get(f) ?? 0, t(T, 'reach.membersPerCounty')));
+  const heldBy = (w: World, c: World['counties'][number]) => stewardEffect(w, T, c);
   // Income: taxes and veins.
   for (const c of w.counties) {
     const g = w.geo.counties[c.id];
@@ -30,7 +33,7 @@ export function economy(w: World, T: Tuning): void {
     }
     // Rule thins with distance from the seat: far counties pay less and grow restless.
     const far = Math.max(0, distanceToSeat(w, c.id) - t(T, 'reach.freeDays'));
-    c.unrest = clamp(c.unrest + (raided ? t(T, 'unrest.raid') : 0) - t(T, 'unrest.calm') + div(far * t(T, 'unrest.perTenDays'), 10) + thin(c.owner) * t(T, 'unrest.perMissingHand'), 0, 100);
+    c.unrest = clamp(c.unrest + (raided ? t(T, 'unrest.raid') : 0) - t(T, 'unrest.calm') + div(far * t(T, 'unrest.perTenDays'), 10) + heldBy(w, c), 0, 100);
     const f = w.factions[c.owner];
     if (c.unrest >= t(T, 'unrest.revoltAt') && c.id !== f.seat && rand(w.seed, 'REVOLT', w.year, c.id) % 100 < t(T, 'unrest.revoltChance')) {
       c.owner = -1;

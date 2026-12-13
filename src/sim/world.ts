@@ -153,7 +153,7 @@ export function createWorld(seedText: string | number, options: WorldOptions = {
     laws: generateLaws(seedText),
     geo,
     adjacency,
-    counties: geo.counties.map((c): CountyState => ({ id: c.id, owner: -1, mortals: c.area * c.fertility * t(T, 'world.mortalsPerCell'), unrest: 0, veins: [], lastRaided: -100 })),
+    counties: geo.counties.map((c): CountyState => ({ id: c.id, owner: -1, mortals: c.area * c.fertility * t(T, 'world.mortalsPerCell'), unrest: 0, veins: [], lastRaided: -100, steward: -1 })),
     people: [],
     living: [],
     factions: [],

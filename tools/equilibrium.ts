@@ -2,7 +2,8 @@
 // signs of the three ways a simulated world dies (docs/05 §8):
 //   stagnation: no wars, no changes of hands, no new factions;
 //   collapse:   factions or people dying out;
-//   hegemony:   one faction holding most of the land.
+//   hegemony:   one faction holding most of the land, and keeping it.
+// A great power that rises and falls is history; one that never falls is a dead world.
 //
 //   npm run equilibrium            (12 seeds, 300 years)
 //   npm run equilibrium -- 30 300  (30 seeds)
@@ -72,12 +73,13 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     }
     console.log(`| ${k} | ${cells.join(' | ')} |`);
   }
-  const fails = { stagnant: 0, collapsed: 0, hegemon: 0 };
+  const fails = { stagnant: 0, collapsed: 0, hegemon: 0, lasting: 0 };
   for (const r of rows)
-    for (const c of r) {
+    r.forEach((c, i) => {
       if (c.wars === 0 && c.taken === 0 && c.newFactions === 0) fails.stagnant++;
       if (c.factions < 4 || c.alive < 150) fails.collapsed++;
       if (c.largestShare >= 60) fails.hegemon++;
-    }
-  console.log(`\nCenturies (of ${seeds * centuries}) that were stagnant: ${fails.stagnant}, collapsed: ${fails.collapsed}, under a hegemon: ${fails.hegemon}.`);
+      if (c.largestShare >= 60 && i > 0 && r[i - 1].largestShare >= 60) fails.lasting++;
+    });
+  console.log(`\nCenturies (of ${seeds * centuries}) that were stagnant: ${fails.stagnant}, collapsed: ${fails.collapsed}, ended under a hegemon (60% of the land): ${fails.hegemon}, of which the hegemony had already lasted a century: ${fails.lasting}.`);
 }

@@ -8,6 +8,7 @@ import { t, type Tuning } from './tuning.ts';
 import { age, alive } from './people.ts';
 import { record } from './chronicle.ts';
 import { die, relation, remember } from './life.ts';
+import { learnFromBattle } from './intel.ts';
 
 export interface Force {
   fighters: Person[];
@@ -69,6 +70,7 @@ export function battle(w: World, T: Tuning, a: Faction, d: Faction, county: numb
   const attack = Math.max(1, A.total);
   const defend = Math.max(1, div(D.total * home, 100) + allyPower(w, T, d, a.id));
   const won = rand(w.seed, 'BATTLE/roll', key) % 1000 < div(attack * 1000, attack + defend);
+  learnFromBattle(w, a, d, A.total, D.total);
   const attackerDead = casualties(w, T, A, !won, D, d.id, county, key);
   const defenderDead = casualties(w, T, D, won, A, a.id, county, key + 1);
   // Each side thinks worse of the other, and worse still for its own dead.

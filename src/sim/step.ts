@@ -8,6 +8,7 @@ import { deaths, births, growUp, marriages, rogues, fadeMemories } from './life.
 import { cultivate, breakthroughs } from './cultivation.ts';
 import { economy } from './economy.ts';
 import { factionYear, factionDecisions } from './factions.ts';
+import { observeOthers } from './intel.ts';
 
 export const XUN_PER_YEAR = 36;
 
@@ -30,6 +31,7 @@ export function step(w: World, T: Tuning = DEFAULT_SIM_TUNING): void {
     rogues(w, T);
     fadeMemories(w, T);
     factionYear(w, T);
+    observeOthers(w, T);
   }
   factionDecisions(w, T, xun);
   if (xun === 24) {

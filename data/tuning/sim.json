@@ -705,18 +705,25 @@
    "max": 100,
    "status": "placeholder"
   },
-  "reach.membersPerCounty": {
-   "label": "Cultivators a faction needs for each county it holds",
-   "value": 3,
-   "min": 1,
-   "max": 20,
+  "unrest.noSteward": {
+   "label": "Yearly unrest in a county no member holds for its owner",
+   "value": 8,
+   "min": 0,
+   "max": 40,
    "status": "placeholder"
   },
-  "unrest.perMissingHand": {
-   "label": "Yearly unrest in every county, per county held beyond what its members can hold",
+  "unrest.stewardCalm": {
+   "label": "Yearly unrest a steward calms in the county they hold",
    "value": 3,
    "min": 0,
    "max": 20,
+   "status": "placeholder"
+  },
+  "steward.perRealm": {
+   "label": "Weight of a candidate's realm, against the leader's opinion of them, in choosing stewards",
+   "value": 10,
+   "min": 0,
+   "max": 50,
    "status": "placeholder"
   },
   "unrest.calm": {
@@ -1509,6 +1516,34 @@
    "value": 5,
    "min": 0,
    "max": 50,
+   "status": "placeholder"
+  },
+  "intel.watched": {
+   "label": "Error in judging the strength and wealth of a faction we watch closely (± percent)",
+   "value": 10,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "intel.known": {
+   "label": "Error for a faction whose lands we know (± percent)",
+   "value": 30,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "intel.rumoured": {
+   "label": "Error for a faction we only hear rumours of (± percent)",
+   "value": 60,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "intel.rumourStale": {
+   "label": "Years before a rumour replaces an older, better estimate",
+   "value": 10,
+   "min": 0,
+   "max": 100,
    "status": "placeholder"
   }
  }

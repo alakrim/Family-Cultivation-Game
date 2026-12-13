@@ -28,7 +28,10 @@ export function knowledgeOf(w: World, viewer: number, T: Tuning = DEFAULT_SIM_TU
   // Known: next to what we watch; where we fought lately; the lands of allies and in-laws, who tell us.
   for (const c of w.counties) if (k[c.id] === WATCHED) for (const nb of w.adjacency[c.id]) raise(nb, KNOWN);
   const recent = w.year - t(T, 'knowledge.battleYears');
-  for (const e of w.chronicle) if (e.year >= recent && e.county >= 0 && e.factions.includes(viewer)) raise(e.county, KNOWN);
+  for (let i = w.chronicle.length - 1; i >= 0 && w.chronicle[i].year >= recent; i--) {
+    const e = w.chronicle[i];
+    if (e.county >= 0 && e.factions.includes(viewer)) raise(e.county, KNOWN);
+  }
   const friends = Object.entries(f.relations)
     .filter(([, r]) => r.alliance || r.marriages > 0)
     .map(([id]) => Number(id));
@@ -100,8 +103,10 @@ export function projectFor(w: World, viewer: number, T: Tuning = DEFAULT_SIM_TUN
   // Omens: what happened lately where we can see, and the great signs everyone sees.
   const omens: Omen[] = [];
   const since = w.year - 1;
-  for (const e of w.chronicle) {
-    if (e.year < since || e.county < 0) continue;
+  let first = w.chronicle.length;
+  while (first > 0 && w.chronicle[first - 1].year >= since) first--;
+  for (const e of w.chronicle.slice(first)) {
+    if (e.county < 0) continue;
     const visible = knowledge[e.county] >= KNOWN || e.notability >= 3;
     if (!visible) continue;
     const person = e.people.length ? w.people[e.people[0]] : null;

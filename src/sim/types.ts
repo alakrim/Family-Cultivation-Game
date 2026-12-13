@@ -115,6 +115,8 @@ export interface Faction {
   doctrine?: string;
   /** The year each of its people fell in battle, the last ten years only. */
   fallen?: number[];
+  /** What it believes about other factions' strength and stones, from evidence (intel.ts). */
+  intel?: Record<number, { power: number; stones: number; year: number }>;
 }
 
 export interface Vein {
@@ -130,6 +132,7 @@ export interface CountyState {
   unrest: number; // 0..100
   veins: Vein[];
   lastRaided: number; // year
+  steward: number; // the member who holds it for its owner, or -1
 }
 
 export interface DecisionOption {
