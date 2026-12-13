@@ -1,8 +1,8 @@
-**Result:** of the 36 centuries, none stagnated and none collapsed (fewer than 4 factions or 150 people). One ended under a great power holding 60% of the land: seed "Equilibrium 12" at year 300 (26%, 50%, 60% at the end of each century). It did not last: followed to year 600, the largest share went 37%, 53%, 36%. This is with the smoother clock (§1.1); just before it, the most any faction held was 44%. The clock changes each seed's history; over 24 other seeds the first century is the same on average (§1.1). Earlier: with life moving temperament (doc 06 §3.1), the later centuries grew livelier, and one stagnant century before it (seed "Equilibrium 10", years 100–199, eight powers deterring one another) went away. No one reaches Yang Spirit within 300 years in any seed. Compared with Draft 3 (same script):
+**Result:** of the 36 centuries, none stagnated, none collapsed (fewer than 4 factions or 150 people), and none ended under a great power holding 60% of the land; the most any faction held was 48%. This is with the smoother clock (§1.1) and with the perception gift scaling what honing an art adds (doc 08). Under the smoother clock alone, one seed ("Equilibrium 12") ended its third century at 60% and fell to 37% the next; the clock changes each seed's history, and over 24 other seeds the first century is the same on average (§1.1). Earlier, life moving temperament (doc 06 §3.1) made the later centuries livelier and removed a stagnant century (seed "Equilibrium 10", years 100–199, eight powers deterring one another). No one reaches Yang Spirit within 300 years in any seed. Compared with Draft 3 (same script):
 - **More factions.** A median of 16 factions in the third century, against 12. A small house faces only the part of a great sect's strength that can reach it (§6.2).
 - **More families than in Draft 3.** A median of 7 in the third century, against 3, though poor, landless families now fade (§2.2).
-- **About as much war.** Median wars per century 25 / 14 / 21, against 28 / 19 / 15. Experts deter attacks on their homes (§6.1), stay out of border fights, and fight each other over treasures instead (§6.3).
-- **Growth checked.** The median alive in the third century is 866, against 782 in Draft 3 and 1,118 before provision (§2.2).
+- **About as much war.** Median wars per century 25 / 15 / 17, against 28 / 19 / 15. Experts deter attacks on their homes (§6.1), stay out of border fights, and fight each other over treasures instead (§6.3).
+- **Growth checked.** The median alive in the third century is 944, against 782 in Draft 3 and 1,118 before provision (§2.2).
 
 # 05: The Simulation Core
 
@@ -68,7 +68,7 @@ The worst tick is mostly a garbage-collection pause, which lands on any tick. Th
 | Factions ended | 9.9 | 9.6 |
 | Changes of leader | 24.5 | 24.4 |
 
-Over 12 seeds and 300 years the measures stay in the same ranges (§8). The whole of `npm run equilibrium` takes 98 s against 79 s, about a quarter more: going over the living once per xun costs more than once a year, and the worlds of these 12 seeds came out a little larger.
+Over 12 seeds and 300 years the measures stay in the same ranges (§8). The whole of `npm run equilibrium` takes about 100 s against 79 s, about a quarter more: going over the living once per xun costs more than once a year, and the worlds of these 12 seeds came out a little larger.
 
 **Same answers, less work.** Some of the time was saved without changing any outcome (the state hashes are the same before and after):
 - a council looks up what it believes of each neighbour once, not once per councillor and option;
@@ -508,15 +508,15 @@ A simulated world can die in three ways: it **stagnates** (nothing happens), it 
 
 | Measure | Century 1 | Century 2 | Century 3 |
 |---|---|---|---|
-| Factions alive | 8 / 12 / 16 | 5 / 14 / 20 | 10 / 16 / 26 |
-| Of them families | 4 / 6 / 10 | 0 / 6 / 14 | 2 / 7 / 16 |
-| Largest faction's share of counties (%) | 14 / 25 / 32 | 25 / 34 / 50 | 24 / 40 / 60 |
-| Wars declared | 12 / 25 / 33 | 4 / 14 / 31 | 2 / 21 / 36 |
-| Counties changing hands | 19 / 43 / 61 | 6 / 33 / 56 | 3 / 30 / 60 |
-| New factions (schisms, foundings) | 1 / 2 / 5 | 1 / 4 / 17 | 3 / 8 / 17 |
-| Factions ended | 6 / 8 / 11 | 1 / 5 / 15 | 1 / 4 / 11 |
-| People alive | 406 / 687 / 1075 | 515 / 847 / 1527 | 592 / 866 / 1498 |
-| Changes of leader | 14 / 29 / 33 | 3 / 14 / 31 | 5 / 21 / 35 |
+| Factions alive | 8 / 12 / 16 | 5 / 11 / 20 | 11 / 16 / 23 |
+| Of them families | 4 / 6 / 10 | 0 / 5 / 14 | 3 / 7 / 14 |
+| Largest faction's share of counties (%) | 14 / 25 / 32 | 25 / 36 / 45 | 21 / 40 / 48 |
+| Wars declared | 12 / 25 / 33 | 4 / 15 / 34 | 6 / 17 / 30 |
+| Counties changing hands | 19 / 43 / 61 | 6 / 33 / 54 | 7 / 32 / 60 |
+| New factions (schisms, foundings) | 1 / 2 / 5 | 0 / 4 / 17 | 4 / 9 / 17 |
+| Factions ended | 6 / 8 / 11 | 1 / 4 / 12 | 1 / 4 / 14 |
+| People alive | 408 / 687 / 1075 | 594 / 774 / 1527 | 651 / 944 / 1487 |
+| Changes of leader | 14 / 29 / 33 | 3 / 15 / 32 | 2 / 19 / 47 |
 | Highest realm alive | 4 / 4 / 4 | 4 / 4 / 4 | 4 / 4 / 4 |
 
 **Result:** of the 36 centuries, none stagnated, none collapsed (fewer than 4 factions or 150 people), and none ended under a great power holding 60% of the land; the most any faction held was 44%. This is with life moving temperament (doc 06 §3.1). Just before it, one century stagnated: seed "Equilibrium 10", years 100–199, where eight powers, each with a Spirit Refinement expert, deterred one another and kept to themselves, made likelier by seclusion (doc 06 §3.6). With temperament moved by life, the later centuries are livelier: a median of 7 new factions in the third century against 5, and more changes of hands. No one reached Yang Spirit within 300 years in any seed, against one seed before. Compared with Draft 3 (same script):
@@ -591,7 +591,7 @@ Under hawkish leaders, the same factions in the same worlds declare nearly 4 tim
 | Few reach high realms | In 300 years the highest realm alive is Spirit Refinement, sometimes Yang Spirit; nobody reaches Return to the Void | Owner's call (§12 Q4) |
 | Names don't change | A family keeps its founder's name even when in-laws lead it | Owner's call |
 | Families can still die out | Fewer do since Draft 4 (§8), but most family endings are still "no one left who could cultivate": the bloodline runs out of rooted members. Families depend on births and marriages; sects recruit | Look at roots inheritance and family size before the player depends on it |
-| Speed | About 11 s for 300 years of "Crimson Winter" on the development machine, which now grows larger (§1.1); 98 s for `npm run equilibrium`. The year's work is spread over its ticks: the median tick is about 1 ms and the slowest 1% under 5 ms (§1.1). The cost follows the number of people and factions. Unmeasured on a phone | Measure on a phone with the map; decide what limits a family's growth (§12) |
+| Speed | About 11 s for 300 years of "Crimson Winter" on the development machine, which now grows larger (§1.1); about 100 s for `npm run equilibrium`. The year's work is spread over its ticks: the median tick is about 1 ms and the slowest 1% under 5 ms (§1.1). The cost follows the number of people and factions. Unmeasured on a phone | Measure on a phone with the map; decide what limits a family's growth (§12) |
 
 ## 11. Files
 
