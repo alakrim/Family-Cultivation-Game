@@ -38,6 +38,7 @@ npm run mercy          # what mortal kin cost a family, kept or turned out (docs
 npm run standing       # victories, devotion, plots and coups (docs/05 §5.6)
 npm run heights        # deterrence, duels between experts, ruin and wounds (docs/05 §6.1)
 npm run land           # what land costs: ruling time, quarrels, spread, upkeep (docs/05 §6.2)
+npm run treasures      # rare treasures and seats the heights need (docs/05 §6.3)
 npm run lanes -- sim   # files changed outside the simulation lane
 ```
 

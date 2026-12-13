@@ -2056,6 +2056,104 @@
    "min": 0,
    "max": 100,
    "status": "placeholder"
+  },
+  "treasure.perMille": {
+   "label": "Chance a rare treasure appears in a county in a year (per mille)",
+   "value": 4,
+   "min": 0,
+   "max": 1000,
+   "status": "placeholder"
+  },
+  "treasure.start": {
+   "label": "Rare treasures lying unclaimed when the world begins",
+   "value": 4,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "treasure.minRealm": {
+   "label": "Realm from which each layer and each crossing needs a rare treasure of one's element (4 = Spirit Refinement)",
+   "value": 4,
+   "min": 1,
+   "max": 6,
+   "status": "placeholder"
+  },
+  "treasure.sight": {
+   "label": "Knowledge of a county needed to have heard of a treasure there (1 rumoured, 2 known, 3 watched)",
+   "value": 2,
+   "min": 1,
+   "max": 3,
+   "status": "placeholder"
+  },
+  "treasure.rogueDays": {
+   "label": "Days of travel within which a cultivator with no faction hears of a treasure",
+   "value": 12,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "treasure.findPercent": {
+   "label": "Chance a lone seeker finds the treasure they seek in a year (percent)",
+   "value": 40,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "treasure.robbedGrudge": {
+   "label": "How much one who lost a treasure in a fight holds it against the winner",
+   "value": 40,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "seat.minRealm": {
+   "label": "Realm from which a cultivator must hold a seat of their element (5 = Yang Spirit)",
+   "value": 5,
+   "min": 1,
+   "max": 6,
+   "status": "placeholder"
+  },
+  "seat.mainRealm": {
+   "label": "Realm from which a cultivator must hold the main seat of their element (6 = Return to the Void)",
+   "value": 6,
+   "min": 1,
+   "max": 7,
+   "status": "placeholder"
+  },
+  "seat.lesser": {
+   "label": "Lesser seats of each element, beside the one main seat",
+   "value": 2,
+   "min": 0,
+   "max": 10,
+   "status": "placeholder"
+  },
+  "seat.consent": {
+   "label": "What the main holder must think of an aspirant to grant them a lesser seat (opinion)",
+   "value": 20,
+   "min": -100,
+   "max": 200,
+   "status": "placeholder"
+  },
+  "seat.lesserPower": {
+   "label": "Power of a lesser seat's holder, against the main seat's (percent)",
+   "value": 80,
+   "min": 10,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "seat.deniedGrudge": {
+   "label": "How much an aspirant refused a lesser seat holds it against the main holder",
+   "value": 30,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "treasure.fadeYears": {
+   "label": "Years an unclaimed treasure lies before it is gone, taken or withered",
+   "value": 30,
+   "min": 1,
+   "max": 1000,
+   "status": "placeholder"
   }
  }
 }

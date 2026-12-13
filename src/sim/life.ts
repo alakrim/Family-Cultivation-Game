@@ -19,6 +19,7 @@ export function die(w: World, T: Tuning, p: Person, cause: string, extra: { kill
   if (!alive(p)) return;
   p.died = w.year;
   p.cause = cause;
+  if ((extra.killer ?? -1) >= 0) p.killedBy = extra.killer;
   w.stats[`death.${cause}`] = (w.stats[`death.${cause}`] ?? 0) + 1;
   const notable = p.realm >= 3 || (p.faction >= 0 && w.factions[p.faction].leader === p.id);
   const notability = p.realm >= 4 ? 3 : notable ? 2 : 1;

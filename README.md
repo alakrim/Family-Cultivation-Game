@@ -43,6 +43,7 @@ npm run mercy                     # what keeping mortal kin costs a family, and 
 npm run standing                  # what victories and defeats do to a leader's own people
 npm run heights                   # whether great cultivators deter attack, and what their duels cost
 npm run land                      # what holding land costs a faction: time, quarrels, spread, upkeep
+npm run treasures                 # rare treasures and seats: who seeks, who fights, who waits
 npm test                          # pins lethality, determinism, world laws and the simulation core
 ```
 

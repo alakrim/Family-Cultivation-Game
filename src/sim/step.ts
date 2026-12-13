@@ -9,6 +9,7 @@ import { cultivate, breakthroughs } from './cultivation.ts';
 import { economy } from './economy.ts';
 import { factionYear, factionDecisions } from './factions.ts';
 import { observeOthers } from './intel.ts';
+import { treasureYear } from './treasures.ts';
 
 export const XUN_PER_YEAR = 36;
 
@@ -17,7 +18,8 @@ export function stateDigest(w: World): string {
   const people = w.living.map((p) => `${p.id}:${p.died}:${p.faction}:${p.county}:${p.realm}.${p.layer}.${p.progress}:${p.spouse}:${p.dissent}:${p.memories.length}`).join('|');
   const factions = w.factions.map((f) => `${f.id}:${f.ended}:${f.leader}:${f.seat}:${f.stones}:${f.grain}:${f.archivist}:${Object.entries(f.relations).map(([k, r]) => `${k}=${r.value}${r.war ? 'w' : ''}${r.alliance ? 'a' : ''}`).join(',')}`).join('|');
   const counties = w.counties.map((c) => `${c.owner}:${c.mortals}:${c.unrest}`).join('|');
-  return `${w.year}#${w.people.length}#${w.chronicle.length}#${people}#${factions}#${counties}`;
+  const treasures = (w.treasures ?? []).map((tr) => `${tr.id}:${tr.county}:${tr.holder}:${tr.keeper}:${tr.used ? 1 : 0}`).join('|');
+  return `${w.year}#${w.people.length}#${w.chronicle.length}#${people}#${factions}#${counties}#${treasures}`;
 }
 
 export function step(w: World, T: Tuning = DEFAULT_SIM_TUNING): void {
@@ -35,6 +37,7 @@ export function step(w: World, T: Tuning = DEFAULT_SIM_TUNING): void {
   }
   factionDecisions(w, T, xun);
   if (xun === 24) {
+    treasureYear(w, T);
     cultivate(w, T);
     breakthroughs(w, T);
   }

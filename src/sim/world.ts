@@ -10,6 +10,7 @@ import { surname, sectName, companyName } from './names.ts';
 import { DEFAULT_SIM_TUNING, t, type Tuning } from './tuning.ts';
 import { ELEMENTS, newPerson, marry, rollRoots, rollPersonality, inheritPersonality, lifespanFor } from './people.ts';
 import { raiseBeliefs } from './knowledge.ts';
+import { seedTreasures } from './treasures.ts';
 // @ts-ignore: plain JavaScript modules
 import { generateLaws } from '../../tools/laws.mjs';
 // @ts-ignore
@@ -259,6 +260,7 @@ export function createWorld(seedText: string | number, options: WorldOptions = {
   // ---- what everyone believes, grown from their faction's records and their own past
   for (const { f, years } of [...sects, ...families]) seedArchive(w, T, f, years, w.people[f.leader].personality.zeal);
   for (const p of w.people) raiseBeliefs(w, T, p, pastHistory(p, w.year - p.born));
+  seedTreasures(w, T);
   return w;
 }
 

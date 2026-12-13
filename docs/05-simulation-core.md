@@ -1,6 +1,6 @@
 # 05: The Simulation Core
 
-> **Status:** Draft 4 for owner review. Draft 4 adds the heights (§6.1): small gaps between experts of one realm, duels that lay the land waste and wound the winner, and councils that fear a rival's great cultivator. It makes pay real (§4): escort work is limited, and the unpaid leave. It makes land a burden and keeps experts to their cultivation (§6.2). Draft 3 added, from the owner's answers, blood and roof in families (§5.4), customs of succession in sects (§5.5), the price of mortal kin (§2.1) and a leader's standing: renown, devotion, plots and coups (§5.6). It re-measures everything. Draft 2 added beliefs about other factions (§5.3) and stewards who hold the land (§4, §5.2). This is the first running version of the living world described in `00-north-star.md` and `02-simulation-architecture.md`. It runs 300 years of a 75-county province in about 4.5 seconds on the development machine (§10). Every number is a placeholder in `data/tuning/sim.json`. The numbers in this doc come from `npm run world`, `npm run equilibrium`, `npm run leaders`, `npm run succession`, `npm run mercy`, `npm run standing`, `npm run heights` and `npm run land`.
+> **Status:** Draft 4 for owner review. Draft 4 adds the heights (§6.1): small gaps between experts of one realm, duels that lay the land waste and wound the winner, and councils that fear a rival's great cultivator. It makes pay real (§4): escort work is limited, and the unpaid leave. It makes land a burden and keeps experts to their cultivation (§6.2). It makes the heights need rare treasures and few seats (§6.3). Draft 3 added, from the owner's answers, blood and roof in families (§5.4), customs of succession in sects (§5.5), the price of mortal kin (§2.1) and a leader's standing: renown, devotion, plots and coups (§5.6). It re-measures everything. Draft 2 added beliefs about other factions (§5.3) and stewards who hold the land (§4, §5.2). This is the first running version of the living world described in `00-north-star.md` and `02-simulation-architecture.md`. It runs 300 years of a 75-county province in about 4.5 seconds on the development machine (§10). Every number is a placeholder in `data/tuning/sim.json`. The numbers in this doc come from `npm run world`, `npm run equilibrium`, `npm run leaders`, `npm run succession`, `npm run mercy`, `npm run standing`, `npm run heights`, `npm run land` and `npm run treasures`.
 > **Code:** `src/sim/` (see §11 for the file map). **Tests:** `tests/sim-*.test.ts`.
 
 ---
@@ -297,15 +297,15 @@ Peril is weighed against everything else: greed, a grudge, an ongoing war. So ex
 
 | | Councils weigh the peril | Councils blind to it |
 |---|---|---|
-| Faction-years with a Spirit Refinement cultivator or greater | 12,309 | 9,714 |
-| Attacks on such factions, per 100 of their years | 2.2 | 7.8 |
-| …of them by a faction with no one of that realm | 120 | 179 |
-| Attacks on other factions, per 100 of their years | 16.3 | 16.5 |
-| Duels between experts | 17 | 70 |
-| …in which the loser died | 7 | 20 |
-| …in which the winner was wounded | 15 | 60 |
+| Faction-years with a Spirit Refinement cultivator or greater | 11,336 | 9,709 |
+| Attacks on such factions, per 100 of their years | 2.4 | 8.4 |
+| …of them by a faction with no one of that realm | 119 | 281 |
+| Attacks on other factions, per 100 of their years | 14.6 | 17.0 |
+| Duels between experts in battle | 9 | 63 |
+| …in which the loser died | 2 | 24 |
+| …in which the winner was wounded | 6 | 49 |
 
-A faction with an expert is attacked about 3.5 times less often than if no one feared its expert. It is still raided at its borders, where its expert does not come out. Duels are rare (17 in 1,800 world-years), and almost all of them leave the winner wounded. Attacks on factions without experts do not change.
+A faction with an expert is attacked about 3.5 times less often than if no one feared its expert. It is still raided at its borders, where its expert does not come out. Duels in battle are rare (9 in 1,800 world-years), and most leave the winner wounded. Experts fight each other far more often over treasures (§6.3).
 
 **How many experts.** In "Crimson Winter" (`npm run world`), 37 people are at Spirit Refinement at year 300, among about 840 cultivators. The owner judged that rare enough: Spirit Refinement is not to be thinned out. What the heights need (rare items, few seats) is to give experts something to want and fight over, not to cut their number.
 
@@ -342,6 +342,54 @@ What it does:
 - **Small houses survive.** A family is no longer fought by a great sect's whole strength at once: a median of 7 families are alive at year 300, against 2 before (§8).
 - **Land still pays.** The largest domains are short of stones less often than the smallest. Upkeep is a placeholder; raising it would make land a plainer loss.
 
+### 6.3 What the heights need: rare treasures and few seats (owner's answer 1)
+
+The owner: "Maybe not just one person, but very few people, like two or three. And they need rare items." Gaps are filled from *The Mirror Legacy*, as the owner asked; the research is `docs/90-research-mirror-legacy.md` §6. We take its structure, not its names.
+
+**Rare treasures.**
+- **What:** a treasure has one element. It appears now and then in a county, owned or not: each county has a 0.4% chance a year. Land does not make more of them.
+- **Who hears of it:** an omen goes up. Factions that know that county (doc 03 §6) hear of it, and so does anyone with no faction within 12 days.
+- **What it is for:** from Spirit Refinement up, every layer and every crossing needs a treasure of the cultivator's own element, used up when they reach for it. Crossing *into* Spirit Refinement needs none, so the number of experts stays as it was (the owner judged it right).
+- **Seeking:** an expert who needs one goes after the nearest unclaimed one of their element that they have heard of. A faction sends only one of its own after each: the leader, or the one the leader favours. A lone seeker finds it with a 40% chance a year.
+- **Fighting for it:** when rivals go after the same treasure, they fight for it in person, by the duel rules of §6.1. The land around is laid waste, the winner is often wounded, and the one who lost it remembers.
+- **After death:** a treasure passes to whoever killed its holder, or else to the holder's faction, whose leader gives it to the member they favour who needs it.
+- **Unclaimed:** a treasure no one takes is gone after 30 years, withered or taken by someone from beyond.
+
+**Seats** (owner: two or three holders; the shape from *The Mirror Legacy*):
+
+| Seat | Holders per element | How it is taken |
+|---|---|---|
+| Main seat | 1 | By whoever crosses into Yang Spirit while it is empty |
+| Lesser seats | 2 | By crossing into Yang Spirit with the main holder's leave: their opinion of the aspirant must be at least 20. A refused aspirant remembers it |
+
+- To stand at Yang Spirit, one must hold a seat of one's element. Without a free one, or without leave, one waits at the wall.
+- Return to the Void needs the main seat itself.
+- A lesser seat's holder fights at 80% of the strength the realm would give.
+- A seat is freed only by its holder's death.
+
+`npm run treasures -- 6 300` runs 6 seeds for 300 years, as tuned and with nothing needed:
+
+| | As tuned | Nothing needed |
+|---|---|---|
+| Treasures that appeared | 569 | 569 |
+| …found by a seeker | 207 | 0 |
+| …used | 204 | 0 |
+| …gone unclaimed | 351 | 534 |
+| Fights over a treasure | 66 | 0 |
+| …in which the loser died | 24 | 0 |
+| Expert-years spent waiting for a treasure (%) | 32 | 0 |
+| Spirit Refinement alive at the end | 168 | 167 |
+| …their average layer | 1.6 | 2.8 |
+| Ever reached Yang Spirit | 1 | 1 |
+
+What it does:
+- **Experts are occupied.** A third of an expert's years are spent at a wall, looking for the one thing that opens it. Most of the rest go to cultivation, at 45 years a layer.
+- **The heights are fought over, not the land.** 66 fights over treasures in 1,800 world-years, a third of them fatal, against 9 duels in battle (§6.1). A loser who lives, and the kin of one who dies, remember the winner.
+- **As many experts, lower down.** The same number reach Spirit Refinement, but they climb its layers more slowly, so the gaps between them stay small.
+- **Seats are not yet tested by the world.** Only one person reached Yang Spirit in 1,800 world-years, so no one has yet been refused a seat in a run. `tests/sim-treasures.test.ts` checks the rules directly. Seats will matter once the pace of the heights is revisited (Draft 2 Q4).
+
+**Not built yet** (from the research): border seats between two elements; what an ownerless seat does when its holder dies; old holders who scheme to keep aspirants down or kill a rival holder.
+
 ## 7. What the map sees
 
 `projectFor(world, faction)` (`projection.ts`) builds the `MapProjection` of `src/contracts/map.ts` for any faction, the player's included. It shows only what that faction's people could know:
@@ -365,21 +413,21 @@ A simulated world can die in three ways: it **stagnates** (nothing happens), it 
 
 | Measure | Century 1 | Century 2 | Century 3 |
 |---|---|---|---|
-| Factions alive | 7 / 14 / 17 | 11 / 15 / 20 | 12 / 16 / 22 |
-| Of them families | 1 / 8 / 11 | 1 / 7 / 14 | 1 / 7 / 16 |
-| Largest faction's share of counties (%) | 20 / 26 / 34 | 20 / 32 / 46 | 17 / 30 / 45 |
-| Wars declared | 21 / 26 / 37 | 15 / 22 / 31 | 6 / 14 / 33 |
-| Counties changing hands | 35 / 52 / 62 | 17 / 38 / 52 | 7 / 23 / 46 |
-| New factions (schisms, foundings) | 1 / 3 / 5 | 1 / 5 / 8 | 1 / 4 / 6 |
-| Factions ended | 4 / 7 / 11 | 0 / 3 / 7 | 0 / 2 / 6 |
-| People alive | 421 / 551 / 950 | 568 / 894 / 1698 | 664 / 1282 / 2604 |
-| Changes of leader | 14 / 24 / 40 | 6 / 23 / 32 | 11 / 20 / 30 |
-| Highest realm alive | 4 / 4 / 5 | 4 / 4 / 5 | 4 / 4 / 5 |
+| Factions alive | 7 / 14 / 16 | 10 / 14 / 19 | 9 / 17 / 21 |
+| Of them families | 1 / 8 / 11 | 1 / 6 / 13 | 1 / 6 / 14 |
+| Largest faction's share of counties (%) | 20 / 26 / 34 | 21 / 32 / 40 | 21 / 33 / 38 |
+| Wars declared | 21 / 29 / 38 | 15 / 20 / 25 | 9 / 20 / 29 |
+| Counties changing hands | 35 / 52 / 64 | 21 / 37 / 47 | 9 / 29 / 52 |
+| New factions (schisms, foundings) | 1 / 3 / 7 | 1 / 5 / 8 | 0 / 4 / 8 |
+| Factions ended | 5 / 7 / 11 | 0 / 3 / 8 | 0 / 3 / 4 |
+| People alive | 432 / 551 / 933 | 598 / 795 / 1684 | 545 / 1118 / 2014 |
+| Changes of leader | 14 / 24 / 40 | 6 / 28 / 32 | 10 / 21 / 33 |
+| Highest realm alive | 4 / 4 / 4 | 4 / 4 / 5 | 4 / 4 / 4 |
 
-**Result:** of the 36 centuries, none stagnated and none collapsed (fewer than 4 factions or 150 people), and none ended under a great power holding 60% of the land; the most any faction held was 46%. Compared with Draft 3 (same script):
-- **More factions, and families survive.** A median of 16 factions and 7 families at year 300, against 12 and 3. A small house now faces only the part of a great sect's strength that can reach it (§6.2).
-- **As much war, but in the lower world.** Wars per century 26 / 22 / 14, against 28 / 19 / 15. Experts deter attacks on their homes (§6.1) but stay out of border fights.
-- **More people.** The median alive at year 300 is 1,282, against 782; one seed reached 2,604. Pay limits sects and companies (§4). Nothing yet limits a family's growth in peace except its stores of stones for mortal kin (§12).
+**Result:** of the 36 centuries, none stagnated and none collapsed (fewer than 4 factions or 150 people), and none ended under a great power holding 60% of the land; the most any faction held was 40%. Compared with Draft 3 (same script):
+- **More factions, and families survive.** A median of 17 factions and 6 families at year 300, against 12 and 3. A small house now faces only the part of a great sect's strength that can reach it (§6.2).
+- **As much war, but in the lower world.** Wars per century 29 / 20 / 20, against 28 / 19 / 15. Experts deter attacks on their homes (§6.1), stay out of border fights, and fight each other over treasures instead (§6.3).
+- **More people.** The median alive at year 300 is 1,118, against 782; one seed reached 2,014. Pay limits sects and companies (§4). Nothing yet limits a family's growth in peace except its stores of stones for mortal kin (§12).
 
 **How it was tuned.** Deterrence alone (§6.1) first made the world too quiet: wars after the first century fell to a median of 6 and 7, and one century stagnated. Halving the peril, limiting escort pay and letting the unpaid leave (§4) brought wars back to 10 a century. Making land a burden and keeping experts home (§6.2) brought the lower world's wars back to Draft 3's level.
 
@@ -418,20 +466,20 @@ Nothing else changes: not the elders, not the land, not the rules. The table cou
 
 | Event | Hawkish leaders | As rolled | Dovish leaders |
 |---|---|---|---|
-| Wars declared | 94 | 68 | 25 |
-| Counties taken in war | 190 | 97 | 36 |
-| Empty counties claimed | 134 | 94 | 18 |
-| Raids that succeeded | 7 | 8 | 0 |
-| Peace bought with a county | 13 | 11 | 4 |
+| Wars declared | 93 | 68 | 25 |
+| Counties taken in war | 188 | 97 | 36 |
+| Empty counties claimed | 135 | 94 | 18 |
+| Raids that succeeded | 9 | 8 | 0 |
+| Peace bought with a county | 12 | 11 | 4 |
 | Peace bought with tribute | 6 | 18 | 9 |
 | Alliances | 6 | 2 | 0 |
 | Revolts | 22 | 5 | 1 |
 | Schisms | 10 | 8 | 8 |
-| Deaths in battle | 724 | 550 | 232 |
+| Deaths in battle | 738 | 550 | 232 |
 
 Under hawkish leaders, the same factions in the same worlds declare nearly 4 times as many wars as under dovish ones. Nobody wrote the consequences:
 - **Conquerors overextend:** 22 revolts against 1.
-- **Conquest is cheap at the edges and dear at the heart:** hawks take 190 counties, but each one taken thins them further (§6.2).
+- **Conquest is cheap at the edges and dear at the heart:** hawks take 188 counties, but each one taken thins them further (§6.2).
 
 `tests/sim-world.test.ts` guards this: hawks must fight more than twice as often as doves.
 
@@ -461,7 +509,8 @@ Under hawkish leaders, the same factions in the same worlds declare nearly 4 tim
 | `src/sim/factions.ts` | Councils, decisions and their peril, peace terms, succession, challenges, stewards, dissent, plots, desertion, coalitions |
 | `src/sim/lineage.ts` | Blood, roof and close kin (§5.4) |
 | `src/sim/standing.ts` | Renown and admiration (§5.6); plots and coups are in `factions.ts` |
-| `src/sim/power.ts` | What one cultivator counts for: realm, layer, wounds (§6.1) |
+| `src/sim/power.ts` | What one cultivator counts for: realm, layer, wounds, seat (§6.1) |
+| `src/sim/treasures.ts` | Rare treasures and seats (§6.3) |
 | `src/sim/conflict.ts` | Forces, battles, duels between experts, devastation, raids, conquest |
 | `src/sim/reach.ts` | Travel days between counties |
 | `src/sim/knowledge.ts` | Beliefs and records (doc 03 §6) |
@@ -476,6 +525,7 @@ Under hawkish leaders, the same factions in the same worlds declare nearly 4 tim
 | `tools/standing.ts` | `npm run standing` |
 | `tools/heights.ts` | `npm run heights` |
 | `tools/land.ts` | `npm run land` |
+| `tools/treasures.ts` | `npm run treasures` |
 
 ## 12. Decisions and questions for the owner
 
@@ -487,7 +537,7 @@ Under hawkish leaders, the same factions in the same worlds declare nearly 4 tim
 
 | # | Question | Answer | Status |
 |---|---|---|---|
-| 1 | Great powers | Make scarcity and consequences real. Battles past Foundation are very serious. A Spirit Refinement expert deters even a faction with a stronger one, because the gaps inside that realm are small. A fight between two of them lays waste to the land around it and wounds the winner unless one clearly outclasses the other. High cultivation is not about land: Spirit Refinement and above need specific things land does not give, and more land is a burden (more to manage, feed and defend) | **In part (§6.1, §6.2, §4).** Small gaps, ruinous duels, wounded winners, deterrence and the burden of land are done. Pay is real for sects and companies. Next: what Spirit Refinement and above need (§6.3) |
+| 1 | Great powers | Make scarcity and consequences real. Battles past Foundation are very serious. A Spirit Refinement expert deters even a faction with a stronger one, because the gaps inside that realm are small. A fight between two of them lays waste to the land around it and wounds the winner unless one clearly outclasses the other. High cultivation is not about land: Spirit Refinement and above need specific things land does not give, and more land is a burden (more to manage, feed and defend) | **Done (§6.1–§6.3, §4).** Small gaps, ruinous duels, wounded winners, deterrence, the burden of land, rare treasures and seats |
 | 2 | Mortal kin | The player's choice. A merciful head who keeps many mortal kin pays for it | **Done (§2.1)**. Mercy pays off in cultivators over 60 years but leaves the household short of stones most often. Is that the trade you want, or should mercy be a plainer loss? |
 | 3 | Sect leadership | Usually the strongest, but doctrine plays a role. A few sects are led by a chosen heir or another arrangement | **Done (§5.5)** |
 | 4 | The pace of the heights | Leave it as it is for now | Done |
@@ -498,7 +548,9 @@ Under hawkish leaders, the same factions in the same worlds declare nearly 4 tim
 
 | # | Question | Answer | Status |
 |---|---|---|---|
-| 1 | What do Spirit Refinement and above need? | Not one holder but very few, two or three. And rare items. Fill the gaps from *The Mirror Legacy* | Next (§6.3) |
+| 1 | What do Spirit Refinement and above need? | Not one holder but very few, two or three. And rare items. Fill the gaps from *The Mirror Legacy* | **Done (§6.3)**: rare treasures for every layer and crossing from Spirit Refinement up; one main seat and two lesser seats per element |
 | 2 | What makes more land a burden at the top? | Time spent ruling it and settling local quarrels, talent spread thin, resources spent on upkeep | **Done (§6.2)** |
 | 3 | Is a quieter world right? | The world of Foundation and below should be more chaotic. Spirit Refinement and above should feel rare and usually occupied. About 37 at Spirit Refinement in a world of thousands of cultivators is fine | **Done (§6.2)**: the lower world fights as much as in Draft 3, and experts stay home |
 | 4 | What should check a family's growth in peace? | Not answered yet | Open. Options: fewer marriages when the stores are short; kin who leave to seek their fortune; or nothing beyond war and failed breakthroughs |
+| 5 | Seats in play | — | New. In 300 years almost no one reaches Yang Spirit, so seats are rarely tested by the world. Should the heights move faster, now that treasures and seats hold them back? Or are seats meant for longer runs and the player's own climb? |
+| 6 | Border seats and ownerless seats | — | New. The research also describes border seats between two elements, and danger when a seat's holder dies. Do you want either? |

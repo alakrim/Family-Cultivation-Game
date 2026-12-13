@@ -101,31 +101,40 @@ const champion = (w: World, T: Tuning, side: Force) => side.fighters.slice().sor
  * the battle.
  */
 function highDuel(w: World, T: Tuning, a: Faction, d: Faction, A: Force, D: Force, county: number, key: number): void {
-  const ca = champion(w, T, A);
-  const cd = champion(w, T, D);
-  const pa = Math.max(1, personPower(w, T, ca));
-  const pd = Math.max(1, personPower(w, T, cd));
-  const aWins = rand(w.seed, 'DUEL', key) % 1000 < div(pa * 1000, pa + pd);
-  const [win, lose, wf, lf] = aWins ? [ca, cd, a, d] : [cd, ca, d, a];
-  const clear = Math.max(pa, pd) * 100 >= Math.min(pa, pd) * t(T, 'duel.clearPercent');
+  const r = duel(w, T, champion(w, T, A), champion(w, T, D), county, key);
+  const lf = r.loser.faction === a.id ? a : d;
+  // The loser is out of this battle, dead or fled.
+  for (const side of [A, D]) {
+    if (!side.fighters.includes(r.loser)) continue;
+    side.fighters = side.fighters.filter((p) => p !== r.loser);
+    side.total = side.fighters.reduce((s, p) => s + personPower(w, T, p), 0) + levy(w, T, lf.id, county);
+    side.best = side.fighters.reduce((m, p) => Math.max(m, p.realm), 0);
+  }
+  record(w, 'duel.high', { people: [r.winner.id, r.loser.id], factions: [r.winner.faction, r.loser.faction], county, x: r.outcome, notability: 3 });
+}
+
+/**
+ * Two experts fight (docs/05 §6.1). Strength decides, with luck; within a realm the odds are close.
+ * The land around is laid waste. Unless the winner clearly outclassed the loser, the winner is
+ * wounded too. The loser dies or flees badly hurt. Used in battles and in contests over treasures.
+ */
+export function duel(w: World, T: Tuning, x: Person, y: Person, county: number, key: number): { winner: Person; loser: Person; fatal: boolean; outcome: string } {
+  const px = Math.max(1, personPower(w, T, x));
+  const py = Math.max(1, personPower(w, T, y));
+  const xWins = rand(w.seed, 'DUEL', key) % 1000 < div(px * 1000, px + py);
+  const [win, lose] = xWins ? [x, y] : [y, x];
+  const clear = Math.max(px, py) * 100 >= Math.min(px, py) * t(T, 'duel.clearPercent');
   const fatal = rand(w.seed, 'DUEL/death', key) % 100 < t(T, clear ? 'duel.deathClear' : 'duel.deathClose');
   const wound = (p: Person) => {
     p.daoInjuries++;
     p.woundedUntil = w.year + t(T, 'duel.woundYears');
   };
   if (!clear) wound(win);
-  if (fatal) die(w, T, lose, 'duel', { killer: win.id, enemy: wf.id, county });
+  if (fatal) die(w, T, lose, 'duel', { killer: win.id, enemy: win.faction, county });
   else wound(lose);
-  // The loser is out of this battle, dead or fled.
-  for (const side of [A, D]) {
-    if (!side.fighters.includes(lose)) continue;
-    side.fighters = side.fighters.filter((p) => p !== lose);
-    side.total = side.fighters.reduce((s, p) => s + personPower(w, T, p), 0) + levy(w, T, lf.id, county);
-    side.best = side.fighters.reduce((m, p) => Math.max(m, p.realm), 0);
-  }
   devastate(w, T, county, key);
   const outcome = `${fatal ? `${fullName(lose)} fell` : `${fullName(lose)} fled, gravely hurt`}${clear ? '' : `, and ${fullName(win)} was wounded`}`;
-  record(w, 'duel.high', { people: [win.id, lose.id], factions: [wf.id, lf.id], county, x: outcome, notability: 3 });
+  return { winner: win, loser: lose, fatal, outcome };
 }
 
 const levy = (w: World, T: Tuning, f: number, county: number) => {

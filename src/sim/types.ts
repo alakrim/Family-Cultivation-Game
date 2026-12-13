@@ -35,7 +35,7 @@ export interface Ledger {
 /** Something a person remembers about someone else. Kept small (docs/02 §7.2). */
 export interface Memory {
   year: number;
-  kind: 'killed_kin' | 'killed_me_nearly' | 'saved' | 'betrayed' | 'wed_into' | 'overruled' | 'humiliated' | 'helped' | 'turned_out';
+  kind: 'killed_kin' | 'killed_me_nearly' | 'saved' | 'betrayed' | 'wed_into' | 'overruled' | 'humiliated' | 'helped' | 'turned_out' | 'robbed' | 'refused_seat';
   person: number; // who it is about (-1 if a faction)
   faction: number; // the faction they belonged to then (-1 if none)
   weight: number; // -100..100, negative is a grievance
@@ -67,6 +67,8 @@ export interface Person {
   daoInjuries: number;
   /** Wounded in a fight between experts: fights at reduced strength until this year. */
   woundedUntil?: number;
+  killedBy?: number; // who killed them, if anyone did
+  seat?: number; // a seat of their element: 2 the main seat, 1 a lesser one (docs/05 §6.3)
   lifespan: number; // years
   personality: Personality;
   comprehension: number; // hidden, -3..3
@@ -202,4 +204,23 @@ export interface World {
   chronicle: ChronicleEvent[];
   hashes: string[]; // one per completed year
   stats: Record<string, number>;
+  treasures?: Treasure[]; // rare treasures the heights need (docs/05 §6.3)
+  seats?: Partial<Record<Element, SeatHolders>>;
+}
+
+/** A rare treasure of one element: lying somewhere, held by someone, kept in a faction's store, or used up. */
+export interface Treasure {
+  id: number;
+  element: Element;
+  county: number; // where it lies, or was last seen
+  appeared: number;
+  holder: number; // person, or -1
+  keeper: number; // faction whose store holds it, or -1
+  used: boolean;
+}
+
+/** The seats of one element: one main seat, a few lesser ones held by the main holder's leave. */
+export interface SeatHolders {
+  main: number; // person, or -1
+  lesser: number[];
 }

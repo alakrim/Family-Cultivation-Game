@@ -8,6 +8,7 @@ import { t, type Tuning } from './tuning.ts';
 import { age, alive, depthIn, lifespanFor } from './people.ts';
 import { record } from './chronicle.ts';
 import { die } from './life.ts';
+import { useTreasure, heldTreasure, seatGate, takeSeat } from './treasures.ts';
 import { chosenVein, believedVein, believedPeak, observeYear } from './knowledge.ts';
 // @ts-ignore: plain JavaScript modules
 import { applyLaws, veinRelation } from '../../tools/laws.mjs';
@@ -71,6 +72,11 @@ export function cultivate(w: World, T: Tuning): void {
     if (p.layer >= layers && p.progress >= 1000) continue; // at the wall: waiting to break through
     p.progress += div(1000 * speed(w, T, p, vein, ruling.get(p.id) ?? 0), 100 * t(T, `yearsPerLayer.${key}`));
     while (p.progress >= 1000 && p.layer < layers) {
+      // From Spirit Refinement up, each layer needs a rare treasure of one's element (docs/05 §6.3).
+      if (p.realm >= t(T, 'treasure.minRealm') && !useTreasure(w, p)) {
+        p.progress = 1000;
+        break;
+      }
       p.layer++;
       p.progress -= 1000;
     }
@@ -127,6 +133,14 @@ export function breakthroughs(w: World, T: Tuning): void {
     const target = (p.realm + 1) as Realm;
     const crossing = CROSSING_INTO[target]!;
     if (target === 2 && age(w, p) < 12) continue;
+    // Above Spirit Refinement, a crossing needs a rare treasure of one's element, and a seat (docs/05 §6.3).
+    const needsItem = p.realm >= t(T, 'treasure.minRealm');
+    if (needsItem && !heldTreasure(w, p)) continue;
+    const seat = seatGate(w, T, p, target);
+    if (seat === null) {
+      p.nextAttempt = w.year + t(T, 'attempt.retryYears');
+      continue;
+    }
     const vein = p.realm >= 2 ? chosenVein(w, p) : null;
     const elixir = elixirFor(w, T, p, crossing);
     const believed = believedChance(T, p, crossing, elixir, vein);
@@ -135,6 +149,7 @@ export function breakthroughs(w: World, T: Tuning): void {
       continue;
     }
     // Acted out on beliefs: at the solar term they believe is their peak, on the vein they chose.
+    if (needsItem) useTreasure(w, p); // spent, whatever comes of it
     const term = believedPeak(p) >= 0 ? believedPeak(p) : 0;
     const region = w.geo.counties[p.county].region;
     const occupants = w.living.filter((q) => alive(q) && q.realm >= target && w.geo.counties[q.county].region === region).length;
@@ -158,6 +173,7 @@ export function breakthroughs(w: World, T: Tuning): void {
       p.progress = 0;
       p.lifespan = Math.max(p.lifespan, age(w, p) + 10, lifespanFor(w, T, target, p.id, 'ascend'));
       if (r.outcome === 'flawed') p.daoInjuries++;
+      if (seat === 'main' || seat === 'lesser') takeSeat(w, p, seat);
       if (notability) record(w, r.outcome === 'flawed' ? 'breakthrough.flawed' : r.outcome === 'perfect' ? 'breakthrough.perfect' : 'breakthrough.success', { people: [p.id], county: p.county, x: realmName, y: target >= 4 ? 'Heaven and earth stirred for days.' : '', notability });
     } else if (r.outcome === 'backlash') {
       p.progress = 500;
