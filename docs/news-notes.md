@@ -60,7 +60,7 @@ Notability 0 events are mostly `secluded` entries, where the cultivator entering
 
 Measured with `npm run news:rumours` (4 seeds, 200 years).
 
-First-hand reports to leaders: **24,846**. Rumours spread across factions: **43,112**. Arrived with a distorted detail: **12,812** (30% of spread rumours — realm 2,586, county 8,549, person 1,677).
+First-hand reports to leaders: **24,846**. Rumours spread across factions: **43,112**. Arrived with a distorted detail: **8,758** (20% of spread rumours — realm 1,769, county 5,830, person 1,159).
 
 | Event kind (top 15 by total reach) | Direct (hop 0) | Hop 1 | Hop 2 | Hop 3+ |
 |---|---:|---:|---:|---:|
@@ -101,7 +101,7 @@ Measured with `npm run news:impressions` (4 seeds, 150 years).
 |---|---:|---:|---:|
 | Mortal | 1129 | 0 | 0% |
 | Body Constitution | 131 | 0 | 0% |
-| Qi Condensation | 1043 | 0 | 0% |
+| Qi Condensation | 1043 | 459 | 44% |
 | Foundation Establishment | 467 | 208 | 45% |
 | Spirit Refinement | 95 | 46 | 48% |
 
@@ -154,7 +154,7 @@ First draft measured 12.01% overhead (`newsYear` 858 ms + `newsDigest` 215 ms). 
 ## 3. Decisions
 
 1. **Hidden perception gift (owner's decision):** The owner chose a hidden gift everyone has, with tunable population distribution and tunable learning bonuses for new arts and methods on the dashboard. We store no extra field on `Person`: `perceptionOf(w, T, p)` draws tier `0..4` (`Dull`, `Ordinary`, `Sharp`, `Keen`, `Rare`) deterministically from `w.seed`, `'NEWS/perception'`, and `p.id` against `news.perception.dist.0..4` (default `15 / 55 / 22 / 7 / 1%`, marked `"hidden": true`). Changing the distribution on the dashboard immediately changes population shares without touching simulation state schemas.
-2. **Hiding strength as a general mechanism:** `hidesStrength(T, p)` checks realm (`>= hide.minRealm`, placeholder `3 = Foundation Establishment`) and temperament (`prudence + guile - pride >= hide.threshold`, placeholder `55`). Proud cultivators show their strength openly; cautious, guarded cultivators veil down by `hide.layersDown` (placeholder `1`). No faction type or special case is named.
+2. **Hiding strength as a general mechanism (owner's decision):** `hidesStrength(T, p)` checks realm (`>= hide.minRealm`, set to `2 = Qi Condensation`) and temperament (`prudence + guile - pride >= hide.threshold`, `55`). Proud cultivators show their strength openly; cautious, guarded cultivators veil down by `hide.layersDown` (`1`). No faction type or special case is named.
 3. **Bounded memory and clean multi-hop text:** `w.news.witnesses` and `w.news.byFaction` prune items older than `news.rumour.years` (15) and cap each faction at `news.rumour.maxPerFaction` (60). Multi-hop rumours strip the previous `"Word from ...): "` prefix so rumours do not recursively nest prefixes across hops.
 4. **Renowned mark threshold:** In `data/tuning/sim.json`, winning a battle grants `renown.win = 6` and renown fades by `2/year`, so typical active leader renown sits around `4–12` (peaking ~26 over 300 years). We set `news.mark.renown = 6` (`min: 3`) so victorious leaders earn `Renowned` while their victories are still fresh.
 
@@ -200,17 +200,17 @@ First draft measured 12.01% overhead (`newsYear` 858 ms + `newsDigest` 215 ms). 
 
 ## 5. Decisions and open questions for the owner
 
-**Decided:**
-- Perception is a **hidden gift** everyone has (`0 · Dull` through `4 · Rare`), tunable in population distribution (`news.perception.dist.0..4`) and art/method learning bonuses on the dashboard, and gifted perceivers catch glimpses of hidden strength.
+**Decided (all tunable on the dashboard in `data/tuning/news.json`):**
 
-**Open questions (running on tunable placeholders in `data/tuning/news.json`):**
+| # | Decision | Owner's choice |
+|---|---|---|
+| 1 | **Perception** | Hidden gift everyone has (`0 · Dull` through `4 · Rare`), tunable population distribution (`news.perception.dist.0..4`) and art/method learning bonuses on the dashboard; gifted perceivers catch glimpses of hidden strength |
+| 2 | **Who hides their strength, and when** | Cautious/guarded cultivators from **Qi Condensation and up** (`news.hide.minRealm = 2`, `prudence + guile - pride >= 55`, ~44%–48% of cultivators at Qi Condensation+) |
+| 3 | **How wrong rumours may get** | **15% per step** (`news.rumour.distortChance = 15`), yielding ~20% of spread rumours with a shifted realm, county or person |
+| 4 | **How fast and far news travels** | **1 hop per year**, up to **3 hops**, remembered for **15 years** (confirmed) |
+| 5 | **Personal marks** | Keep the **12 descriptive marks** (`Vengeful`, `Battle-hardened`, `Reclusive`, `Scheming`, `Steadfast`, `Iron-handed`, `Ambitious`, `Cautious`, `Proud`, `Humble`, `Renowned`, `Scarred`), visible only to those who know the person (confirmed) |
 
-| # | Question | Placeholder now | Recommendation |
-|---|---|---|---|
-| 1 | **Who hides their strength, and when?** Always from a certain realm up, by cautious/guarded temperament, or only when travelling/choosing to? | From Foundation Establishment up when `prudence + guile - pride >= 55` (~45%–48% of experts), veiled down by 1 realm | Keep temperament-driven hiding as the default habit, and later let journeys or fears trigger temporary hiding too |
-| 2 | **How wrong may rumours get?** | 22% chance per hop to shift realm (±1), county (neighbour), or person (peer or unnamed) — ~30% of spread rumours carry a distortion | Keep 20%–25% per hop so rumours stay useful enough to act on while still producing real mistakes |
-| 3 | **How fast and far should news travel?** | 1 hop per year across allies, in-laws and neighbours, up to 3 hops, remembered for 15 years | Keep 1 hop/year up to 3 hops; fine-tune on the dashboard once councils act on news |
-| 4 | **Personal marks:** do these 12 earned marks feel right, and should physical/event marks (`Scarred`, `Broken foundation`) later affect gameplay or stay descriptive? | 12 descriptive marks (`Vengeful`, `Battle-hardened`, `Reclusive`, `Scheming`, `Steadfast`, `Iron-handed`, `Ambitious`, `Cautious`, `Proud`, `Humble`, `Renowned`, `Scarred`), visible only to those who know the person | Keep temperament marks descriptive (so the label never overrides the person), and let event marks (`Scarred`) reflect real state that already exists (`daoInjuries`) |
+**Open questions:** None right now — all N1–N5 parameters remain tunable on the dashboard whenever the owner wants to fine-tune them.
 
 ---
 

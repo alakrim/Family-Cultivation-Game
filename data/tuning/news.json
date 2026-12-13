@@ -127,8 +127,8 @@
    "hidden": true
   },
   "hide.minRealm": {
-   "label": "Lowest realm at which a cultivator can hide their strength (3 = Foundation)",
-   "value": 3,
+   "label": "Lowest realm at which a cultivator can hide their strength (2 = Qi Condensation)",
+   "value": 2,
    "min": 1,
    "max": 6,
    "status": "placeholder"
@@ -361,7 +361,7 @@
   },
   "rumour.distortChance": {
    "label": "Chance a detail shifts (wrong realm, county, or name) at each step of spread",
-   "value": 22,
+   "value": 15,
    "min": 0,
    "max": 100,
    "unit": "%",
