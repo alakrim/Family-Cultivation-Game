@@ -16,11 +16,21 @@ The owner's words: an aggressive faction can become peaceful if a peaceful leade
 - **The player has no special powers.** The player's family is one faction among many, under the same rules. Anyone the player can reach can be asked, traded with, married or attacked. They respond as themselves. **There is no free lunch.**
 - **The world does not wait.** It moves whether or not the player is watching, and most of what happens has nothing to do with the player.
 
-## 2. The method: conditions, not scripts
+## 2. The world is a mystery to the player
+
+The owner's words: to the player, the world should feel mysterious. Things truly happen in the background; the player hears only rumours and signs, and makes their own theory.
+
+- **The player learns as anyone learns.** What reaches them is what their people saw, heard or were told: rumours, signs, reports. A rumour can be true or false, old or new. The player sees the same evidence an NPC in their place would see, and nothing more (`03` §6).
+- **Acting on uncertainty is the game.** A rumour says a Spirit Refinement expert is roaming two counties away. If it is true, the player must act accordingly. If they know who it is and are on very good terms with that expert's faction, it is an opportunity: send gifts, invite them for wine, strengthen the bond. If the expert is unknown, reaching out is more likely to end in death or something bad.
+- **The beginning is small.** Training, meditating, making stones, keeping the household. The great events of the world happen far away and arrive as rumours and signs, if at all.
+- **The full truth is for the developer.** The complete chronicle, every council's "why" and the true laws belong to the developer's dashboard and the experiment scripts. The player sees the part of the chronicle their own people witnessed or heard of.
+- **Even inside one's own house.** The player hears of plots only through what spies and devoted members report.
+
+## 3. The method: conditions, not scripts
 
 This is the Dwarf Fortress method. Build a small number of deep systems (people, beliefs, cultivation, resources, the map), couple them, set the conditions and let history happen. Authored content is data: names, methods, herbs, event templates and law templates. It is never plot.
 
-## 3. Checklist for every design or code change
+## 4. Checklist for every design or code change
 
 1. **Mechanism or special case?** A rule that names a kind of person, faction or place ("ancients do…", "zealous sects do…", "the hermit will…") is a script. Replace it with a general rule, plus the conditions that make that behaviour likely.
 2. **Does behaviour come from individuals?** Faction choices go through their members: the leader, the council, influence, personalities and goals. Swapping the people must be able to change the outcome.
@@ -30,8 +40,9 @@ This is the Dwarf Fortress method. Build a small number of deep systems (people,
 6. **Is the AI deciding anything?** It must not. The AI voices what the simulation decided (dialogue, and a few cases to be decided later).
 7. **Is every number in `data/tuning`?** Each needs a label, a range and a status.
 8. **Can we see what emerges?** Write an experiment or a world-run, then read its output as a chronicle. Do not assume.
+9. **Would the player know this, and from what evidence?** If nobody in the player's reach could have seen or heard it, the player does not learn it (§2).
 
-## 4. What emergence can and cannot give us
+## 5. What emergence can and cannot give us
 
 **It can give us:**
 - stories nobody wrote;
@@ -42,7 +53,7 @@ This is the Dwarf Fortress method. Build a small number of deep systems (people,
 
 **It needs:**
 - **Coupling.** A few deep systems that feed each other matter more than many shallow ones.
-- **Legibility.** A chronicle, "why" breakdowns on every decision, the map, and the AI voice. Emergence the player cannot see is wasted.
+- **Legibility through evidence.** Emergence the player cannot see is wasted, but the player sees it as a witness, not an oracle (§2): rumours and signs, the map of what their people know, what their own council argued, and the AI voice of the people they meet. The developer sees everything.
 - **Tuning against dull or broken equilibria.** Watch for everyone dying, nothing happening, or one sect eating the world. World-runs measure this, and the balance dashboard fixes it.
 - **Content as data.** Names, methods, herbs, event templates and law templates.
 - **Level of detail,** so a phone can carry it.
@@ -54,7 +65,7 @@ This is the Dwarf Fortress method. Build a small number of deep systems (people,
 
 Some runs will be quiet, and some deaths will be pointless. That is the price, and it is also why a good run feels earned.
 
-## 5. Fixed constraints
+## 6. Fixed constraints
 
 - **Map-Generator** is never modified from this repository. It is consumed as a pinned SDK (`02` §10).
 - **Stack:** TypeScript + Capacitor, on mobile, map-first with management screens.

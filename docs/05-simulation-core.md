@@ -551,6 +551,8 @@ Under hawkish leaders, the same factions in the same worlds declare nearly 4 tim
 | 1 | What do Spirit Refinement and above need? | Not one holder but very few, two or three. And rare items. Fill the gaps from *The Mirror Legacy* | **Done (§6.3)**: rare treasures for every layer and crossing from Spirit Refinement up; one main seat and two lesser seats per element |
 | 2 | What makes more land a burden at the top? | Time spent ruling it and settling local quarrels, talent spread thin, resources spent on upkeep | **Done (§6.2)** |
 | 3 | Is a quieter world right? | The world of Foundation and below should be more chaotic. Spirit Refinement and above should feel rare and usually occupied. About 37 at Spirit Refinement in a world of thousands of cultivators is fine | **Done (§6.2)**: the lower world fights as much as in Draft 3, and experts stay home |
-| 4 | What should check a family's growth in peace? | Not answered yet | Open. Options: fewer marriages when the stores are short; kin who leave to seek their fortune; or nothing beyond war and failed breakthroughs |
-| 5 | Seats in play | — | New. In 300 years almost no one reaches Yang Spirit, so seats are rarely tested by the world. Should the heights move faster, now that treasures and seats hold them back? Or are seats meant for longer runs and the player's own climb? |
-| 6 | Border seats and ownerless seats | — | New. The research also describes border seats between two elements, and danger when a seat's holder dies. Do you want either? |
+| 4 | What should check a family's growth in peace? | Its ability to provide for its members. A prosperous family is happier and a bit careful with marriage: its name is now something to keep up. In very hard times it is easier for members to go elsewhere: seek a sect, marry into another family, or simply leave | Next |
+| 5 | Seats in play | Seats are for longer games | Decided: the pace stays |
+| 6 | Border seats and ownerless seats | Asked again in plainer words | Open |
+| 7 | Mercy toward mortal kin | Later | Parked |
+| 8 | Whispers of plots | The player hears only what spies and devoted members report | Next |
