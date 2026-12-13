@@ -9,7 +9,7 @@ import { cursor, div, clamp, rand } from './util.ts';
 import { t, type Tuning, DEFAULT_SIM_TUNING } from './tuning.ts';
 import { age, alive, newPerson, rollRoots, fullName } from './people.ts';
 import { record } from './chronicle.ts';
-import { relation, foundFamily, remember, die, takenInBy, enrol } from './life.ts';
+import { relation, foundFamily, remember, die, takenInBy, enrol, grievance } from './life.ts';
 import { force, battle } from './conflict.ts';
 import { believed } from './intel.ts';
 import { hasSteward } from './economy.ts';
@@ -771,7 +771,7 @@ function plots(w: World, T: Tuning, f: Faction, people: Person[]): void {
           hear(w, T, f, { kind: 'whisper', people: [pl.by, q.id, witness.id], faction: f.id });
           record(w, 'plot.whisper', { people: [pl.by, q.id, witness.id, f.leader], factions: [f.id], notability: 0 });
         }
-      } else if (faithful || rand(w.seed, 'PLOT/tell', w.year, pl.by, q.id) % 100 < div(q.personality.loyalty * t(T, 'plot.tellPercent'), 100)) {
+      } else if (tellsOfPlot(w, T, f, q, [by]) || rand(w.seed, 'PLOT/tell', w.year, pl.by, q.id) % 100 < div(q.personality.loyalty * t(T, 'plot.tellPercent'), 100)) {
         teller = q;
         break;
       }
@@ -812,8 +812,8 @@ function plots(w: World, T: Tuning, f: Faction, people: Person[]): void {
 /**
  * Did someone see the plotter win `q` over, and tell the leader? One of the faction's
  * grown people where the two met may see it, less often if the plotter is cunning.
- * One who favours the plotter keeps quiet; the devoted always tell; others tell as one
- * who refuses a plotter would, as far as they are loyal.
+ * They tell the leader in private only if they think well enough of the leader (owner:
+ * an opinion of 80 is enough); otherwise they keep it to themself.
  */
 export function seenBy(w: World, T: Tuning, f: Faction, pl: Plot, q: Person, people: Person[], inPlot: Set<number>): Person | null {
   const by = w.people[pl.by];
@@ -822,9 +822,25 @@ export function seenBy(w: World, T: Tuning, f: Faction, pl: Plot, q: Person, peo
   if (!there.length) return null;
   if (rand(w.seed, 'PLOT/seen', w.year, pl.by, q.id) % 100 >= div(t(T, 'plot.seenPercent') * (100 - div(by.personality.guile, 2)), 100)) return null;
   const s = there[rand(w.seed, 'PLOT/witness', w.year, pl.by, q.id) % there.length];
-  if (devoted(w, s, f)) return s;
   if (opinion(w, s, leader) <= opinion(w, s, by)) return null;
-  return rand(w.seed, 'PLOT/report', w.year, pl.by, q.id) % 100 < div(s.personality.loyalty * t(T, 'plot.tellPercent'), 100) ? s : null;
+  return tellsOfPlot(w, T, f, s, [by, q]) ? s : null;
+}
+
+/**
+ * One who learns of a plot and thinks well enough of the leader tells them, in private.
+ * One who thinks the world of the leader is livid: the plotters they know of become
+ * their personal enemies (owner, docs/05 §5.6).
+ */
+export function tellsOfPlot(w: World, T: Tuning, f: Faction, s: Person, plotters: Person[]): boolean {
+  const regard = opinion(w, s, w.people[f.leader]);
+  if (regard < t(T, 'plot.tellOpinion')) return false;
+  w.stats['plot.toldInPrivate'] = (w.stats['plot.toldInPrivate'] ?? 0) + 1;
+  if (regard >= t(T, 'plot.enmityOpinion'))
+    for (const x of plotters) if (grievance(s, x.id) < t(T, 'plot.enmity')) {
+        remember(s, { year: w.year, kind: 'conspired', person: x.id, faction: f.id, weight: -t(T, 'plot.enmity') });
+        w.stats['plot.enemiesMade'] = (w.stats['plot.enemiesMade'] ?? 0) + 1;
+      }
+  return true;
 }
 
 /** A plot comes to light. The leader has the plotter put to death or cast out, as ruthless as they are. */

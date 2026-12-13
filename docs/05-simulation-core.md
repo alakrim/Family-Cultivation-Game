@@ -263,7 +263,7 @@ The owner's answer: victories and a rising name should make the young look up to
 | Coming to light | A leader of ruthlessness 60 or more has the plotter put to death; a gentler one casts them out, and does not take them back |
 | Breakaway | A plotter who could not lead in the leader's place (in a family, one not of the blood raised there) plans to leave. Once a year has passed and someone has joined, they go, with all who favour them (§5.2) |
 | Coup | A plotter who could lead, and is ruthless, plans to kill the leader. Only the leader and the devoted stand in the way; the rest wait to see who wins. They strike when stronger than those guards, or after 6 years regardless. Strength decides, with luck. The killer leads; the dead leader's kin remember it |
-| Clues | The owner: a leader hears only what spies and devoted members report. When a plotter wins someone over, one of the faction's grown people where they met sees it half the time (less if the plotter is cunning: down to a quarter). The one who saw keeps quiet if they favour the plotter; tells if devoted; otherwise tells as one who refuses a plotter would, as far as they are loyal. The leader then has heard: "Tao Lan says Ning Qingxin and He Yingzhu have been seen together more than usual." Each whisper heard makes the leader likelier to see through the plot, as far as they are cunning. No one else hears it. Spies are not in the game yet |
+| Clues | The owner: a leader hears only what spies and devoted members report. When a plotter wins someone over, one of the faction's grown people where they met sees it half the time (less if the plotter is cunning: down to a quarter). The one who saw keeps quiet unless they think 80 or more of the leader (owner); then they tell the leader in private. One who thinks 95 or more of the leader is livid: the plotters they know of become their personal enemies (a grievance of 60). The same holds for one asked to join who refuses, who may also tell as far as they are loyal. The leader then has heard: "Tao Lan says Ning Qingxin and He Yingzhu have been seen together more than usual." Each whisper heard makes the leader likelier to see through the plot, as far as they are cunning. No one else hears it. Spies are not in the game yet |
 | What a leader has heard | Each faction keeps what its leader was told in the last 10 years, with who told it (`reports.ts`). It is not proof. For the player's faction, this is what the player reads; the same rule holds for every leader |
 
 `npm run standing -- 12 30` takes 12 worlds at year 30, gives every leader one record, and counts what their own people do over the next 30 years:
@@ -272,19 +272,21 @@ The owner's answer: victories and a rising name should make the young look up to
 |---|---|---|---|
 | Members devoted to the leader at once (%) | 86 | 1 | 0 |
 | The young holding the leader in awe (chronicle) | 94 | 0 | 0 |
-| Whispers of plots reported to the leader | 1 | 0 | 1 |
-| Plots told to the leader by one asked to join | 6 | 8 | 1 |
+| Whispers of plots reported to the leader | 0 | 0 | 0 |
+| Plots told to the leader by one asked to join | 7 | 8 | 1 |
 | Plots the leader uncovered | 0 | 0 | 7 |
 | …of them after hearing whispers | 0 | 0 | 0 |
-| Plots that struck with no whisper heard | 3 | 6 | 37 |
+| Plots that struck with no whisper heard | 4 | 6 | 38 |
+| Members who told the leader in private (opinion 80+) | 3 | 0 | 0 |
+| Plotters made personal enemies (opinion 95+) | 1 | 0 | 0 |
 | Breakaways | 1 | 3 | 18 |
 | Coups | 2 | 2 | 8 |
 | Coups that failed | 1 | 1 | 11 |
-| Leaders still leading at the end | 98 of 176 | 98 of 176 | 92 of 176 |
+| Leaders still leading at the end | 99 of 176 | 98 of 176 | 92 of 176 |
 
 After victories, most members are devoted. Few plot, and those asked to join tell. After defeats, nobody tells, and there are about six times as many breakaways and coups as under leaders left as they are (37 against 6).
 
-**Whispers are rare, and that comes from the people.** Over 6 worlds of 300 years, plotters won someone over 412 times. 94 times no one else lived where they met; 107 times someone saw. 71 of those who saw favoured the plotter, because plots grow where the leader is disliked. 8 whispers reached a leader. A loved leader is warned by those who refuse the plotter; a disliked one hears almost nothing, and only spies could change that (not in yet).
+**Whispers are rare, and that comes from the people.** Over 6 worlds of 300 years, plotters won someone over 412 times; someone saw it 107 times. Most who saw favoured the plotter, because plots grow where the leader is disliked. With the owner's bar of 80, 2 whispers reached a leader. In ordinary worlds few think that well of their leader: 64% of members are between 0 and 24, and about 1% at 75 or more (scratch measure over the same worlds). A loved leader is warned; a disliked one hears almost nothing, and only spies could change that (not in yet).
 
 A real betrayal, from seed "Jade River":
 
@@ -597,8 +599,8 @@ Under hawkish leaders, the same factions in the same worlds declare nearly 4 tim
 | 1 | What do Spirit Refinement and above need? | Not one holder but very few, two or three. And rare items. Fill the gaps from *The Mirror Legacy* | **Done (§6.3)**: rare treasures for every layer and crossing from Spirit Refinement up; one main seat and two lesser seats per element |
 | 2 | What makes more land a burden at the top? | Time spent ruling it and settling local quarrels, talent spread thin, resources spent on upkeep | **Done (§6.2)** |
 | 3 | Is a quieter world right? | The world of Foundation and below should be more chaotic. Spirit Refinement and above should feel rare and usually occupied. About 37 at Spirit Refinement in a world of thousands of cultivators is fine | **Done (§6.2)**: the lower world fights as much as in Draft 3, and experts stay home |
-| 4 | What should check a family's growth in peace? | Its ability to provide for its members. A prosperous family is happier and a bit careful with marriage: its name is now something to keep up. In very hard times it is easier for members to go elsewhere: seek a sect, marry into another family, or simply leave | **Done (§2.2)**, with work for a living (§4). Poor landless families now fade; is that the merciless world you want, or should a landless family be able to find a new home? |
+| 4 | What should check a family's growth in peace? | Its ability to provide for its members. A prosperous family is happier and a bit careful with marriage: its name is now something to keep up. In very hard times it is easier for members to go elsewhere: seek a sect, marry into another family, or simply leave | **Done (§2.2)**, with work for a living (§4). Poor landless families fade: the owner confirmed that is the world they want |
 | 5 | Seats in play | Seats are for longer games | Decided: the pace stays |
 | 6 | Border seats and ownerless seats | Asked again in plainer words | Open |
 | 7 | Mercy toward mortal kin | Later | Parked |
-| 8 | Whispers of plots | The player hears only what spies and devoted members report | **Done (§5.6)**. Devotion (opinion 100) is rare in ordinary worlds (under 1% of members), so I let anyone who saw tell as far as they are loyal, unless they favour the plotter. Is that what you meant by "devoted members", or only the truly devoted? |
+| 8 | Whispers of plots | The player hears only what spies and devoted members report. An opinion of the leader of 80 is enough to tell, in private; at 95 the member is livid, and the plotters become their personal enemies | **Done (§5.6)**. Few reach 80 in ordinary worlds (about 1%), so leaders hear little unless victories raise them up. Doc 06 (experiences) may spread opinions wider |

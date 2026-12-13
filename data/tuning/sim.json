@@ -1743,8 +1743,29 @@
    "status": "placeholder"
   },
   "plot.seenPercent": {
-   "label": "Chance one of the faction's people sees a plotter win someone over (percent); the plotter's guile halves it at most. The one who saw tells the leader as one who refuses a plotter would",
+   "label": "Chance one of the faction's people sees a plotter win someone over (percent); the plotter's guile halves it at most. The one who saw tells the leader if they think well enough of them",
    "value": 50,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "plot.tellOpinion": {
+   "label": "Opinion of the leader at which one who learns of a plot tells the leader in private (owner: 80)",
+   "value": 80,
+   "min": 0,
+   "max": 150,
+   "status": "placeholder"
+  },
+  "plot.enmityOpinion": {
+   "label": "Opinion of the leader at which one who learns of a plot is livid: the plotters become their personal enemies (owner: 95)",
+   "value": 95,
+   "min": 0,
+   "max": 150,
+   "status": "placeholder"
+  },
+  "plot.enmity": {
+   "label": "How much a livid member holds against each plotter they know of (a grievance, like a betrayal)",
+   "value": 60,
    "min": 0,
    "max": 100,
    "status": "placeholder"

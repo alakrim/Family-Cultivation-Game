@@ -1,6 +1,6 @@
 # 06: Cultivators as People
 
-> **Status:** Draft 1 for owner review. A proposal; nothing in §3–§6 is built yet. §1 describes and measures what exists. The numbers come from `npm run lives` (6 seeds, 300 years). Read `00-north-star.md` first, especially §2: the world is a mystery to the player.
+> **Status:** Draft 2. Draft 1 was a proposal; the owner answered questions 1–5 (§8). Nothing in §3–§6 is built yet. §1 describes and measures what exists. The numbers come from `npm run lives` (6 seeds, 300 years). Read `00-north-star.md` first, especially §2: the world is a mystery to the player.
 > **Code that exists:** `src/sim/people.ts` (temperament), `src/sim/life.ts` (memories), `src/sim/knowledge.ts` (beliefs), `src/sim/reports.ts` (what a leader has been told), `tools/lives.ts`.
 
 The owner: "I think we should start focusing on the cultivators, personalities, goals, plans, traits, fears, etc." And: the player hears a rumour of a Spirit Refinement expert roaming two counties away. If they know who it is and are on very good terms with that expert's faction, gifts or an invitation to wine are an opportunity. If the expert is unknown, reaching out is more likely to end in death.
@@ -105,7 +105,7 @@ Two ways to do traits:
 | Who sees it | Everyone who looks | Only those who know the person well enough: their household, those who have dealt with them |
 | Risk | Something true because a label says so (`00` §4, item 1) | Fewer surprises at birth |
 
-**I recommend B.** It keeps people as mechanisms and gives the player words to read them by, through evidence.
+**Owner's answer:** "Maybe predispositions rolled at birth, but individual experiences will do the heavy lifting." So: the eight traits drawn at birth are the predispositions; what happens to someone moves them far more over a life than the draw does (§3.1), and the names in B describe what they have become.
 
 ### 3.3 Wants
 
@@ -204,9 +204,9 @@ Each step gets a test, a script, a section here and a commit.
 
 | # | Question | My recommendation |
 |---|---|---|
-| 1 | Traits: rolled at birth (A), or earned and described (B)? (§3.2) | B |
-| 2 | Can the strong hide their strength from the weaker? If so, a stranger may be far stronger than they seem, and a mistake is deadly | Yes, as a choice anyone can make, as far as their guile allows |
-| 3 | Seclusion: how long do experts withdraw, and how often? The Mirror Legacy research found nothing on this (`90` §6) | Years at a time, longer the higher the realm. While withdrawn they miss councils and hear no reports |
+| 1 | Traits: rolled at birth (A), or earned and described (B)? (§3.2) | **Decided:** predispositions rolled at birth; experiences do the heavy lifting |
+| 2 | Can the strong hide their strength from the weaker? If so, a stranger may be far stronger than they seem, and a mistake is deadly | **Decided:** yes, but one with very strong perception catches glimpses of it. Perception is not in the game yet; §4 will need it |
+| 3 | Seclusion: how long do experts withdraw, and how often? The Mirror Legacy research found nothing on this (`90` §6) | **Decided:** it depends on what they are going through: to heal wounds, to improve a particular art, for small gains, for a bottleneck. Placeholders now; the owner tunes them later on the dashboard |
 | 4 | What does the player see of their own people's wants and fears? | Only what shows: a want through what someone does, a fear through what they ask for. Those close to them (spouse, the devoted) may tell |
 | 5 | Is the player one person, the head, who cultivates and meditates, or the household as a whole? `02` §9.5 has the player "lead" the family | The head: the player's own cultivation is the small daily thing; the household follows the head's orders, and its people have wants of their own |
 | 6 | 42% of cultivators die of illness or accident, and 4% of age (§1.1). Is that the world you want? | Keep it for now; it is merciless, and it makes the heights rare |

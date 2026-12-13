@@ -31,7 +31,7 @@ export function standing(seed: string, years: number, renown: number | null) {
   const before = { ...w.stats };
   runYears(w, years);
   const out: Record<string, number> = { devotedPercent: Math.round((devotedNow * 100) / Math.max(1, members)), stillLeading: 0 };
-  for (const k of ['plot.foundOnWhispers', 'plot.struckUnheard']) out[k] = (w.stats[k] ?? 0) - (before[k] ?? 0);
+  for (const k of ['plot.foundOnWhispers', 'plot.struckUnheard', 'plot.toldInPrivate', 'plot.enemiesMade']) out[k] = (w.stats[k] ?? 0) - (before[k] ?? 0);
   for (const k of KINDS) out[k] = 0;
   for (const e of w.chronicle) if (e.year >= WARMUP && KINDS.includes(e.kind) && leaders.has(e.factions[e.kind === 'schism' ? 1 : 0])) out[e.kind]++;
   for (const [f, l] of leaders) if (w.factions[f].ended < 0 && w.factions[f].leader === l) out.stillLeading++;
@@ -60,6 +60,8 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     ['Plots the leader uncovered', (r) => r['plot.found']],
     ['…of them after hearing whispers', (r) => r['plot.foundOnWhispers']],
     ['Plots that struck with no whisper heard', (r) => r['plot.struckUnheard']],
+    ['Members who told the leader in private (opinion 80+)', (r) => r['plot.toldInPrivate']],
+    ['Plotters made personal enemies (opinion 95+)', (r) => r['plot.enemiesMade']],
     ['Breakaways', (r) => r.schism],
     ['Coups', (r) => r.coup],
     ['Coups that failed', (r) => r['coup.failed']],
