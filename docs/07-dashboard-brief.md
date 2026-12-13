@@ -9,7 +9,7 @@
 
 ## 0. The job in one paragraph
 
-Every balance number in the game lives in `data/tuning/*.json`: 466 of them, almost all placeholders. The owner means to tune them on a dashboard ("Put placeholders for now; I will fine-tune this later on the dashboard"). Today the only way to see what a number does is to ask the simulation agent to run a script and paste its tables. The dashboard is a **developer web page, run locally**, that lets the owner:
+Every balance number in the game lives in `data/tuning/*.json`: 540 of them, almost all placeholders. The owner means to tune them on a dashboard ("Put placeholders for now; I will fine-tune this later on the dashboard"). Today the only way to see what a number does is to ask the simulation agent to run a script and paste its tables. The dashboard is a **developer web page, run locally**, that lets the owner:
 1. read and change every number;
 2. run any measurement with the changed numbers, side by side with the saved ones;
 3. run one world and watch its realm pyramid, its factions and its history;
@@ -23,11 +23,14 @@ It is a tool for the developer, not part of the game. It never decides anything 
 
 | File | Numbers | Read by | Layout on disk |
 |---|---|---|---|
-| `data/tuning/sim.json` | 341 | `src/sim/tuning.ts`, as one flat map `T` | One field per line, indented by one space |
+| `data/tuning/sim.json` | 415 | `src/sim/tuning.ts`, as one flat map `T` | One field per line, indented by one space |
 | `data/tuning/roots.json` | 20 | `src/sim/tuning.ts`, ids prefixed `roots.` in `T` | One number per line |
 | `data/tuning/breakthrough.json` | 43 (6 calibrated, 2 hidden) | `tools/breakthrough.mjs` | One number per line |
 | `data/tuning/laws.json` | 37 | `tools/laws.mjs` | One number per line |
 | `data/tuning/knowledge.json` | 25 | `tools/knowledge.mjs` | One number per line, no spaces inside braces |
+| `data/tuning/news.json` | 0 so far | `src/sim/tuning.ts`, ids prefixed `news.` in `T` | Written by the news agent (`08-news-brief.md`); one field per line, indented by one space |
+
+Read the list of files from `TUNING_FILES` in `tools/tuning-overrides.mjs`, not from this table: files are added as the game grows (news.json came after this brief).
 
 Each file has `system`, `title`, `doc` (where the numbers are explained) and `params`. Each number has:
 
@@ -50,7 +53,7 @@ Ids group by their first part: `seclusion.*`, `plot.*`, `provision.*`, `death.*`
 { "sim": { "seclusion.calm": 3 }, "breakthrough": { "difficulty.foundation": 30 } }
 ```
 
-then every Node process started with it uses those numbers instead of the saved ones, for all five files. The files on disk are never touched. An unknown file or id, or a value that is not an integer, stops the run with an error naming it. Tested in `tests/tuning-overrides.test.mjs`.
+then every Node process started with it uses those numbers instead of the saved ones, for every file in `TUNING_FILES`. The files on disk are never touched. An unknown file or id, or a value that is not an integer, stops the run with an error naming it. Tested in `tests/tuning-overrides.test.mjs`.
 
 So **every run should be a child process** with this variable set: the experiments, the world page, everything. Write the overrides file to the OS temp folder and delete it afterwards.
 
@@ -142,14 +145,14 @@ These are in `AGENTS.md` too.
 | Check | How |
 |---|---|
 | The owner can start it with one command | `npm run dashboard` prints the address |
-| Every number in all five files can be found, read and changed | Search for `seclusion.calm`; change it |
+| Every number in every tuning file can be found, read and changed | Search for `seclusion.calm`; change it |
 | An experiment runs saved against changed | Change `death.qi`, run `lives`: the two "died of illness" rows differ |
 | The pyramid moves with the numbers | One world, 300 years: raise `death.qi` and the Qi Condensation line falls |
 | Same seed and numbers, same world | The same run twice shows the same hash |
 | Saving is a clean diff | Change one number in each file and save: `git diff` shows exactly those lines |
 | Saving refuses stale files | Edit a value on disk by hand after loading; saving warns instead of overwriting |
 | Bad input cannot reach a file | A value out of range or not a whole number is refused |
-| Tests | Round trip with no changes gives identical bytes for all five files; one change gives a one-line diff; a stale file is refused; the experiments list renders; a run's overrides reach the child process |
+| Tests | Round trip with no changes gives identical bytes for every file in `TUNING_FILES`; one change gives a one-line diff; a stale file is refused; the experiments list renders; a run's overrides reach the child process |
 
 ## 6. Later (not version 1)
 

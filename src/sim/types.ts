@@ -3,6 +3,7 @@
 // have no will of their own (docs/00-north-star.md).
 
 import type { Geography } from '../contracts/map.ts';
+import type { NewsState } from './news/types.ts';
 
 export type Element = 'metal' | 'wood' | 'water' | 'fire' | 'earth' | 'wind' | 'thunder' | 'ice' | 'void' | 'light';
 
@@ -76,6 +77,12 @@ export interface Person {
   arts?: number; // percent added to their strength in a fight, from arts honed in seclusion
   lifespan: number; // years
   personality: Personality;
+  /** The temperament they were born with: a predisposition. Life moves `personality` from it (temper.ts). */
+  nature?: Personality;
+  /** What befell them this year, not tied to another person, taken in at the turn of the year (temper.ts). */
+  lately?: string[];
+  /** How many times each kind of experience has already taught them: the first time teaches most (temper.ts). */
+  taught?: Record<string, number>;
   comprehension: number; // hidden, -3..3
   fortune: number; // hidden, -3..3
   beliefs: { tides: Ledger | null; inheritance: Ledger | null; veins: Record<string, Ledger> };
@@ -222,6 +229,7 @@ export interface World {
   hashes: string[]; // one per completed year
   stats: Record<string, number>;
   treasures?: Treasure[]; // rare treasures the heights need (docs/05 §6.3)
+  news?: NewsState; // who saw what, what has been heard, impressions: the news agent's (docs/08)
   seats?: Partial<Record<Element, SeatHolders>>;
 }
 

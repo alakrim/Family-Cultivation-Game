@@ -22,6 +22,7 @@ import { personPower } from './power.ts';
 import type { Plot } from './types.ts';
 import { hear } from './reports.ts';
 import { secluded } from './seclusion.ts';
+import { undergo } from './temper.ts';
 
 const living = (w: World, f: number) => w.living.filter((p) => p.faction === f && alive(p));
 const ownCounties = (w: World, f: number) => w.counties.filter((c) => c.owner === f).map((c) => c.id);
@@ -742,6 +743,7 @@ function plots(w: World, T: Tuning, f: Faction, people: Person[]): void {
     const couldLead = f.kind !== 'family' || legitimacy(w, p, f) === 2;
     f.plots.push({ by: p.id, against: f.leader, since: w.year, members: [p.id], aim: couldLead && p.personality.ruthlessness >= t(T, 'plot.coupRuthlessness') ? 'coup' : 'breakaway' });
     inPlot.add(p.id);
+    undergo(p, 'plotted');
     break;
   }
   for (const pl of [...f.plots]) {
@@ -766,6 +768,7 @@ function plots(w: World, T: Tuning, f: Faction, people: Person[]): void {
       if (l > 0 && !faithful) {
         pl.members.push(q.id);
         inPlot.add(q.id);
+        undergo(q, 'plotted');
         const witness = seenBy(w, T, f, pl, q, people, inPlot);
         if (witness) {
           pl.heard = (pl.heard ?? 0) + 1;

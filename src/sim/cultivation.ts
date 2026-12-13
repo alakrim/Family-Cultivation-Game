@@ -11,6 +11,7 @@ import { die } from './life.ts';
 import { useTreasure, heldTreasure, seatGate, takeSeat } from './treasures.ts';
 import { chosenVein, believedVein, believedPeak, observeYear } from './knowledge.ts';
 import { secluded } from './seclusion.ts';
+import { undergo } from './temper.ts';
 // @ts-ignore: plain JavaScript modules
 import { applyLaws, veinRelation } from '../../tools/laws.mjs';
 // @ts-ignore
@@ -178,23 +179,25 @@ export function breakthroughs(w: World, T: Tuning): void {
       p.lifespan = Math.max(p.lifespan, age(w, p) + 10, lifespanFor(w, T, target, p.id, 'ascend'));
       if (r.outcome === 'flawed') p.daoInjuries++;
       if (seat === 'main' || seat === 'lesser') takeSeat(w, p, seat);
+      undergo(p, 'breakthrough.crossed');
       if (notability) record(w, r.outcome === 'flawed' ? 'breakthrough.flawed' : r.outcome === 'perfect' ? 'breakthrough.perfect' : 'breakthrough.success', { people: [p.id], county: p.county, x: realmName, y: target >= 4 ? 'Heaven and earth stirred for days.' : '', notability });
     } else if (r.outcome === 'backlash') {
       p.progress = 500;
       p.heartDemons = clamp(p.heartDemons + 10, 0, 100);
       p.nextAttempt = w.year + t(T, 'attempt.retryYears');
+      undergo(p, 'breakthrough.failed');
       if (notability) record(w, 'breakthrough.backlash', { people: [p.id], county: p.county, x: realmName, notability: notability - 1 || 1 });
     } else {
       p.daoInjuries += 2;
       p.layer = Math.max(1, p.layer - 2);
       p.progress = 0;
       p.nextAttempt = w.year + 3 * t(T, 'attempt.retryYears');
+      undergo(p, 'breakthrough.crippled');
       if (notability) record(w, 'breakthrough.crippled', { people: [p.id], county: p.county, x: realmName, notability });
     }
     if (r.deviated) {
       p.heartDemons = clamp(p.heartDemons + 20, 0, 100);
-      p.personality.ruthlessness = clamp(p.personality.ruthlessness + 15, 0, 100);
-      p.personality.prudence = clamp(p.personality.prudence - 10, 0, 100);
+      undergo(p, 'deviation'); // the mind goes astray: harder and rasher (temper.deviation.*)
       w.stats.deviations = (w.stats.deviations ?? 0) + 1;
     }
   }

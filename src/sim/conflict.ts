@@ -13,6 +13,7 @@ import { acclaim, acclaimBattle } from './standing.ts';
 import { personPower } from './power.ts';
 import { travelDays } from './reach.ts';
 import { secluded } from './seclusion.ts';
+import { undergo } from './temper.ts';
 
 export interface Force {
   fighters: Person[];
@@ -130,6 +131,7 @@ export function duel(w: World, T: Tuning, x: Person, y: Person, county: number, 
   const wound = (p: Person) => {
     p.daoInjuries++;
     p.woundedUntil = w.year + t(T, 'duel.woundYears');
+    undergo(p, 'wounded');
   };
   if (!clear) wound(win);
   if (fatal) die(w, T, lose, 'duel', { killer: win.id, enemy: win.faction, county });
@@ -181,6 +183,9 @@ export function battle(w: World, T: Tuning, a: Faction, d: Faction, county: numb
     const r = relation(w, x.id, y.id);
     r.value = clamp(r.value + (kind === 'raid' ? t(T, 'relation.raid') : 0) + ownDead * t(T, 'relation.death'), -100, 100);
   }
+  // Those who fought and lived carry it with them.
+  for (const p of A.fighters) if (alive(p)) undergo(p, won ? 'battle.won' : 'battle.lost');
+  for (const p of D.fighters) if (alive(p)) undergo(p, won ? 'battle.lost' : 'battle.won');
   // The defenders' people remember who came for them.
   for (const p of D.fighters) if (alive(p)) remember(p, { year: w.year, kind: 'humiliated', person: a.leader, faction: a.id, weight: won ? -25 : -10 });
   const dead = attackerDead + defenderDead;

@@ -23,6 +23,7 @@
     "provision": "node tools/provision.ts",
     "lives": "node tools/lives.ts",
     "seclusion": "node tools/seclusion.ts",
+    "temper": "node tools/temper.ts",
     "dashboard": "node src/dashboard/cli.mjs",
     "dashboard:check": "node src/dashboard/check-tuning.mjs",
     "dashboard:export": "node src/dashboard/export-static.mjs"

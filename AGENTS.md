@@ -53,23 +53,47 @@ The dashboard agent builds the tuning dashboard: a developer web page, run local
 6. **`npm test` must stay green.** Don't edit, skip or loosen anyone else's tests. Tests must not open a browser or leave a port open.
 7. **Need something from the simulation?** Write a request in `docs/dashboard-notes.md` under "Requests to the simulation side", and keep working without it.
 
+### News agent
+
+The news agent is a second simulation agent. It builds who sees what happens, what they make of it, how word of it travels, what one person can tell of another's strength, and later the names for what someone has become. Your brief is `docs/08-news-brief.md`.
+
+**You may create and change only:**
+- `src/sim/news/**`: your part of the simulation. `index.ts` keeps `newsYear` and `newsDigest`, which the simulation calls; `types.ts` keeps `NewsState`, everything you store under `w.news`.
+- `tests/news/**`: your tests. Name them `*.test.mjs` or `*.test.ts` so `npm test` runs them.
+- `tools/news/**`: your measurement scripts.
+- `data/tuning/news.json`: your balance numbers (read into `T` as `news.<id>`).
+- `data/content/news.json`: your text templates.
+- `docs/news-notes.md`: your design, measurements, decisions, questions for the owner, and requests to the simulation side.
+- In `package.json`: only the script `news` and scripts whose names start with `news:`.
+- In `tools/experiments.json`: only entries for your own scripts (`tools/news/…`). Every measurement script you add to `package.json` must have one.
+
+**Read-only for you:** everything else, including the rest of `src/sim/**` (you read it, import from it and call its functions), `data/tuning/sim.json`, `data/content/chronicle.json`, `src/contracts/**` and the numbered docs.
+
+**Rules of the lane:**
+1. **Evidence, not decisions.** You decide who saw, heard and believes what. What people then do (flee, send gifts, go to war) is the simulation agent's. Offer functions; ask for them to be used.
+2. **Never write state outside `w.news`.** Read anything; change nothing else in the world. If your part needs something stored on a person or a faction, ask.
+3. **Same simulation rules:** integer math, randomness only through `src/sim/util.ts` with stream names starting `NEWS/`, stable ordering, every number in `data/tuning/news.json`. Your part must leave a world's run deterministic: the yearly hashes must match between two runs.
+4. **No AI calls, no network, no new dependencies.**
+5. **`npm test` must stay green.** Don't edit, skip or loosen anyone else's tests.
+6. **Need something from the simulation?** Write a request in `docs/news-notes.md` under "Requests to the simulation side", and keep working without it.
+
 ### Simulation agent
 
 The simulation agent owns the simulation, the rules and the world laws.
-- **Lane:** `src/sim/**`, `src/contracts/**`, `tools/**`, `data/**`, `tests/*`, the numbered docs (`docs/00-…`, `docs/01-…`, …), `README.md`, `CLAUDE.md`, `AGENTS.md`, and `package.json` except `map:` and `dashboard` scripts.
-- **It does not touch** the map agent's lane (`src/map/**`, `tests/map/**`, `demo/map/**`, `vendor/atlas/**`, `docs/map-notes.md`) or the dashboard agent's (`src/dashboard/**`, `tests/dashboard/**`, `docs/dashboard-notes.md`).
-- **It answers requests** in `docs/map-notes.md` and `docs/dashboard-notes.md`, under the request.
+- **Lane:** `src/sim/**` except `src/sim/news/**`, `src/contracts/**`, `tools/**` except `tools/news/**`, `data/**` except `data/tuning/news.json` and `data/content/news.json`, `tests/*`, the numbered docs (`docs/00-…`, `docs/01-…`, …), `README.md`, `CLAUDE.md`, `AGENTS.md`, and `package.json` except `map:`, `dashboard` and `news` scripts.
+- **It does not touch** the map agent's lane (`src/map/**`, `tests/map/**`, `demo/map/**`, `vendor/atlas/**`, `docs/map-notes.md`), the dashboard agent's (`src/dashboard/**`, `tests/dashboard/**`, `docs/dashboard-notes.md`) or the news agent's (above).
+- **It answers requests** in `docs/map-notes.md`, `docs/dashboard-notes.md` and `docs/news-notes.md`, under the request.
 - **It keeps `tools/experiments.json` complete:** every new measurement script goes in it (`tests/experiments.test.mjs` checks).
 
 ## Branches and git
 
-- **Work only on the branch the owner gave you.** The simulation agent uses `claude/determined-brown-5r5rzq`. Never push to another agent's branch.
+- **Work only on the branch the owner gave you.** The simulation agent uses `claude/determined-brown-5r5rzq`. Never push to another agent's branch. If the owner gives two agents the same branch, fetch and merge before you push (`git fetch origin <branch> && git merge --no-edit FETCH_HEAD`); never force-push.
 - **Never force-push, rebase or rewrite history** on a branch someone else pushes to. Never delete branches.
 - **No pull requests and no merges** unless the owner asks.
 - **Small commits** with clear messages. Never commit secrets, API keys or personal information.
 - **Check your lane before pushing:**
   ```bash
-  node tools/check-lanes.mjs <map|dashboard|sim> origin/claude/determined-brown-5r5rzq
+  node tools/check-lanes.mjs <map|dashboard|news|sim> origin/claude/determined-brown-5r5rzq
   ```
   It lists every changed file outside your lane. Fix anything it reports before you push.
 

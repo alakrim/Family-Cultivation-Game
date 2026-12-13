@@ -1,7 +1,8 @@
 // What a cultivator's life holds today (docs/06 §1). Follow everyone born in the
-// world who reached Qi Condensation and died before the end, and ask whether their
-// personality shaped what became of them: compare the quarter highest in each trait
-// with the quarter lowest.
+// world who reached Qi Condensation and died before the end, and ask whether the
+// temperament they were born with shaped what became of them: compare the quarter
+// highest in each trait at birth with the quarter lowest. (Life also moves
+// temperament, docs/06 §3.1, so their temperament at death is partly the result.)
 //
 //   npm run lives               (6 seeds, 300 years)
 //   npm run lives -- 4 200
@@ -41,7 +42,7 @@ export function lives(seed: string, years: number): Life[] {
     if (p.born <= 0 || p.died < 0 || p.realm < 2) continue;
     const n = named.get(p.id) ?? { led: false, events: 0 };
     out.push({
-      personality: p.personality,
+      personality: p.nature ?? p.personality,
       realm: p.realm,
       led: n.led,
       moved: p.raisedIn >= 0 && p.faction !== p.raisedIn,
@@ -72,7 +73,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   console.log(`| Died in another faction than the one they grew up in | ${pct(all, (l) => l.moved)}% |`);
   console.log(`| Named in the chronicle beyond birth, marriage and death | ${pct(all, (l) => l.events > 0)}% |`);
   console.log(`| Average realm at death (2 = Qi Condensation) | ${avg(all, (l) => l.realm)} |\n`);
-  console.log('Each cell: the quarter highest in the trait / the quarter lowest.\n');
+  console.log('Each cell: the quarter highest in the trait at birth / the quarter lowest.\n');
   console.log('| Trait | Realm at death | Led a faction (%) | Moved faction (%) | Died by violence (%) | Died in a breakthrough (%) | Named in events (%) |');
   console.log('|---|---|---|---|---|---|---|');
   for (const tr of TRAITS) {

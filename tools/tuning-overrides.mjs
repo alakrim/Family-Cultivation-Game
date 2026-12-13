@@ -9,7 +9,7 @@
 
 import { readFileSync } from 'node:fs';
 
-export const TUNING_FILES = ['sim', 'roots', 'breakthrough', 'laws', 'knowledge'];
+export const TUNING_FILES = ['sim', 'roots', 'breakthrough', 'laws', 'knowledge', 'news'];
 export const OVERRIDES_ENV = 'CULTIVATION_TUNING_OVERRIDES';
 
 const path = typeof process !== 'undefined' ? process.env[OVERRIDES_ENV] : undefined;

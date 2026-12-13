@@ -10,6 +10,7 @@ import { age, alive, rootCount, newPerson, marry, isCloseKin, inheritPersonality
 import { record } from './chronicle.ts';
 import { upbringing, observeBirthOf, factionInheritance, raiseBeliefs } from './knowledge.ts';
 import { surname, givenName } from './names.ts';
+import { undergo } from './temper.ts';
 
 const law = (w: World, id: string) => w.laws.laws.find((l: any) => l.id === id)?.params;
 
@@ -33,6 +34,8 @@ export function die(w: World, T: Tuning, p: Person, cause: string, extra: { kill
     const f = w.factions[p.faction];
     f.fallen = [...(f.fallen ?? []).filter((y) => y > w.year - 10), w.year];
   }
+  // Those closest grieve, however it came.
+  for (const k of [p.father, p.mother, p.spouse, ...p.children]) if (k >= 0 && alive(w.people[k])) undergo(w.people[k], 'bereaved');
   // Kin remember whoever killed them: an enemy in battle, a rival in a duel, a leader who had them put to death.
   const killer = extra.killer ?? -1;
   if ((extra.enemy ?? -1) >= 0 || killer >= 0) {
@@ -125,6 +128,8 @@ export function births(w: World, T: Tuning): void {
     const key = rand(w.seed, 'BIRTH/key', w.year, mother.id);
     const order = mother.children.length + 1;
     const roots = childRoots(w, T, father, mother, order, key);
+    undergo(mother, 'parent');
+    undergo(father, 'parent');
     w.stats.births = (w.stats.births ?? 0) + 1;
     const household = mother.faction >= 0 ? w.factions[mother.faction] : null;
     if (!Object.keys(roots).length) {
@@ -249,6 +254,8 @@ function wed(w: World, T: Tuning, a: Person, b: Person, home: number): void {
   const fa = a.faction;
   const fb = b.faction;
   marry(w, a, b);
+  undergo(a, 'wed');
+  undergo(b, 'wed');
   delete a.marryOut;
   delete b.marryOut;
   const prominent = [a, b].some((p) => p.realm >= 4 || (p.faction >= 0 && (w.factions[p.faction].leader === p.id || w.people[w.factions[p.faction].leader]?.children.includes(p.id))));
@@ -345,6 +352,7 @@ export function marriages(w: World, T: Tuning): void {
     taken.add(p.id);
     const spouse = outsider(w, T, p, rand(w.seed, 'ROGUE/spouse', w.year, p.id));
     marry(w, p, spouse);
+    undergo(p, 'wed');
   }
 }
 

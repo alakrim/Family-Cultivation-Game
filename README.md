@@ -19,8 +19,9 @@ The project is between design and its first playable core. **The simulation core
 | [`docs/03-world-laws.md`](docs/03-world-laws.md) | Seeded world laws: what is fixed and what varies, the library of 22 laws (5 core), generation and constraints, sample worlds, how people learn the laws from their situation (teaching, senses, records), why powerful lineages are sure more often, who climbs past Foundation and on what beliefs, records that grow with appointed jobs, asking (or attacking) anyone, how NPCs learn, pre-history, emergence |
 | [`docs/04-map-requirements.md`](docs/04-map-requirements.md) | What the game needs from the map: the geography contract (counties, edges, regions, landmarks), the per-tick projection, events, look and feel, milestones with acceptance tests, and what the map must never do |
 | [`docs/05-simulation-core.md`](docs/05-simulation-core.md) | **The running simulation.** The year, people, cultivation, economy and reach, councils that decide from their members' temperaments, succession, challenges, schisms, conflict and peace terms, what the map sees, whether worlds stay alive (measured), and whether behaviour comes from the people (measured) |
-| [`docs/06-cultivators-as-people.md`](docs/06-cultivators-as-people.md) | **People with minds of their own (proposal).** What a cultivator is today and whether temperament shapes a life (measured), then wants, fears, plans, marks, being seen by others, and gifts and invitations between people |
+| [`docs/06-cultivators-as-people.md`](docs/06-cultivators-as-people.md) | **People with minds of their own.** What a cultivator is today and whether temperament shapes a life (measured), how experience moves temperament and why people withdraw into seclusion (built, measured), then wants, fears, plans, marks, being seen by others, and gifts and invitations between people (proposal) |
 | [`docs/07-dashboard-brief.md`](docs/07-dashboard-brief.md) | **Brief for the tuning dashboard**, for the agent who builds it: the tuning files, running with unsaved numbers, the experiments list, the pages, saving as a clean diff, rules, done-when tests |
+| [`docs/08-news-brief.md`](docs/08-news-brief.md) | **Brief for the news agent**, a second simulation agent: who sees what happens, what they make of it, how word travels, impressions of strength and hiding it, marks; where its work meets the simulation's |
 
 ## Working with several agents
 
@@ -48,6 +49,7 @@ npm run land                      # what holding land costs a faction: time, qua
 npm run treasures                 # rare treasures and seats: who seeks, who fights, who waits
 npm run provision                 # what a household's plenty or hunger does to its people
 npm run lives                     # whether temperament shapes a cultivator's life
+npm run temper                    # how far life moves temperament, and what it changes in the world
 npm run seclusion                 # who withdraws, why, and what it costs their people
 npm test                          # pins lethality, determinism, world laws and the simulation core
 ```
