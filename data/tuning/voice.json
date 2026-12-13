@@ -2,5 +2,263 @@
  "system": "voice",
  "title": "The voice layer: what people say, and what the model may spend",
  "doc": "docs/09-voice-brief.md",
- "params": {}
+ "params": {
+  "stance.warmOpinion": {
+   "label": "Effective opinion of the asker at or above which stance is warm",
+   "value": 45,
+   "min": 10,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "stance.hostileOpinion": {
+   "label": "Effective opinion of the asker at or below which stance is hostile",
+   "value": -35,
+   "min": -100,
+   "max": -5,
+   "status": "placeholder"
+  },
+  "stance.curtOpinion": {
+   "label": "Effective opinion of the asker below which stance turns curt",
+   "value": -10,
+   "min": -60,
+   "max": 20,
+   "status": "placeholder"
+  },
+  "stance.cautiousPrudence": {
+   "label": "Prudence at or above which an unfavoured asker receives a guarded stance",
+   "value": 60,
+   "min": 20,
+   "max": 95,
+   "status": "placeholder"
+  },
+  "stance.pridePenalty": {
+   "label": "Opinion shift when a proud speaker is questioned by a weaker stranger",
+   "value": 18,
+   "min": 0,
+   "max": 60,
+   "status": "placeholder"
+  },
+  "stance.prideGate": {
+   "label": "Speaker pride at or above which a weaker stranger irritates them",
+   "value": 65,
+   "min": 20,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "stance.sameHouseBonus": {
+   "label": "Effective opinion boost when speaking with a member of the same house",
+   "value": 20,
+   "min": 0,
+   "max": 60,
+   "status": "placeholder"
+  },
+  "stance.kinBonus": {
+   "label": "Effective opinion boost when speaking with close kin",
+   "value": 25,
+   "min": 0,
+   "max": 60,
+   "status": "placeholder"
+  },
+  "stance.strangerCaution": {
+   "label": "Effective opinion penalty when questioned by an unknown stranger",
+   "value": 15,
+   "min": 0,
+   "max": 60,
+   "status": "placeholder"
+  },
+  "candour.baseTell": {
+   "label": "Base willingness to tell a known fact plainly",
+   "value": 52,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "candour.opinionWeight": {
+   "label": "Percent of effective opinion of the asker added to telling willingness",
+   "value": 60,
+   "min": 0,
+   "max": 150,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "candour.subjectOpinionWeight": {
+   "label": "Percent of opinion of a fact's subject shifting keep-back vs sharing",
+   "value": 25,
+   "min": 0,
+   "max": 100,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "candour.prudenceKeep": {
+   "label": "Percent of speaker prudence added to keeping a fact back",
+   "value": 48,
+   "min": 0,
+   "max": 100,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "candour.guileBend": {
+   "label": "Percent of speaker guile added to bending a fact",
+   "value": 55,
+   "min": 0,
+   "max": 100,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "candour.prideBoast": {
+   "label": "Percent of speaker pride boosting boastful telling or bending of strengths",
+   "value": 25,
+   "min": 0,
+   "max": 100,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "candour.secretLoyaltyKeep": {
+   "label": "Percent of speaker loyalty added to keeping a house secret back from outsiders",
+   "value": 65,
+   "min": 0,
+   "max": 120,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "candour.secretBaseKeep": {
+   "label": "Base weight to keep a house secret back from outsiders",
+   "value": 35,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "candour.verifiablePenalty": {
+   "label": "Drop in bending weight when the asker can easily check the fact",
+   "value": 35,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "candour.privateTrustGate": {
+   "label": "Effective opinion at which a speaker tells sensitive matters candidly",
+   "value": 80,
+   "min": 40,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "candour.certaintyWeight": {
+   "label": "Percent of fact certainty (above 50%) added to telling willingness",
+   "value": 20,
+   "min": 0,
+   "max": 100,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "candour.jitter": {
+   "label": "Small deterministic variation in candour score so borderline cases vary naturally",
+   "value": 8,
+   "min": 0,
+   "max": 30,
+   "status": "placeholder"
+  },
+  "candour.bendMargin": {
+   "label": "Extra weight bending needs over keeping back to bend instead of staying silent",
+   "value": 8,
+   "min": 0,
+   "max": 50,
+   "status": "placeholder"
+  },
+  "candour.hostileKeepBonus": {
+   "label": "Extra keep-back weight when the speaker's stance is hostile",
+   "value": 25,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "candour.strangerKeepBonus": {
+   "label": "Extra keep-back weight when questioned by a stranger",
+   "value": 15,
+   "min": 0,
+   "max": 60,
+   "status": "placeholder"
+  },
+  "frame.maxNews": {
+   "label": "Most recent news items included in one speaker frame",
+   "value": 6,
+   "min": 1,
+   "max": 20,
+   "status": "placeholder"
+  },
+  "frame.maxMemories": {
+   "label": "Most memories about the asker included in one speaker frame",
+   "value": 5,
+   "min": 1,
+   "max": 20,
+   "status": "placeholder"
+  },
+  "frame.maxFacts": {
+   "label": "Most topic facts weighed in one answer",
+   "value": 8,
+   "min": 1,
+   "max": 20,
+   "status": "placeholder"
+  },
+  "frame.maxToldInLine": {
+   "label": "Most told or bent facts joined into a single template reply",
+   "value": 3,
+   "min": 1,
+   "max": 8,
+   "status": "placeholder"
+  },
+  "frame.intelCertBase": {
+   "label": "Starting certainty of fresh faction intel reported in a frame",
+   "value": 85,
+   "min": 30,
+   "max": 100,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "frame.intelCertDecay": {
+   "label": "Certainty lost per year of age on faction intel estimates",
+   "value": 5,
+   "min": 0,
+   "max": 25,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "frame.intelCertMin": {
+   "label": "Lowest certainty floor for stale faction intel estimates",
+   "value": 25,
+   "min": 0,
+   "max": 80,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "bend.storesInflatePct": {
+   "label": "Percent of own spirit stones claimed when boasting/bending reserves",
+   "value": 130,
+   "min": 100,
+   "max": 300,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "bend.powerDownplayPct": {
+   "label": "Percent of a rival's estimated power claimed when downplaying them",
+   "value": 75,
+   "min": 20,
+   "max": 100,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "model.sessionCap": {
+   "label": "Maximum language-model dialogue lines per session before falling back to templates",
+   "value": 50,
+   "min": 0,
+   "max": 1000,
+   "status": "placeholder"
+  },
+  "model.maxLineChars": {
+   "label": "Longest spoken reply accepted from the model before falling back to template",
+   "value": 400,
+   "min": 60,
+   "max": 1200,
+   "status": "placeholder"
+  }
+ }
 }
