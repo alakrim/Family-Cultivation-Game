@@ -9,11 +9,12 @@
 
 import type { Person, World } from './types.ts';
 import { REALM_KEYS } from './types.ts';
-import { clamp, div, rand } from './util.ts';
+import { below, clamp, div, rand } from './util.ts';
 import { t, type Tuning } from './tuning.ts';
 import { age, alive } from './people.ts';
 import { heldTreasure } from './treasures.ts';
 import { record } from './chronicle.ts';
+import { perceptionLearningBonus } from './news/index.ts';
 
 export type SeclusionWhy = 'wounds' | 'bottleneck' | 'art' | 'gains';
 
@@ -70,7 +71,7 @@ export function seclusion(w: World, T: Tuning, who: Person[] = w.living): void {
     if (s) {
       const done = s.until <= w.year || (s.why === 'wounds' && !((p.woundedUntil ?? -1) > w.year)) || (s.why === 'bottleneck' && !atWall(T, p));
       if (done) {
-        if (s.why === 'art' && s.until <= w.year) p.arts = Math.min(t(T, 'seclusion.art.max'), (p.arts ?? 0) + t(T, 'seclusion.art.power'));
+        if (s.why === 'art' && s.until <= w.year) p.arts = Math.min(t(T, 'seclusion.art.max'), (p.arts ?? 0) + artGain(w, T, p));
         delete p.secluded;
       } else {
         calm(T, p);
@@ -90,6 +91,16 @@ export function seclusion(w: World, T: Tuning, who: Person[] = w.living): void {
     w.stats['seclusion.years'] = (w.stats['seclusion.years'] ?? 0) + 1;
     if (p.realm >= t(T, 'seclusion.recordRealm')) record(w, 'secluded', { people: [p.id], factions: [p.faction], county: p.county, x: PHRASE[why], notability: p.realm >= 4 ? 1 : 0 });
   }
+}
+
+/**
+ * What honing an art in seclusion adds, in percent of strength in a fight. The hidden
+ * perception gift makes it more or less (docs/08, news lane: `perceptionLearningBonus`).
+ * The fraction of a point is kept by chance.
+ */
+function artGain(w: World, T: Tuning, p: Person): number {
+  const raw = t(T, 'seclusion.art.power') * Math.max(0, 100 + perceptionLearningBonus(w, T, p).artSpeedPct);
+  return div(raw, 100) + (below(100, w.seed, 'SECLUSION/art', p.id, w.year) < raw % 100 ? 1 : 0);
 }
 
 function calm(T: Tuning, p: Person): void {
