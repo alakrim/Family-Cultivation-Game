@@ -1,0 +1,13 @@
+{
+  "status": "placeholder",
+  "note": "Placeholder name parts for seeded names. The owner may replace them with curated lists.",
+  "surnames": ["Lu", "Qiao", "Fan", "Lin", "Zhao", "Wen", "Han", "Su", "Gu", "Xu", "Bai", "Shen", "Yan", "Mo", "Ye", "Jiang", "Tang", "Song", "Meng", "Fang", "Cao", "Du", "Feng", "Guan", "He", "Hua", "Jin", "Kong", "Lan", "Liu", "Ma", "Ning", "Ouyang", "Pei", "Qin", "Ren", "Shi", "Tian", "Wei", "Xia", "Yao", "Yu", "Zeng", "Zhou", "Situ", "Murong", "Duan", "Gao", "Hou", "Lei"],
+  "given": ["an", "bai", "chen", "chun", "dan", "de", "fei", "feng", "hai", "han", "hao", "he", "heng", "hong", "hua", "hui", "jian", "jie", "jin", "jing", "jun", "kai", "lan", "lei", "li", "lian", "ling", "long", "mei", "min", "ming", "mo", "nan", "ning", "ping", "qi", "qian", "qing", "qiu", "rong", "rou", "ruo", "shan", "shu", "song", "tai", "tian", "ting", "wei", "wen", "xi", "xia", "xian", "xiao", "xin", "xing", "xu", "xuan", "yan", "yang", "yi", "yin", "ying", "yong", "yu", "yuan", "yue", "yun", "ze", "zhen", "zhi", "zhong", "zhu", "zi"],
+  "place": ["Qing", "Bai", "Hei", "Chi", "Jin", "Yun", "Wu", "Shi", "Long", "Song", "Zhu", "Lan", "Xue", "Shuang", "Yue", "Feng", "Lin", "Shui", "He", "Hu", "Shan", "Gu", "Ping", "An", "Ning", "Yang", "Liu", "Tao", "Mei", "Ling", "Xi", "Nan", "Bei", "Dong", "Gao", "Chang", "Huang", "Lu", "Quan", "Tai"],
+  "placeSuffix": ["", "", "", " Valley", " Ford", " Hills", " Marsh", " Heights", " Plain", " Ridge"],
+  "regionSuffix": [" Circuit"],
+  "sectFirst": ["Azure", "Crimson", "Jade", "Silver", "Golden", "Cloud", "Frost", "Thunder", "Moon", "Sun", "Pine", "Lotus", "Crane", "Iron", "Mist", "Star", "River", "Ember", "Willow", "Stone"],
+  "sectSecond": ["Gate", "Peak", "Pavilion", "Temple", "Valley", "Palace", "Sword Sect", "Lotus Sect", "Hall", "Abode"],
+  "companyFirst": ["Black", "Red", "Grey", "Wolf", "Iron", "Broken", "Ninefold", "Bone", "Ash", "Hawk"],
+  "companySecond": ["Banner", "Blades", "Company", "Riders", "Spears", "Fangs", "Lanterns", "Oath"]
+}

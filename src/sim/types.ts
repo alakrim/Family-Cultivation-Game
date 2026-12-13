@@ -1,0 +1,166 @@
+// The simulation's state. Integers only; ids are array indices; everything is
+// iterated in id order (docs/02 §5). The world is made of people: factions
+// have no will of their own (docs/00-north-star.md).
+
+import type { Geography } from '../contracts/map.ts';
+
+export type Element = 'metal' | 'wood' | 'water' | 'fire' | 'earth' | 'wind' | 'thunder' | 'ice' | 'void' | 'light';
+
+/** 0 mortal · 1 Body Constitution · 2 Qi Condensation · 3 Foundation · 4 Spirit Refinement · 5 Yang Spirit · 6 Return to the Void */
+export type Realm = 0 | 1 | 2 | 3 | 4 | 5 | 6;
+export const REALM_KEYS = ['mortal', 'body', 'qi', 'foundation', 'refinement', 'yangspirit', 'returnvoid'] as const;
+export const REALM_NAMES = ['Mortal', 'Body Constitution', 'Qi Condensation', 'Foundation Establishment', 'Spirit Refinement', 'Yang Spirit', 'Return to the Void'] as const;
+/** The crossing into each realm, as named in tools/breakthrough.mjs. */
+export const CROSSING_INTO: (string | null)[] = [null, null, 'qicondensation', 'foundation', 'refinement', 'yangspirit', 'returnvoid'];
+
+export interface Personality {
+  ambition: number; // 0..100
+  pride: number;
+  prudence: number;
+  ruthlessness: number;
+  loyalty: number;
+  greed: number;
+  guile: number;
+  zeal: number;
+}
+export const TRAITS: (keyof Personality)[] = ['ambition', 'pride', 'prudence', 'ruthlessness', 'loyalty', 'greed', 'guile', 'zeal'];
+
+/** An evidence ledger (tools/knowledge.mjs): integer weights over answers. */
+export interface Ledger {
+  w: number[];
+  window: number;
+  from: { taught: number; observed: number; records: number };
+}
+
+/** Something a person remembers about someone else. Kept small (docs/02 §7.2). */
+export interface Memory {
+  year: number;
+  kind: 'killed_kin' | 'killed_me_nearly' | 'saved' | 'betrayed' | 'wed_into' | 'overruled' | 'humiliated' | 'helped';
+  person: number; // who it is about (-1 if a faction)
+  faction: number; // the faction they belonged to then (-1 if none)
+  weight: number; // -100..100, negative is a grievance
+}
+
+export interface Person {
+  id: number;
+  name: string; // given name
+  surname: string;
+  female: boolean;
+  born: number; // year
+  died: number; // year, or -1
+  cause: string; // how they died, if they did
+  faction: number; // -1: no faction (a rogue, or a mortal relative)
+  county: number;
+  father: number; // -1 if unknown or outside the simulation
+  mother: number;
+  spouse: number;
+  children: number[];
+  roots: Partial<Record<Element, number>>; // element -> count
+  rooted: boolean;
+  method: Element | null; // the element of the method they cultivate
+  realm: Realm;
+  layer: number; // 1-based layer within the realm
+  progress: number; // permille toward the next layer
+  heartDemons: number;
+  daoInjuries: number;
+  lifespan: number; // years
+  personality: Personality;
+  comprehension: number; // hidden, -3..3
+  fortune: number; // hidden, -3..3
+  beliefs: { tides: Ledger | null; inheritance: Ledger | null; veins: Record<string, Ledger> };
+  memories: Memory[];
+  /** Grievance against the faction's current leader for being overruled; reset when the leader changes. */
+  dissent: number;
+  nextAttempt: number; // year before which they won't try a breakthrough again
+}
+
+export type FactionKind = 'family' | 'sect' | 'mercenary';
+export type Succession = 'eldest' | 'strongest' | 'council';
+
+export interface Relation {
+  value: number; // -100 (blood feud) .. 100 (sworn allies)
+  war: boolean;
+  truceUntil: number; // year
+  alliance: boolean;
+  marriages: number; // marriages between the two, ever
+}
+
+export interface Faction {
+  id: number;
+  name: string;
+  kind: FactionKind;
+  founded: number;
+  ended: number; // year, or -1
+  endReason: string;
+  parent: number; // faction it split from, or -1
+  leader: number; // person id, -1 if none
+  succession: Succession;
+  seat: number; // county id, -1 if landless
+  stones: number; // spirit stones
+  grain: number;
+  colour: string;
+  /** What the faction's records hold (docs/03 §6): per element tide ledgers, inheritance, veins. */
+  archive: { tides: Partial<Record<Element, Ledger>>; inheritance: Ledger | null; veins: Record<string, Ledger> };
+  archivist: number; // person id or -1
+  relations: Record<number, Relation>; // by other faction id
+  /** Who the faction believes passes roots to children (its doctrine on inheritance). */
+  lastDecision: Decision | null;
+  isPlayer: boolean;
+}
+
+export interface Vein {
+  county: number;
+  element: Element;
+  grade: number; // 1..9
+}
+
+export interface CountyState {
+  id: number;
+  owner: number; // faction id, -1 unclaimed
+  mortals: number; // people
+  unrest: number; // 0..100
+  veins: Vein[];
+  lastRaided: number; // year
+}
+
+export interface DecisionOption {
+  kind: 'consolidate' | 'expand' | 'raid' | 'war' | 'peace' | 'ally' | 'recruit';
+  target: number; // county or faction id, -1 if none
+  label: string;
+}
+
+/** A council's choice, with every voice kept: the "why" breakdown (docs/02 §6.3). */
+export interface Decision {
+  year: number;
+  term: number;
+  chosen: DecisionOption;
+  votes: { person: number; weight: number; choice: string; scores: Record<string, number> }[];
+}
+
+export interface ChronicleEvent {
+  year: number;
+  term: number;
+  kind: string;
+  people: number[];
+  factions: number[];
+  county: number;
+  text: string; // rendered from a template
+  why?: string; // short reason, when a decision caused it
+  notability: number; // 1 local · 2 regional · 3 great
+}
+
+export interface World {
+  seed: number;
+  seedText: string;
+  year: number;
+  tick: number; // xun since the start: 36 per year
+  laws: any; // tools/laws.mjs world: { seed, laws, teaching }
+  geo: Geography;
+  adjacency: number[][]; // county -> neighbouring counties, sorted
+  counties: CountyState[];
+  people: Person[];
+  factions: Faction[];
+  chronicle: ChronicleEvent[];
+  hashes: string[]; // one per completed year
+  stats: Record<string, number>;
+}
