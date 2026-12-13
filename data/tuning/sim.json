@@ -3008,6 +3008,286 @@
    "min": -50,
    "max": 50,
    "status": "placeholder"
+  },
+  "want.age": {
+   "label": "From this age, a person weighs wants and fears of their own (docs/06 §3.3)",
+   "value": 16,
+   "min": 10,
+   "max": 30,
+   "status": "placeholder"
+  },
+  "want.min": {
+   "label": "A want weaker than this is not held",
+   "value": 20,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "want.held": {
+   "label": "How many wants a person holds at once, strongest first",
+   "value": 3,
+   "min": 1,
+   "max": 8,
+   "status": "placeholder"
+  },
+  "fear.min": {
+   "label": "A fear weaker than this is not held",
+   "value": 20,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "fear.held": {
+   "label": "How many fears a person holds at once, strongest first",
+   "value": 2,
+   "min": 1,
+   "max": 5,
+   "status": "placeholder"
+  },
+  "fear.base": {
+   "label": "How much a fear weighs, in percent, before prudence adds to it",
+   "value": 50,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "fear.prudence": {
+   "label": "Prudence makes fears weigh more: percent of prudence added to fear.base",
+   "value": 50,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "fear.death.base": {
+   "label": "Fear of dying before the next realm: weight at full shortfall, before ambition (percent)",
+   "value": 50,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "fear.death.ambition": {
+   "label": "Fear of dying before the next realm: percent of ambition added",
+   "value": 50,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "fear.enemy.equal": {
+   "label": "Fear of an enemy of the same realm, in percent of one stronger",
+   "value": 50,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "fear.enemy.weaker": {
+   "label": "Fear of a weaker enemy, in percent of one stronger",
+   "value": 15,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "fear.enemy.far": {
+   "label": "Fear of an enemy who lives further than the next county, in percent of one near",
+   "value": 40,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "fear.enemy.cap": {
+   "label": "The most an enemy's grudge counts toward fearing them",
+   "value": 100,
+   "min": 10,
+   "max": 300,
+   "status": "placeholder"
+  },
+  "fear.heart.min": {
+   "label": "Heart demons at which a cultivator starts to fear them",
+   "value": 15,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "fear.heart.percent": {
+   "label": "Fear of heart demons: percent of the heart demons",
+   "value": 200,
+   "min": 0,
+   "max": 500,
+   "status": "placeholder"
+  },
+  "fear.loss.base": {
+   "label": "Fear of losing a treasure or a seat, with one rival of the same element",
+   "value": 30,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "fear.loss.perRival": {
+   "label": "Fear of losing a treasure or a seat: added for each rival of the same element (up to 4)",
+   "value": 10,
+   "min": 0,
+   "max": 50,
+   "status": "placeholder"
+  },
+  "want.realm.ambition": {
+   "label": "Want of the next realm: percent of ambition",
+   "value": 100,
+   "min": 0,
+   "max": 200,
+   "status": "placeholder"
+  },
+  "want.realm.zeal": {
+   "label": "Want of the next realm: percent of zeal added",
+   "value": 50,
+   "min": 0,
+   "max": 200,
+   "status": "placeholder"
+  },
+  "want.realm.far": {
+   "label": "Want of the next realm at the start of a realm, in percent of the want at its wall",
+   "value": 50,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "want.realm.lateShare": {
+   "label": "Want of the next realm grows when the years left are this share of the lifespan or less (percent)",
+   "value": 20,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "want.realm.late": {
+   "label": "Want of the next realm: added when time runs short",
+   "value": 30,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "want.treasure.base": {
+   "label": "Want of a rare treasure, at a wall only one can open, before ambition",
+   "value": 60,
+   "min": 0,
+   "max": 150,
+   "status": "placeholder"
+  },
+  "want.treasure.ambition": {
+   "label": "Want of a rare treasure: percent of ambition added",
+   "value": 50,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "want.standing.ambition": {
+   "label": "Want of standing (to lead, to be heard): percent of ambition",
+   "value": 100,
+   "min": 0,
+   "max": 200,
+   "status": "placeholder"
+  },
+  "want.standing.pride": {
+   "label": "Want of standing: percent of pride added",
+   "value": 50,
+   "min": 0,
+   "max": 200,
+   "status": "placeholder"
+  },
+  "want.standing.loyalty": {
+   "label": "Want of standing: percent of loyalty taken away",
+   "value": 50,
+   "min": 0,
+   "max": 200,
+   "status": "placeholder"
+  },
+  "want.standing.base": {
+   "label": "Want of standing: taken away from everyone (most are content to follow)",
+   "value": 25,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "want.standing.heard": {
+   "label": "Want of standing for one who could not lead (not of the blood, in a family): percent",
+   "value": 60,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "want.revenge.pride": {
+   "label": "Want of revenge: percent of pride added to ruthlessness",
+   "value": 50,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "want.revenge.stronger": {
+   "label": "Want of revenge on someone one realm stronger, in percent (they may not be reached)",
+   "value": 40,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "want.revenge.farStronger": {
+   "label": "Want of revenge on someone two or more realms stronger, in percent",
+   "value": 10,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "want.heirs.age": {
+   "label": "From this age, a person starts to want heirs with roots",
+   "value": 20,
+   "min": 10,
+   "max": 60,
+   "status": "placeholder"
+  },
+  "want.heirs.years": {
+   "label": "Years after want.heirs.age over which the want of heirs grows to its full weight",
+   "value": 30,
+   "min": 1,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "want.heirs.one": {
+   "label": "Want of heirs with one rooted child living, in percent of having none",
+   "value": 40,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "want.heirs.zeal": {
+   "label": "Want of heirs: percent of zeal",
+   "value": 100,
+   "min": 0,
+   "max": 200,
+   "status": "placeholder"
+  },
+  "want.stones.base": {
+   "label": "Want of stones in ordinary times: percent of greed",
+   "value": 20,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "want.stones.rogue": {
+   "label": "How hard times are for someone with no faction, as provision below zero",
+   "value": 50,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "want.bond.opinion": {
+   "label": "Opinion of their leader from which a member wants a bond with them",
+   "value": 25,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "want.safety.base": {
+   "label": "Want of safety: the worst fear, times (this + prudence) / 150",
+   "value": 50,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
   }
  }
 }

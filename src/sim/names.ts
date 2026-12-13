@@ -44,7 +44,10 @@ export function givenName(seed: number, ...keys: (string | number)[]): string {
 
 export function sectName(seed: number, ...keys: (string | number)[]): string {
   const c = cursor(seed, 'NAME/sect', ...keys);
-  return `${c.pick(NAMES.sectFirst)} ${c.pick(NAMES.sectSecond)}`;
+  const first = c.pick(NAMES.sectFirst);
+  let second = c.pick(NAMES.sectSecond);
+  while (second.split(' ').includes(first)) second = c.pick(NAMES.sectSecond); // no "Lotus Lotus Sect"
+  return `${first} ${second}`;
 }
 
 export function companyName(seed: number, ...keys: (string | number)[]): string {

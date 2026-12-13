@@ -23,7 +23,8 @@
     "provision": "node tools/provision.ts",
     "lives": "node tools/lives.ts",
     "seclusion": "node tools/seclusion.ts",
-    "temper": "node tools/temper.ts"
+    "temper": "node tools/temper.ts",
+    "wants": "node tools/wants.ts"
   },
   "engines": {
     "node": ">=22.18"

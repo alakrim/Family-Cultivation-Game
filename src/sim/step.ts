@@ -12,6 +12,7 @@ import { observeOthers } from './intel.ts';
 import { treasureYear } from './treasures.ts';
 import { seclusion } from './seclusion.ts';
 import { temperYear } from './temper.ts';
+import { wantsYear } from './wants.ts';
 import { newsYear, newsDigest } from './news/index.ts';
 
 export const XUN_PER_YEAR = 36;
@@ -38,6 +39,7 @@ export function step(w: World, T: Tuning = DEFAULT_SIM_TUNING): void {
     fadeMemories(w, T);
     factionYear(w, T);
     observeOthers(w, T);
+    wantsYear(w, T);
   }
   factionDecisions(w, T, xun);
   if (xun === 24) {

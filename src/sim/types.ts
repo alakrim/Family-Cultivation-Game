@@ -83,6 +83,10 @@ export interface Person {
   lately?: string[];
   /** How many times each kind of experience has already taught them: the first time teaches most (temper.ts). */
   taught?: Record<string, number>;
+  /** What they want most this year, strongest first (wants.ts, docs/06 §3.3). Grown people only. */
+  wants?: Aim[];
+  /** What they fear most this year, strongest first (wants.ts, docs/06 §3.4). */
+  fears?: Aim[];
   comprehension: number; // hidden, -3..3
   fortune: number; // hidden, -3..3
   beliefs: { tides: Ledger | null; inheritance: Ledger | null; veins: Record<string, Ledger> };
@@ -90,6 +94,13 @@ export interface Person {
   /** Grievance against the faction's current leader for being overruled; reset when the leader changes. */
   dissent: number;
   nextAttempt: number; // year before which they won't try a breakthrough again
+}
+
+/** A want or a fear: what, how strongly, and whom it is about (-1: no one in particular). */
+export interface Aim {
+  kind: string;
+  weight: number;
+  target: number; // a person (revenge, bond, enemy, safety), a faction (standing), or -1
 }
 
 export type FactionKind = 'family' | 'sect' | 'mercenary';

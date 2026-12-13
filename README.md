@@ -50,6 +50,7 @@ npm run treasures                 # rare treasures and seats: who seeks, who fig
 npm run provision                 # what a household's plenty or hunger does to its people
 npm run lives                     # whether temperament shapes a cultivator's life
 npm run temper                    # how far life moves temperament, and what it changes in the world
+npm run wants                     # what people want and fear, by realm, age and temperament
 npm run seclusion                 # who withdraws, why, and what it costs their people
 npm test                          # pins lethality, determinism, world laws and the simulation core
 ```

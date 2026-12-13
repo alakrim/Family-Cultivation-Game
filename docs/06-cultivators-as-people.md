@@ -1,7 +1,7 @@
 # 06: Cultivators as People
 
-> **Status:** Draft 3. Draft 1 was a proposal; the owner answered questions 1–5 (§8). Built: temperament moved by experience (§3.1, `npm run temper`) and seclusion (§3.6, `npm run seclusion`). The rest of §3–§6 is not built yet. §1 describes and measures what exists; its numbers come from `npm run lives` (6 seeds, 300 years). Read `00-north-star.md` first, especially §2: the world is a mystery to the player.
-> **Code that exists:** `src/sim/people.ts` (temperament at birth), `src/sim/temper.ts` (what life does to it), `src/sim/life.ts` (memories), `src/sim/knowledge.ts` (beliefs), `src/sim/reports.ts` (what a leader has been told), `src/sim/seclusion.ts`, `tools/lives.ts`, `tools/temper.ts`, `tools/seclusion.ts`.
+> **Status:** Draft 3. Draft 1 was a proposal; the owner answered questions 1–5 (§8). Built: temperament moved by experience (§3.1, `npm run temper`), wants and fears weighed each year but not yet acted on (§3.3–3.4, `npm run wants`), and seclusion (§3.6, `npm run seclusion`). The rest of §3–§6 is not built yet. §1 describes and measures what exists; its numbers come from `npm run lives` (6 seeds, 300 years). Read `00-north-star.md` first, especially §2: the world is a mystery to the player.
+> **Code that exists:** `src/sim/people.ts` (temperament at birth), `src/sim/temper.ts` (what life does to it), `src/sim/wants.ts` (wants and fears), `src/sim/life.ts` (memories), `src/sim/knowledge.ts` (beliefs), `src/sim/reports.ts` (what a leader has been told), `src/sim/seclusion.ts`, `tools/lives.ts`, `tools/temper.ts`, `tools/wants.ts`, `tools/seclusion.ts`.
 
 The owner: "I think we should start focusing on the cultivators, personalities, goals, plans, traits, fears, etc." And: the player hears a rumour of a Spirit Refinement expert roaming two counties away. If they know who it is and are on very good terms with that expert's faction, gifts or an invitation to wine are an opportunity. If the expert is unknown, reaching out is more likely to end in death.
 
@@ -71,9 +71,9 @@ The quarter highest in each trait **at birth** against the quarter lowest:
 
 | Missing | Today |
 |---|---|
-| **Wants of their own** | No one wants a spouse, a master, revenge, a safer home, or a treasure for a child |
+| **Wants of their own** | Weighed each year (§3.3), but nothing acts on them yet |
 | **Plans** | Nothing spans years except plots |
-| **Fears** | No one is afraid of anyone. Peril exists only in council votes |
+| **Fears** | Weighed each year (§3.4), but nothing acts on them yet, and almost no one fears another person |
 | **Marks of a life** | Built in part: life moves temperament (§3.1). There are no names yet for what someone has become (§3.2) |
 | **Going places** | People stay where they live unless their faction sends them. No one roams |
 | **Meeting people** | People deal with others only through factions: marriages, wars, councils. No one visits, gives a gift, asks a favour or gives offence |
@@ -211,34 +211,88 @@ Two ways to do traits:
 
 **Owner's answer:** "Maybe predispositions rolled at birth, but individual experiences will do the heavy lifting." So: the eight traits drawn at birth are the predispositions, and what happens to someone moves them (built: §3.1). The names in B, describing what someone has become, are not built yet.
 
-### 3.3 Wants
+### 3.3 Wants (built: weighed, not yet acted on)
 
-Each year a grown person weighs a short list of wants and holds the top three. A want is a goal and, often, a target. Its weight is how much it matters to them (temperament), times how far they are from it (situation), times whether they believe it can be had.
+Each year, at its start, every grown person (16 and over) weighs a short list of wants and holds the strongest three. A want is a goal and, often, a target. Its weight is how much it matters to them (temperament), times how far they are from it (situation), times whether they believe it can be had. Code: `src/sim/wants.ts`; every number is a placeholder in `data/tuning/sim.json` (`want.*`). **Nothing acts on wants yet**: that is the next step (§7).
 
-| Want | Grows with | Can lead to |
+| Want | Who weighs it | Its weight | Can lead to (later) |
+|---|---|---|---|
+| The next realm | Rooted cultivators below Return to the Void | Ambition plus half their zeal; half of it at the start of a realm, all of it at the wall; 30 more when a fifth of their life or less is left | Cultivating harder, seeking an elixir or a treasure, seclusion, a master |
+| A rare treasure | Experts at a wall only a treasure of their element opens (`05` §6.3) | 60 plus half their ambition | A journey, a contest (exists) |
+| Standing: to lead, to be heard | Cultivators who do not lead | Ambition, plus half their pride and their dissent, less half their loyalty, less 25. In a family, one not of the blood counts 60% | A challenge or a plot (exist), seeking victories |
+| Revenge on someone | Anyone with a grudge against a living person | The grudge, times ruthlessness plus half their pride, times their reach: in full against someone no stronger, 40% against one realm above, 10% beyond | Waiting until stronger, a plot, a duel, hiring others |
+| Heirs with roots | From age 20, growing to full by 50 | Zeal; 40% of it with one rooted child living, none with two | Seeking a match |
+| Stones and comfort | Everyone | Greed, times 20% in ordinary times and up to 120% in the worst; those with no faction count as halfway to the worst | Work and leaving (exist), raids |
+| A bond with their leader | Members who think 25 or more of their leader | Loyalty times opinion | Gifts, visits, help |
+| Safety | Anyone who fears something (§3.4) | Their worst fear, times prudence plus 50, over 150 | Moving the household, seeking protection, gifts to the stronger, flight |
+
+A want below 20 is not held. What someone knows of another's strength is, for now, the realm of someone they have dealt with; the news agent's impressions (`08`) will replace it.
+
+`npm run wants -- 6 300`, everyone grown and alive at the end of each century (12,359 people). Share holding each want:
+
+| Realm | People | Next realm | Treasure | Standing | Revenge | Heirs | Stones | Bond | Safety | None |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Mortal | 4,229 | – | – | – | 0% | 58% | 77% | 5% | 0% | 8% |
+| Body Constitution and Qi Condensation | 5,003 | 97% | – | 35% | 1% | 50% | 49% | 5% | 1% | 1% |
+| Foundation | 2,679 | 100% | – | 48% | 4% | 70% | 36% | 8% | 1% | 0% |
+| Spirit Refinement and above | 448 | 93% | 46% | 33% | 4% | 66% | 30% | 6% | 4% | 0% |
+
+Share whose strongest want it is:
+
+| Realm | Next realm | Treasure | Standing | Revenge | Heirs | Stones | Bond |
+|---|---|---|---|---|---|---|---|
+| Mortal | – | – | – | 0% | 33% | 56% | 3% |
+| Body Constitution and Qi Condensation | 79% | – | 1% | 0% | 6% | 12% | 0% |
+| Foundation | 71% | – | 5% | 0% | 16% | 7% | 0% |
+| Spirit Refinement and above | 21% | 42% | 7% | 0% | 21% | 8% | 1% |
+
+Temperament, the quarter highest in a trait against the quarter lowest (share holding the want):
+
+| Want | Moved most by | Next |
 |---|---|---|
-| The next realm | Ambition, years left, progress near full | Cultivating harder, seeking an elixir or a treasure, seclusion, a master |
-| A treasure or a seat (experts) | Their need at this layer | A journey, a contest (exists: `05` §6.3) |
-| Safety | Fear (§3.4), prudence | Moving the household, seeking protection, gifts to the stronger, flight |
-| Standing: to lead, to be heard | Ambition, pride, dissent | A challenge or a plot (exist), seeking victories |
-| Revenge on someone | Grudge × ruthlessness, pride | Waiting until stronger, a plot, a duel, hiring others |
-| Heirs with roots | Age, zeal for the blood | Seeking a match |
-| Stones and comfort | Greed, hard times | Work and leaving (exist), raids |
-| A bond with someone | Loyalty, opinion of them | Gifts, visits, help |
+| Standing | Ambition 47% / 3% | Pride 46% / 10% |
+| Stones | Greed 77% / 22% | Loyalty 40% / 71% |
+| Heirs | Zeal 70% / 37% | Loyalty 59% / 54% |
+| The next realm | Zeal 81% / 50% | Loyalty 76% / 48% |
+| Bond | Loyalty 13% / 0% | Greed 1% / 12% |
+| Revenge | Ruthlessness 4% / 0% | Pride 3% / 1% |
 
-The choices people already make (attempting a breakthrough, leaving, plotting, seeking a treasure) become plans that serve a want, under the same rules as now.
+Some of them at year 300, seed "Equilibrium 1":
+- Zhou Zhili, Spirit Refinement, 258, Grey Spears. Wants a rare treasure (86), stones and comfort (74), the next realm (66).
+- Ma Xuanqian, Spirit Refinement, 327, Silver Abode. Wants a rare treasure (95), standing in Silver Abode (66), the next realm (60).
+- Ouyang Bai, Qi Condensation, 49, no faction. Wants the next realm (89), heirs with roots (51), stones and comfort (22).
+- Meng Yan, mortal, 34, no faction. Wants stones and comfort (58).
 
-### 3.4 Fears
+**What this says:**
+- **Cultivators live for the next realm.** Nine in ten hold it, and it is the strongest want of three in four below Spirit Refinement. At the heights, the treasure that opens the wall takes its place for two in five.
+- **Mortals want to get by and to have heirs with roots.**
+- **Temperament shows:** the ambitious and proud want standing (47% against 3%), the greedy want stones (77% against 22%), the zealous want heirs and the next realm. Loyalty's link to the next realm is mostly who is a cultivator: mortals turned out of their houses lose loyalty (§3.1).
+- **Revenge is rare** (4% at most), because most wrongs today are done faction to faction: a battle's dead have no single killer, and grudges point at a faction or at a leader far away and stronger. Journeys, duels and approaches will make wrongs between people more common.
 
-A fear is a want turned around: a belief that something will take what they hold. Fears come from beliefs, so a false rumour frightens as much as a true one.
+### 3.4 Fears (built: weighed, not yet acted on)
 
-| Fear | Comes from | What it does |
-|---|---|---|
-| Death before their time | Years left, against the years they think the next realm needs | Attempts at worse odds (exists), seeking elixirs |
-| A stronger enemy | Someone with a grudge against them, whom they believe stronger, and near | Staying hidden, flight, seeking protection, gifts to appease |
-| A stranger of unknown strength | A report of an expert nearby (§4). The less they know, the more they fear | Keeping their people home, closing the gates, or reaching out if bold |
-| Losing a seat or a treasure | Someone of the same element rising | Guarding it, striking first |
-| Heart demons | Heart demons running high | Putting off breakthroughs, seclusion |
+A fear is a want turned around: a belief that something will take what they hold. Fears come from beliefs, so a false rumour frightens as much as a true one. Each grown person holds their two strongest fears of 20 or more. Every fear weighs more with prudence: its weight is multiplied by 50% plus half their prudence (`fear.*`).
+
+| Fear | Who holds it | Its weight | What it does (later) |
+|---|---|---|---|
+| Dying before the next realm | Rooted cultivators who, at the pace they grow now, would need more years than they have left | The shortfall (up to 100), times 50% plus half their ambition | Attempts at worse odds (exists), seeking elixirs |
+| An enemy | Anyone someone else holds a grudge against: the one who did the wrong knows it | The grudge (up to 100); in full if the enemy is stronger, 50% if as strong, 15% if weaker; in full if they live in the same or the next county, 40% if further | Staying hidden, flight, seeking protection, gifts to appease |
+| A stranger of unknown strength | Not yet: needs the news agent's reports (`08`) | | Keeping their people home, closing the gates, or reaching out if bold |
+| Losing a treasure or a seat | Holders, when others of the same element are rising | 30, and 10 for each such rival, up to 4 | Guarding it, striking first |
+| Heart demons | Cultivators with heart demons of 15 or more | Twice their heart demons | Putting off breakthroughs, seclusion |
+
+`npm run wants -- 6 300`, share holding each fear:
+
+| Realm | People | Dying first | Enemy | Heart demons | Losing a treasure | None |
+|---|---|---|---|---|---|---|
+| Mortal | 4,229 | – | 0% | – | – | 100% |
+| Body Constitution and Qi Condensation | 5,003 | 0% | 0% | 4% | 0% | 96% |
+| Foundation | 2,679 | 2% | 0% | 1% | 0% | 97% |
+| Spirit Refinement and above | 448 | 21% | 0% | 0% | 0% | 78% |
+
+**What this says:** almost no one fears anyone. Grudges between people are few and point upward (at stronger leaders far away), so no one has a near, strong enemy. The fear that matters is time: one in five at Spirit Refinement and above fears dying before the next realm. Fear of strangers waits on the news agent; fear of enemies will grow as wrongs between people do.
+
+**Cost.** Weighing everyone's wants and fears takes about 3 ms a year with 900 people alive, about a tenth of a world's run time.
 
 ### 3.5 Plans
 
@@ -340,7 +394,7 @@ What the player does day to day comes from the same rules as everyone: cultivate
 
 Seclusion came first, because the owner answered it (§3.6). Then temperament moved by life (§3.1), because the owner's answer on traits needs it before wants and fears can read from who someone has become.
 
-1. **Wants and fears**, weighed each year, with no new behaviour yet. A script shows what people want and fear by realm, age and temperament. The choices people already make then read from them.
+1. **Wants and fears**, weighed each year, with no new behaviour yet (built, §3.3–3.4). A script shows what people want and fear by realm, age and temperament. The choices people already make then read from them (next).
 2. **Journeys.** Experts travel for their wants: rare, and usually occupied (owner, `05` §6.2).
 3. **Being seen.** Strangers noticed, reports, rumours that spread with doubt.
 4. **Approaches.** Gifts, invitations and requests, answered by the one approached.
