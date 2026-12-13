@@ -1,0 +1,52 @@
+{
+  "system": "examination",
+  "title": "Heavenly Examination (breakthroughs)",
+  "doc": "docs/01-cultivation-system.md#6-why-breakthroughs-kill-the-heavenly-examination",
+  "params": {
+    "difficulty.ordination": { "label": "Difficulty: Qi Condensation 9 -> Ordination", "value": 18, "min": 0, "max": 60, "status": "calibrated" },
+    "difficulty.foundation": { "label": "Difficulty: Ordination -> Foundation", "value": 33, "min": 0, "max": 60, "status": "calibrated" },
+    "difficulty.refinement": { "label": "Difficulty: Foundation -> Refinement", "value": 38, "min": 0, "max": 70, "status": "calibrated" },
+    "difficulty.investiture": { "label": "Difficulty: Refinement -> Investiture", "value": 54, "min": 0, "max": 80, "status": "calibrated" },
+
+    "lamp.ember": { "label": "Lamp: Ember", "value": -3, "min": -10, "max": 10, "status": "placeholder" },
+    "lamp.candle": { "label": "Lamp: Candle", "value": 0, "min": -10, "max": 10, "status": "placeholder" },
+    "lamp.lantern": { "label": "Lamp: Lantern", "value": 2, "min": -10, "max": 10, "status": "placeholder" },
+    "lamp.beacon": { "label": "Lamp: Beacon", "value": 4, "min": -10, "max": 15, "status": "placeholder" },
+    "lamp.starlamp": { "label": "Lamp: Star-lamp", "value": 6, "min": -10, "max": 20, "status": "placeholder" },
+
+    "offerings.none": { "label": "Offerings: none", "value": -15, "min": -30, "max": 0, "status": "placeholder" },
+    "offerings.lesser": { "label": "Offerings: lesser", "value": -6, "min": -20, "max": 0, "status": "placeholder" },
+    "offerings.proper": { "label": "Offerings: proper", "value": 0, "min": -10, "max": 10, "status": "placeholder" },
+    "offerings.superior": { "label": "Offerings: superior", "value": 4, "min": 0, "max": 15, "status": "placeholder" },
+    "offerings.living": { "label": "Offerings: living", "value": 7, "min": 0, "max": 20, "status": "placeholder" },
+
+    "precinct.hostile": { "label": "Place: rival Office's Precinct", "value": -4, "min": -15, "max": 0, "status": "placeholder" },
+    "precinct.neutral": { "label": "Place: neutral", "value": 0, "min": -5, "max": 5, "status": "placeholder" },
+    "precinct.own": { "label": "Place: own Office's Precinct", "value": 2, "min": 0, "max": 10, "status": "placeholder" },
+
+    "mandate.overshootCap": { "label": "Mandate overshoot counted (max %)", "value": 20, "min": 0, "max": 50, "unit": "%", "status": "placeholder" },
+    "mandate.perPoint": { "label": "Mandate overshoot % per +1", "value": 4, "min": 1, "max": 20, "unit": "%", "status": "placeholder" },
+    "conduct.baseline": { "label": "Conduct baseline (no modifier)", "value": 60, "min": 0, "max": 100, "status": "placeholder" },
+    "conduct.perPoint": { "label": "Conduct points per +/-1", "value": 5, "min": 1, "max": 20, "status": "placeholder" },
+    "dissonance.free": { "label": "Dissonance with no penalty", "value": 10, "min": 0, "max": 50, "status": "placeholder" },
+    "dissonance.perPoint": { "label": "Dissonance points per -1", "value": 4, "min": 1, "max": 20, "status": "placeholder" },
+    "timing.perStep": { "label": "Timing modifier per step", "value": 2, "min": 0, "max": 6, "status": "placeholder" },
+    "petition.perPoint": { "label": "Missing petition % per -1", "value": 5, "min": 1, "max": 20, "unit": "%", "status": "placeholder" },
+    "demerit.penalty": { "label": "Penalty per Demerit", "value": 5, "min": 0, "max": 15, "status": "placeholder" },
+    "crowding.penalty": { "label": "Penalty per crowding Daoist", "value": 3, "min": 0, "max": 10, "status": "placeholder" },
+
+    "intent.cautious.difficulty": { "label": "Cautious intent: difficulty change", "value": -5, "min": -15, "max": 0, "status": "placeholder" },
+    "intent.reaching.difficulty": { "label": "Reaching intent: difficulty change", "value": 6, "min": 0, "max": 15, "status": "placeholder" },
+    "band.exemplary": { "label": "Exemplary from margin (standard)", "value": 14, "min": 0, "max": 40, "status": "placeholder" },
+    "band.exemplaryReaching": { "label": "Exemplary from margin (reaching)", "value": 6, "min": 0, "max": 40, "status": "placeholder" },
+    "band.demerit": { "label": "Passed-with-Demerit from margin", "value": -4, "min": -20, "max": 0, "status": "placeholder" },
+    "band.rejected": { "label": "Rejected from margin", "value": -8, "min": -30, "max": 0, "status": "placeholder" },
+    "band.death": { "label": "Death below margin", "value": -12, "min": -40, "max": 0, "status": "calibrated" },
+    "band.deathWarden": { "label": "Death below margin (with Warden)", "value": -16, "min": -40, "max": 0, "status": "placeholder" },
+
+    "unmooring.dissonanceFree": { "label": "Unmooring: Dissonance with no risk", "value": 30, "min": 0, "max": 100, "status": "placeholder" },
+    "unmooring.dissonancePerPoint": { "label": "Unmooring: Dissonance per +1 in 20", "value": 10, "min": 1, "max": 40, "status": "placeholder" },
+    "unmooring.living": { "label": "Unmooring: living offering (in 20)", "value": 3, "min": 0, "max": 20, "status": "placeholder" },
+    "unmooring.remnant": { "label": "Unmooring: Remnant used (in 20)", "value": 2, "min": 0, "max": 20, "status": "placeholder" }
+  }
+}
