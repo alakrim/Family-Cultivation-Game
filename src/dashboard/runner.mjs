@@ -110,11 +110,14 @@ export function normalizeOverrides(tuningDir, rawOverrides = {}) {
     throw new Error(plan.errors.join(' '));
   }
   const overrides = {};
-  for (const name of TUNING_FILES) {
-    const entry = plan.byFile.get(name);
-    if (entry && Object.keys(entry.values).length > 0) {
-      overrides[name] = entry.values;
+  for (const [name, entry] of plan.byFile.entries()) {
+    if (Object.keys(entry.values).length === 0) continue;
+    if (!TUNING_FILES.includes(name)) {
+      throw new Error(
+        `Tuning file "${name}.json" is not registered in TUNING_FILES in tools/tuning-overrides.mjs yet, so unsaved overrides for it cannot reach child-process runs.`,
+      );
     }
+    overrides[name] = entry.values;
   }
   return { overrides, diffs: plan.diffs };
 }

@@ -3,9 +3,11 @@
 
 import { escapeHtml, renderMarkdown } from './markdown.js';
 import { renderBarChart, renderLineChart } from './charts.js';
+import { computeShareGroupSum, formatProbabilityReadout, isProbabilityParam } from './probabilities.js';
 
 const DRAFT_STORAGE_KEY = 'cultivation-dashboard-draft-v1';
 const TUNED_STORAGE_KEY = 'cultivation-dashboard-tuned-v1';
+const STATIC_BUNDLE = typeof window !== 'undefined' && window.__DASHBOARD_STATIC__ ? window.__DASHBOARD_STATIC__ : null;
 
 const REALM_COLORS = [
   '#5c5346', // Mortal
@@ -481,6 +483,7 @@ function renderGroupSidebar() {
 function matchesFilter(fileName, id, param) {
   const tuned = isParamTuned(fileName, id, param);
   const calibrated = param.status === 'calibrated';
+  if (state.filterMode === 'probability' && !isProbabilityParam(id, param)) return false;
   if (state.filterMode === 'placeholder' && (calibrated || tuned)) return false;
   if (state.filterMode === 'tuned' && !tuned) return false;
   if (state.filterMode === 'calibrated' && !calibrated) return false;
@@ -489,7 +492,7 @@ function matchesFilter(fileName, id, param) {
 
   const q = state.searchQuery.trim().toLowerCase();
   if (!q) return true;
-  const hay = `${fileName} ${id} ${param.label} ${param.unit ?? ''}`.toLowerCase();
+  const hay = `${fileName} ${id} ${param.label} ${param.hint ?? ''} ${param.note ?? ''} ${param.unit ?? ''}`.toLowerCase();
   return q.split(/\s+/).every((term) => hay.includes(term));
 }
 
@@ -506,6 +509,7 @@ function renderNumbersList() {
 
   const hasQuery = state.searchQuery.trim().length > 0;
   const globalFilter =
+    state.filterMode === 'probability' ||
     state.filterMode === 'tuned' ||
     state.filterMode === 'calibrated' ||
     state.filterMode === 'hidden' ||
@@ -514,9 +518,13 @@ function renderNumbersList() {
   if (state.selectedFile !== 'all' && !hasQuery && !globalFilter) {
     const f = state.tuning.files[state.selectedFile];
     docBar.hidden = false;
+    const overrideNote =
+      f.supportsOverrides === false
+        ? `<div class="muted-small">Worker note: add <code>"${escapeHtml(f.name)}"</code> to <code>TUNING_FILES</code> in <code>tools/tuning-overrides.mjs</code> so unsaved edits reach experiments.</div>`
+        : '';
     docBar.innerHTML = `
-      <div><strong>${escapeHtml(f.title)}</strong> <span class="muted-small">· <code>${escapeHtml(f.path)}</code></span></div>
-      <div class="muted-small">Explained in <code>${escapeHtml(f.doc)}</code></div>
+      <div><strong>${escapeHtml(f.title)}</strong> <span class="muted-small">· <code>${escapeHtml(f.path)}</code></span>${overrideNote}</div>
+      ${f.doc ? `<div class="muted-small">Explained in <code>${escapeHtml(f.doc)}</code></div>` : ''}
     `;
   } else {
     docBar.hidden = true;
@@ -536,14 +544,14 @@ function renderNumbersList() {
       const matchedIds = g.params.filter((id) => matchesFilter(fileName, id, file.params[id]));
       if (matchedIds.length > 0) {
         shownParams += matchedIds.length;
-        matchedGroups.push({ fileName, file, groupId: g.id, ids: matchedIds });
+        matchedGroups.push({ fileName, file, groupId: g.id, allGroupIds: g.params, ids: matchedIds });
       }
     }
   }
 
   summaryEl.textContent =
     hasQuery || globalFilter
-      ? `Showing ${shownParams} matches across all 5 files`
+      ? `Showing ${shownParams} matches across all ${state.tuning.order.length} files`
       : `Showing ${shownParams} of ${totalInScope} numbers`;
 
   if (matchedGroups.length === 0) {
@@ -570,8 +578,13 @@ function renderNumbersList() {
   }
 
   container.innerHTML = matchedGroups
-    .map(({ fileName, file, groupId, ids }) => {
+    .map(({ fileName, file, groupId, allGroupIds, ids }) => {
       const groupChanged = ids.filter((id) => isParamChanged(fileName, id)).length;
+      const shareSum = computeShareGroupSum(file, allGroupIds, (gid) => getEffectiveValue(fileName, gid));
+      const shareSumHtml = shareSum
+        ? `<span class="share-sum-pill${shareSum.balanced ? '' : ' is-unbalanced'}">Shares total: ${shareSum.currentSum}%${shareSum.balanced ? '' : ' (target 100%)'}</span>`
+        : '';
+
       const rowsHtml = ids
         .map((id) => {
           const p = file.params[id];
@@ -591,16 +604,22 @@ function renderNumbersList() {
               ? '<span class="tag tag-tuned" title="Saved by you">Tuned</span>'
               : '<span class="tag tag-placeholder">Placeholder</span>';
           const hiddenTag = p.hidden ? '<span class="tag tag-hidden">Hidden law</span>' : '';
+          const probText = formatProbabilityReadout(id, p, val);
+          const probTag = probText ? `<span class="prob-readout">${escapeHtml(probText)}</span>` : '<span class="prob-readout" hidden></span>';
+          const hintText = p.hint ?? p.note ?? '';
+          const hintHtml = hintText ? `<div class="param-hint">${escapeHtml(hintText)}</div>` : '';
           const delta = val - p.value;
 
           return `
             <div class="${rowClasses.join(' ')}" data-file="${escapeHtml(fileName)}" data-id="${escapeHtml(id)}">
               <div class="param-info">
                 <div class="param-label">${escapeHtml(p.label)}</div>
+                ${hintHtml}
                 <div class="param-meta">
                   <span class="param-id">${escapeHtml(id)}</span>
                   ${statusTag}
                   ${hiddenTag}
+                  ${probTag}
                   ${unitHtml}
                 </div>
               </div>
@@ -626,6 +645,7 @@ function renderNumbersList() {
             <h3 class="param-group-title">
               <span class="param-group-id">${escapeHtml(groupId)}.*</span>
               <span class="param-group-file">${escapeHtml(file.path)} · ${ids.length}</span>
+              ${shareSumHtml}
             </h3>
             <button type="button" class="btn btn-subtle btn-sm btn-group-reset" ${groupChanged > 0 ? '' : 'hidden'}>Reset group (${groupChanged})</button>
           </div>
@@ -644,6 +664,7 @@ function renderNumbersList() {
     const numInput = row.querySelector('.param-number');
     const resetBtn = row.querySelector('.btn-row-reset');
     const diffPill = row.querySelector('.param-diff-pill');
+    const probPill = row.querySelector('.prob-readout');
 
     const syncRowUi = (val) => {
       const changed = val !== param.value;
@@ -652,6 +673,11 @@ function renderNumbersList() {
       diffPill.hidden = !changed;
       if (changed) {
         diffPill.textContent = `Saved ${param.value} (${formatDelta(val - param.value)})`;
+      }
+      if (probPill) {
+        const nextProb = formatProbabilityReadout(id, param, val);
+        probPill.hidden = !nextProb;
+        if (nextProb) probPill.textContent = nextProb;
       }
       numInput.classList.remove('is-invalid');
       updateGroupResetButton(row.closest('.param-group'));
@@ -721,12 +747,22 @@ function updateGroupResetButton(section) {
   if (!section) return;
   const fileName = section.dataset.groupFile;
   const groupId = section.dataset.groupId;
-  const group = state.tuning.files[fileName].groups.find((g) => g.id === groupId);
+  const file = state.tuning.files[fileName];
+  const group = file.groups.find((g) => g.id === groupId);
   const btn = section.querySelector('.btn-group-reset');
   if (!group || !btn) return;
   const count = group.params.filter((id) => isParamChanged(fileName, id)).length;
   btn.hidden = count === 0;
   btn.textContent = `Reset group (${count})`;
+
+  const sharePill = section.querySelector('.share-sum-pill');
+  if (sharePill) {
+    const sum = computeShareGroupSum(file, group.params, (gid) => getEffectiveValue(fileName, gid));
+    if (sum) {
+      sharePill.classList.toggle('is-unbalanced', !sum.balanced);
+      sharePill.textContent = `Shares total: ${sum.currentSum}%${sum.balanced ? '' : ' (target 100%)'}`;
+    }
+  }
 }
 
 function renderNumbersTab() {
@@ -887,8 +923,8 @@ function renderExperimentDetail() {
         <div class="toolbar-meta-actions">
           <button id="btn-exp-defaults" class="btn btn-ghost btn-sm" type="button">Reset args</button>
           <button id="btn-exp-cancel" class="btn btn-danger-ghost" type="button" ${isRunning ? '' : 'hidden'}>Cancel run</button>
-          <button id="btn-exp-run" class="btn btn-primary" type="button" ${isRunning ? 'disabled' : ''}>
-            ${changes.length > 0 ? `Run Saved vs Changed (${changes.length})` : 'Run Saved'}
+          <button id="btn-exp-run" class="btn btn-primary" type="button" ${isRunning || STATIC_BUNDLE ? 'disabled' : ''} ${STATIC_BUNDLE ? 'title="Live script runs require the local Node dashboard or an AI worker"' : ''}>
+            ${STATIC_BUNDLE ? 'Run locally or via AI' : changes.length > 0 ? `Run Saved vs Changed (${changes.length})` : 'Run Saved'}
           </button>
         </div>
       </div>
@@ -897,7 +933,7 @@ function renderExperimentDetail() {
       ${activeStripHtml}
     </div>
 
-    <div id="exp-results-region">${renderExperimentRunHtml(exp, run, rawMode)}</div>
+    <div id="exp-results-region">${STATIC_BUNDLE ? `<div class="card"><div class="alert"><strong>Standalone link mode:</strong> This view lists all ${state.experiments.length} experiments and their arguments from <code>tools/experiments.json</code>. To run <code>${escapeHtml(exp.file)}</code> with your changed numbers, click <strong>Review &amp; Export</strong> and paste your changes to an AI worker, or double-click <code>Open-Tuning-Dashboard.bat</code> / <code>.command</code> locally.</div></div>` : renderExperimentRunHtml(exp, run, rawMode)}</div>
   `;
 
   pane.querySelectorAll('.exp-arg-input').forEach((input) => {
@@ -1840,6 +1876,13 @@ async function openSaveModal() {
   backdrop.hidden = false;
   saveBtn.disabled = true;
   reloadKeepBtn.hidden = true;
+
+  if (STATIC_BUNDLE) {
+    const diffs = getChangedList();
+    renderSaveModalPreview({ ok: true, diffs, errors: [], staleFiles: [] });
+    return;
+  }
+
   body.innerHTML = '<div class="empty-state">Checking your changes against the files on disk…</div>';
 
   const changes = getCleanOverrides();
@@ -1856,10 +1899,24 @@ async function openSaveModal() {
   }
 }
 
+function buildChangesExportText(diffs) {
+  const lines = [
+    'Tuning changes to apply:',
+    ...diffs.map(
+      (d) => `- ${d.path} | ${d.id}: ${d.oldValue} -> ${d.newValue}${d.unit ? ` ${d.unit}` : ''} (${d.label})`,
+    ),
+    '',
+    'Overrides JSON:',
+    JSON.stringify(getCleanOverrides(), null, 2),
+  ];
+  return lines.join('\n');
+}
+
 function renderSaveModalPreview(preview) {
   const body = document.getElementById('save-modal-body');
   const saveBtn = document.getElementById('btn-modal-confirm-save');
   const reloadKeepBtn = document.getElementById('btn-modal-reload-keep');
+  const copyBtn = document.getElementById('btn-modal-copy-diff');
 
   const staleHtml =
     preview.staleFiles?.length > 0
@@ -1885,6 +1942,7 @@ function renderSaveModalPreview(preview) {
     `;
     saveBtn.disabled = true;
     reloadKeepBtn.hidden = true;
+    if (copyBtn) copyBtn.hidden = true;
     return;
   }
 
@@ -1932,28 +1990,34 @@ function renderSaveModalPreview(preview) {
     })
     .join('');
 
-  body.innerHTML = `${staleHtml}${errorsHtml}${tablesHtml}`;
-  reloadKeepBtn.hidden = !(preview.staleFiles?.length > 0);
-  const copyBtn = document.getElementById('btn-modal-copy-diff');
-  if (copyBtn) copyBtn.hidden = preview.diffs.length === 0;
+  const standaloneNote = STATIC_BUNDLE
+    ? `<div class="alert"><strong>Standalone link mode:</strong> Copy the changes below and paste them to your AI worker to save and run simulations on them, or open the local dashboard on your computer to save directly to disk.</div><pre class="md-pre">${escapeHtml(buildChangesExportText(preview.diffs))}</pre>`
+    : '';
+
+  body.innerHTML = `${staleHtml}${errorsHtml}${tablesHtml}${standaloneNote}`;
+  reloadKeepBtn.hidden = Boolean(STATIC_BUNDLE) || !(preview.staleFiles?.length > 0);
+  if (copyBtn) copyBtn.hidden = Boolean(STATIC_BUNDLE) || preview.diffs.length === 0;
   saveBtn.disabled = !preview.ok || preview.diffs.length === 0;
-  saveBtn.textContent = `Save ${preview.diffs.length} ${preview.diffs.length === 1 ? 'Change' : 'Changes'} to Disk`;
+  saveBtn.textContent = STATIC_BUNDLE
+    ? `Copy ${preview.diffs.length} ${preview.diffs.length === 1 ? 'Change' : 'Changes'} for AI`
+    : `Save ${preview.diffs.length} ${preview.diffs.length === 1 ? 'Change' : 'Changes'} to Disk`;
 }
 
 function copyChangesSummary() {
   const diffs = getChangedList();
   if (diffs.length === 0) return;
-  const lines = diffs.map(
-    (d) => `${d.path} | ${d.id}: ${d.oldValue} -> ${d.newValue}${d.unit ? ` ${d.unit}` : ''} (${d.label})`,
-  );
-  const text = lines.join('\n');
+  const text = buildChangesExportText(diffs);
   navigator.clipboard?.writeText(text).then(
     () => showToast(`Copied ${diffs.length} ${diffs.length === 1 ? 'change' : 'changes'} to clipboard.`, 'success'),
-    () => showToast('Could not access clipboard automatically.', 'error'),
+    () => showToast('Select and copy the text box above (clipboard blocked by browser).'),
   );
 }
 
 async function confirmSaveToDisk() {
+  if (STATIC_BUNDLE) {
+    copyChangesSummary();
+    return;
+  }
   const saveBtn = document.getElementById('btn-modal-confirm-save');
   saveBtn.disabled = true;
   saveBtn.textContent = 'Saving…';
@@ -2003,6 +2067,7 @@ function closeSaveModal() {
 }
 
 async function reloadFromDisk(keepDraft = true) {
+  if (STATIC_BUNDLE) return;
   const savedDraft = keepDraft ? structuredClone(state.draft) : {};
   try {
     const data = await apiJson('/api/tuning');
@@ -2149,9 +2214,11 @@ async function boot() {
     }
   }, 500);
 
-  // Fetch initial data
+  // Fetch initial data (or load embedded snapshot in standalone link mode)
   try {
-    const [tuningData, expData] = await Promise.all([apiJson('/api/tuning'), apiJson('/api/experiments')]);
+    const [tuningData, expData] = STATIC_BUNDLE
+      ? [STATIC_BUNDLE.tuning, STATIC_BUNDLE.experiments]
+      : await Promise.all([apiJson('/api/tuning'), apiJson('/api/experiments')]);
     state.tuning = tuningData;
     state.tunedByUser = loadTunedFromStorage();
     state.experiments = expData.experiments ?? [];
@@ -2166,7 +2233,28 @@ async function boot() {
 
     document.getElementById('nav-numbers-count').textContent = String(tuningData.totals.total);
     document.getElementById('nav-experiments-count').textContent = String(state.experiments.length);
-    updateWorkerStatus(expData.queue);
+
+    if (STATIC_BUNDLE) {
+      document.getElementById('btn-reload-disk').hidden = true;
+      document.getElementById('worker-status-text').textContent = 'Standalone view';
+      const saveBtnText = document.getElementById('btn-review-save');
+      if (saveBtnText && saveBtnText.firstChild?.nodeType === Node.TEXT_NODE) {
+        saveBtnText.firstChild.textContent = 'Review & Export ';
+      }
+      const worldBtn = document.getElementById('btn-world-run');
+      if (worldBtn) {
+        worldBtn.disabled = true;
+        worldBtn.title = 'Live world runs require the local Node dashboard or browser-bundled simulation';
+      }
+      const worldOutput = document.getElementById('world-output');
+      if (worldOutput) {
+        worldOutput.innerHTML =
+          '<div class="card"><div class="alert"><strong>Standalone link mode:</strong> You can browse and fine-tune all numbers and probabilities in the <strong>Numbers</strong> tab, then click <strong>Review &amp; Export</strong> to copy your changes straight to an AI worker. Running live 300-year worlds needs either the local launcher (<code>Open-Tuning-Dashboard.bat</code> / <code>.command</code>) or browser-side simulation support from the simulation team.</div></div>';
+      }
+    } else {
+      updateWorkerStatus(expData.queue);
+    }
+
     renderNumbersTab();
 
     if (restoredCount > 0) {

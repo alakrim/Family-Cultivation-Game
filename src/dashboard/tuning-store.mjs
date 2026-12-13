@@ -6,13 +6,47 @@
 // through a temporary file in the same folder and atomic rename.
 
 import { createHash } from 'node:crypto';
-import { closeSync, fsyncSync, openSync, readFileSync, renameSync, statSync, unlinkSync, writeSync } from 'node:fs';
+import { closeSync, fsyncSync, openSync, readdirSync, readFileSync, renameSync, statSync, unlinkSync, writeSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { TUNING_FILES } from '../../tools/tuning-overrides.mjs';
 
 let tempCounter = 0;
+const SAFE_FILE_NAME = /^[a-zA-Z0-9_-]+$/;
 
 export { TUNING_FILES };
+
+/**
+ * Discovers all tuning JSON files in `tuningDir`.
+ * Known files from tools/tuning-overrides.mjs come first in canonical order,
+ * followed alphabetically by any new *.json files added by workers.
+ */
+export function discoverTuningFiles(tuningDir) {
+  const entries = readdirSync(tuningDir)
+    .filter((f) => f.endsWith('.json') && !f.startsWith('.'))
+    .map((f) => f.slice(0, -'.json'.length))
+    .filter((name) => SAFE_FILE_NAME.test(name));
+
+  const present = new Set(entries);
+  const ordered = [];
+  for (const name of TUNING_FILES) {
+    if (present.has(name)) {
+      ordered.push(name);
+      present.delete(name);
+    }
+  }
+  const extra = [...present].sort();
+  for (const name of extra) {
+    try {
+      const parsed = JSON.parse(readFileSync(join(tuningDir, `${name}.json`), 'utf8'));
+      if (parsed && typeof parsed === 'object' && parsed.params && typeof parsed.params === 'object') {
+        ordered.push(name);
+      }
+    } catch {
+      // Ignore unrelated or malformed JSON files during discovery; check-tuning reports errors.
+    }
+  }
+  return ordered;
+}
 
 export function sha256(text) {
   return createHash('sha256').update(text, 'utf8').digest('hex');
@@ -311,8 +345,12 @@ function writeFileAtomic(targetPath, content) {
 }
 
 export function loadTuningFile(tuningDir, name) {
-  if (!TUNING_FILES.includes(name)) {
-    throw new Error(`Unknown tuning file "${name}" (expected one of: ${TUNING_FILES.join(', ')})`);
+  if (!SAFE_FILE_NAME.test(String(name ?? ''))) {
+    throw new Error(`Invalid tuning file name "${name}".`);
+  }
+  const available = discoverTuningFiles(tuningDir);
+  if (!available.includes(name)) {
+    throw new Error(`Unknown tuning file "${name}" (expected one of: ${available.join(', ')})`);
   }
   const filePath = join(tuningDir, `${name}.json`);
   const raw = readFileSync(filePath, 'utf8');
@@ -334,7 +372,7 @@ export function loadTuningFile(tuningDir, name) {
     else placeholders++;
     if (p.hidden) hidden++;
     const dot = id.indexOf('.');
-    const group = dot >= 0 ? id.slice(0, dot) : id;
+    const group = typeof p.group === 'string' && p.group.trim() ? p.group.trim() : dot >= 0 ? id.slice(0, dot) : id;
     if (!groupMap.has(group)) groupMap.set(group, []);
     groupMap.get(group).push(id);
   }
@@ -344,9 +382,10 @@ export function loadTuningFile(tuningDir, name) {
   return {
     name,
     path: `data/tuning/${name}.json`,
-    system: parsed.system,
-    title: parsed.title,
-    doc: parsed.doc,
+    system: parsed.system ?? name,
+    title: parsed.title ?? name,
+    doc: parsed.doc ?? '',
+    supportsOverrides: TUNING_FILES.includes(name),
     hash,
     mtimeMs: st.mtimeMs,
     raw,
@@ -364,6 +403,7 @@ export function loadTuningFile(tuningDir, name) {
 }
 
 export function loadAllTuning(tuningDir) {
+  const discovered = discoverTuningFiles(tuningDir);
   const files = {};
   let total = 0;
   let placeholders = 0;
@@ -371,7 +411,7 @@ export function loadAllTuning(tuningDir) {
   let calibrated = 0;
   let hidden = 0;
 
-  for (const name of TUNING_FILES) {
+  for (const name of discovered) {
     const entry = loadTuningFile(tuningDir, name);
     const { raw: _raw, ...publicEntry } = entry;
     files[name] = publicEntry;
@@ -383,7 +423,7 @@ export function loadAllTuning(tuningDir) {
   }
 
   return {
-    order: [...TUNING_FILES],
+    order: discovered,
     files,
     totals: { total, placeholders, tuned, calibrated, hidden },
   };
@@ -403,14 +443,15 @@ export function inspectTuningChanges(tuningDir, { changes = {}, hashes = {} } = 
     return { ok: false, diffs: [], errors: ['Changes payload must be an object keyed by tuning file name.'], staleFiles: [], byFile };
   }
 
+  const discovered = discoverTuningFiles(tuningDir);
   const currentFiles = new Map();
-  for (const name of TUNING_FILES) {
+  for (const name of discovered) {
     currentFiles.set(name, loadTuningFile(tuningDir, name));
   }
 
   // Check freshness of any file whose hash was provided.
   for (const [name, expectedHash] of Object.entries(hashes ?? {})) {
-    if (!TUNING_FILES.includes(name)) continue;
+    if (!currentFiles.has(name)) continue;
     const current = currentFiles.get(name);
     if (expectedHash && current.hash !== expectedHash) {
       staleFiles.push({
@@ -423,7 +464,7 @@ export function inspectTuningChanges(tuningDir, { changes = {}, hashes = {} } = 
   }
 
   for (const [fileName, fileChanges] of Object.entries(changes)) {
-    if (!TUNING_FILES.includes(fileName)) {
+    if (!currentFiles.has(fileName)) {
       errors.push(`Unknown tuning file "${fileName}".`);
       continue;
     }
