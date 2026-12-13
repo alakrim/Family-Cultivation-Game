@@ -1,7 +1,7 @@
 // Cultivation and breakthroughs, acted out on beliefs and decided by the
 // world's true laws (docs/01 §5, docs/03 §6.8).
 
-import type { Element, Person, Realm, World } from './types.ts';
+import type { Element, Person, Realm, Vein, World } from './types.ts';
 import { REALM_KEYS, REALM_NAMES, CROSSING_INTO } from './types.ts';
 import { cursor, div, clamp } from './util.ts';
 import { t, type Tuning } from './tuning.ts';
@@ -48,12 +48,44 @@ export function rulingShares(w: World, T: Tuning): Map<number, number> {
   return out;
 }
 
+/**
+ * Time one person spends ruling, in percent: the same as `rulingShares` gives them, worked
+ * out for them alone (cultivation runs a few people at a time, docs/02 §4).
+ */
+export function rulingShare(w: World, T: Tuning, p: Person): number {
+  const quarrels = (unrest: number) => div(unrest * t(T, 'rule.unrest'), 100);
+  const f = p.faction >= 0 ? w.factions[p.faction] : null;
+  if (f && f.ended < 0 && f.leader >= 0) {
+    if (f.leader === p.id) {
+      let share = t(T, 'rule.leader');
+      let held = 0;
+      for (const c of w.counties) {
+        if (c.owner !== f.id) continue;
+        held++;
+        const steward = c.steward >= 0 && c.id !== f.seat && alive(w.people[c.steward]) && w.people[c.steward].faction === f.id;
+        if (!steward) share += quarrels(c.unrest);
+      }
+      return Math.min(t(T, 'rule.max'), share + Math.max(0, held - 1) * t(T, 'rule.perCounty'));
+    }
+    let stewardOf = -1;
+    if (alive(p)) for (const c of w.counties) if (c.owner === f.id && c.steward === p.id && c.id !== f.seat) stewardOf = c.id;
+    if (stewardOf >= 0) return Math.min(t(T, 'rule.max'), t(T, 'rule.steward') + quarrels(w.counties[stewardOf].unrest));
+  }
+  return p.working ? t(T, 'work.time') : 0;
+}
+
 /** This year's cultivation speed in percent, from roots, vein, resources, talent and the time left from ruling. */
 export function speed(w: World, T: Tuning, p: Person, vein: Element | null, ruling = 0): number {
   if (p.realm < 2) return 100;
   let s = ROOT_SPEED(T, depthIn(p, p.method));
   if (vein && p.method) {
-    const v = w.counties.flatMap((c) => c.veins).find((x) => x.element === vein && (p.faction >= 0 ? w.counties[x.county].owner === p.faction : x.county === p.county));
+    // The first vein of that element on land they may use (a county's veins lie in it).
+    let v: Vein | undefined;
+    for (const c of w.counties) {
+      if (p.faction >= 0 ? c.owner !== p.faction : c.id !== p.county) continue;
+      v = c.veins.find((x) => x.element === vein);
+      if (v) break;
+    }
     const rel = veinRelation(w.laws, vein, p.method);
     if (rel === 'matching' && v) s = div(s * (100 + v.grade * t(T, 'cultivation.veinPerGrade')), 100);
     else if (rel === 'opposed') s = div(s * t(T, 'cultivation.opposedVein'), 100);
@@ -65,9 +97,9 @@ export function speed(w: World, T: Tuning, p: Person, vein: Element | null, ruli
   return Math.max(10, div(s * (100 + p.comprehension * t(T, 'cultivation.perComprehension')), 100));
 }
 
-export function cultivate(w: World, T: Tuning): void {
-  const ruling = rulingShares(w, T);
-  for (const p of w.living) {
+/** A year of cultivation, on each person's own xun. `who`: those whose xun it is (docs/02 §4); everyone by default. */
+export function cultivate(w: World, T: Tuning, who: Person[] = w.living): void {
+  for (const p of who) {
     if (!alive(p) || p.realm < 1 || !p.rooted) continue;
     if (p.realm >= 6) continue;
     const vein = p.realm >= 2 ? chosenVein(w, p) : null;
@@ -75,7 +107,7 @@ export function cultivate(w: World, T: Tuning): void {
     const key = REALM_KEYS[p.realm];
     const layers = t(T, `layers.${key}`);
     if (p.layer >= layers && p.progress >= 1000) continue; // at the wall: waiting to break through
-    p.progress += div(1000 * speed(w, T, p, vein, ruling.get(p.id) ?? 0), 100 * t(T, `yearsPerLayer.${key}`));
+    p.progress += div(1000 * speed(w, T, p, vein, rulingShare(w, T, p)), 100 * t(T, `yearsPerLayer.${key}`));
     while (p.progress >= 1000 && p.layer < layers) {
       // From Spirit Refinement up, each layer needs a rare treasure of one's element (docs/05 §6.3).
       if (p.realm >= t(T, 'treasure.minRealm') && !useTreasure(w, p)) {
@@ -130,8 +162,9 @@ function wantsToTry(w: World, T: Tuning, p: Person, chance: number): boolean {
   return chance >= need;
 }
 
-export function breakthroughs(w: World, T: Tuning): void {
-  for (const p of w.living) {
+/** Those at the wall try to cross, on their own xun, after cultivating. `who`: as for `cultivate`. */
+export function breakthroughs(w: World, T: Tuning, who: Person[] = w.living): void {
+  for (const p of who) {
     if (!alive(p) || !p.rooted || p.realm < 1 || p.realm >= 6) continue;
     const layers = t(T, `layers.${REALM_KEYS[p.realm]}`);
     if (p.layer < layers || p.progress < 1000 || w.year < p.nextAttempt) continue;

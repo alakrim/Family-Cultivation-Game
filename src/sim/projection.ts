@@ -16,7 +16,8 @@ const KNOWN: Knowledge = 2;
 const RUMOURED: Knowledge = 1;
 
 /** Per county: what `viewer`'s people know of it. */
-export function knowledgeOf(w: World, viewer: number, T: Tuning = DEFAULT_SIM_TUNING): Knowledge[] {
+/** `homes`: where the viewer's people are, if the caller already knows (it saves a pass over the living). */
+export function knowledgeOf(w: World, viewer: number, T: Tuning = DEFAULT_SIM_TUNING, homes?: Iterable<number>): Knowledge[] {
   const k: Knowledge[] = w.counties.map(() => 0);
   const raise = (c: number, level: Knowledge) => {
     if (k[c] < level) k[c] = level;
@@ -24,7 +25,8 @@ export function knowledgeOf(w: World, viewer: number, T: Tuning = DEFAULT_SIM_TU
   const f = w.factions[viewer];
   // Watched: where we hold land or have people.
   for (const c of w.counties) if (c.owner === viewer) raise(c.id, WATCHED);
-  for (const p of w.living) if (p.died < 0 && p.faction === viewer) raise(p.county, WATCHED);
+  if (homes) for (const c of homes) raise(c, WATCHED);
+  else for (const p of w.living) if (p.died < 0 && p.faction === viewer) raise(p.county, WATCHED);
   // Known: next to what we watch; where we fought lately; the lands of allies and in-laws, who tell us.
   for (const c of w.counties) if (k[c.id] === WATCHED) for (const nb of w.adjacency[c.id]) raise(nb, KNOWN);
   const recent = w.year - t(T, 'knowledge.battleYears');

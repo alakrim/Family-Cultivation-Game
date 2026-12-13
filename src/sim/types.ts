@@ -5,6 +5,9 @@
 import type { Geography } from '../contracts/map.ts';
 import type { NewsState } from './news/types.ts';
 
+/** Ticks in a year: one tick is a xun, ten days (docs/02 §4). */
+export const XUN_PER_YEAR = 36;
+
 export type Element = 'metal' | 'wood' | 'water' | 'fire' | 'earth' | 'wind' | 'thunder' | 'ice' | 'void' | 'light';
 
 /** 0 mortal · 1 Body Constitution · 2 Qi Condensation · 3 Foundation · 4 Spirit Refinement · 5 Yang Spirit · 6 Return to the Void */

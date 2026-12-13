@@ -217,10 +217,9 @@ function household(w: World, a: Person, b: Person): number | null {
 }
 
 /** How the head of `judge`'s faction values a match for their member `own` with `other`. */
-function matchScore(w: World, T: Tuning, own: Person, other: Person, judge: Person | null, keyBase: number, power: number[]): number {
+function matchScore(w: World, T: Tuning, own: Person, other: Person, judge: Person | null, keyBase: number, power: number[], doctrine = own.faction >= 0 ? factionInheritance(w.factions[own.faction]) : 'father'): number {
   const pers = judge?.personality ?? own.personality;
   const f = own.faction >= 0 ? w.factions[own.faction] : null;
-  const doctrine = f ? factionInheritance(f) : 'father';
   const passes = doctrine === 'father' ? !other.female : doctrine === 'mother' ? other.female : true;
   let s = rootCount(other) * (passes ? 12 : 4) + other.realm * 5 - div(Math.abs(age(w, own) - age(w, other)), 2);
   if (other.faction >= 0 && other.faction !== own.faction && f) {
@@ -279,12 +278,16 @@ function wed(w: World, T: Tuning, a: Person, b: Person, home: number): void {
   }
 }
 
-/** Memories fade: grievances and debts lose a little weight each year, and vanish at zero. */
-export function fadeMemories(w: World, T: Tuning): void {
+/**
+ * Memories fade: grievances and debts lose a little weight each year, and vanish at zero.
+ * Once a year, on each person's own xun, after they have taken in last year. A memory
+ * formed this year has not had its year yet and keeps its weight.
+ */
+export function fadeMemories(w: World, T: Tuning, who: Person[] = w.living): void {
   const fade = t(T, 'memory.fadePerYear');
-  for (const p of w.living) {
+  for (const p of who) {
     if (!alive(p) || !p.memories.length) continue;
-    for (const m of p.memories) m.weight = m.weight > 0 ? Math.max(0, m.weight - fade) : Math.min(0, m.weight + fade);
+    for (const m of p.memories) if (m.year < w.year) m.weight = m.weight > 0 ? Math.max(0, m.weight - fade) : Math.min(0, m.weight + fade);
     p.memories = p.memories.filter((m) => m.weight !== 0);
   }
 }
@@ -302,6 +305,7 @@ export function marriages(w: World, T: Tuning): void {
   for (const f of w.factions) {
     if (f.ended >= 0) continue;
     const judge = f.leader >= 0 ? w.people[f.leader] : null;
+    const doctrine = factionInheritance(f);
     const mine = single.filter((p) => p.faction === f.id && !taken.has(p.id)).sort((a, b) => a.born - b.born || a.id - b.id);
     for (const own of mine.slice(0, t(T, 'marriage.perFaction'))) {
       if (taken.has(own.id)) continue;
@@ -316,7 +320,7 @@ export function marriages(w: World, T: Tuning): void {
           if (r && (r.war || r.value < 0)) continue;
         }
         if (isCloseKin(w, own, other)) continue;
-        const s = matchScore(w, T, own, other, judge, key, power);
+        const s = matchScore(w, T, own, other, judge, key, power, doctrine);
         if (s > bestScore) {
           best = other;
           bestScore = s;

@@ -52,6 +52,7 @@ npm run lives                     # whether temperament shapes a cultivator's li
 npm run temper                    # how far life moves temperament, and what it changes in the world
 npm run wants                     # what people want and fear, by realm, age and temperament
 npm run seclusion                 # who withdraws, why, and what it costs their people
+npm run smoothness                # how evenly a year's work is spread over its ticks
 npm test                          # pins lethality, determinism, world laws and the simulation core
 ```
 

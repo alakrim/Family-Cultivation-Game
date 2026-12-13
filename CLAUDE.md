@@ -44,6 +44,7 @@ npm run lives          # whether temperament shapes a life (docs/06 §1.1)
 npm run temper         # how far experience moves temperament (docs/06 §3.1)
 npm run wants          # what people want and fear (docs/06 §3.3–3.4)
 npm run seclusion      # who withdraws and why (docs/06 §3.6)
+npm run smoothness     # how evenly a year's work is spread over its ticks (docs/05 §1.1)
 npm run lanes -- sim   # files changed outside the simulation lane (or: news, map, dashboard)
 ```
 

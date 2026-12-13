@@ -43,18 +43,41 @@ export function trueBests(w: World): number[] {
   return b;
 }
 
+/** One faction's true strength: the same as `truePowers(w, T)[g]`, without counting everyone else. */
+function truePowerOf(w: World, T: Tuning, g: number): number {
+  let s = 0;
+  for (const p of w.living) if (p.died < 0 && p.faction === g && p.realm >= 1 && w.year - p.born >= 16) s += personPower(w, T, p);
+  for (const c of w.counties) if (c.owner === g) s += div(c.mortals, t(T, 'combat.levyPerMortals'));
+  return s;
+}
+
+/** One faction's greatest realm among its grown cultivators: `trueBests(w)[g]`. */
+function trueBestOf(w: World, g: number): number {
+  let b = 0;
+  for (const p of w.living) if (p.died < 0 && p.faction === g && w.year - p.born >= 16 && p.realm > b) b = p.realm;
+  return b;
+}
+
 /** Once a year: each faction looks at the others as far as its knowledge reaches. */
 export function observeOthers(w: World, T: Tuning): void {
   const power = truePowers(w, T);
   const best = trueBests(w);
   const alive = w.factions.filter((f) => f.ended < 0);
+  // Where each faction's people are, in one pass over the living.
+  const homes = new Map<number, Set<number>>();
+  for (const p of w.living) {
+    if (p.died >= 0 || p.faction < 0) continue;
+    let h = homes.get(p.faction);
+    if (!h) homes.set(p.faction, (h = new Set()));
+    h.add(p.county);
+  }
   for (const f of alive) {
-    const k = knowledgeOf(w, f.id, T);
+    const k = knowledgeOf(w, f.id, T, homes.get(f.id) ?? []);
     // How well we see each faction: the best knowledge we have of any county it holds or where its people are.
     const sight = new Map<number, number>();
     const see = (g: number, level: number) => sight.set(g, Math.max(sight.get(g) ?? 0, level));
     for (const c of w.counties) if (c.owner >= 0 && c.owner !== f.id) see(c.owner, k[c.id]);
-    for (const p of w.living) if (p.died < 0 && p.faction >= 0 && p.faction !== f.id) see(p.faction, k[p.county]);
+    for (const [g, h] of homes) if (g !== f.id) for (const c of h) see(g, k[c]);
     f.intel ??= {};
     for (const g of alive) {
       if (g.id === f.id) continue;
@@ -83,7 +106,7 @@ export function learnFromBattle(w: World, a: Faction, d: Faction, aPower: number
 export function believed(w: World, T: Tuning, f: Faction, g: number): Estimate {
   const e = f.intel?.[g];
   if (e) return e;
-  const truth = truePowers(w, T)[g];
+  const truth = truePowerOf(w, T, g);
   const spread = t(T, 'intel.rumoured');
-  return { power: blur(w, truth, spread, f.id, g, 2), stones: blur(w, w.factions[g].stones, spread, f.id, g, 3), year: w.year, best: trueBests(w)[g] };
+  return { power: blur(w, truth, spread, f.id, g, 2), stones: blur(w, w.factions[g].stones, spread, f.id, g, 3), year: w.year, best: trueBestOf(w, g) };
 }

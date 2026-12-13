@@ -4,14 +4,14 @@
 // leader brings new scores, so a faction's course can change overnight.
 
 import type { Decision, DecisionOption, Faction, Person, World } from './types.ts';
-import { TRAITS, REALM_KEYS } from './types.ts';
+import { TRAITS, REALM_KEYS, XUN_PER_YEAR } from './types.ts';
 import { cursor, div, clamp, rand } from './util.ts';
 import { t, type Tuning, DEFAULT_SIM_TUNING } from './tuning.ts';
 import { age, alive, newPerson, rollRoots, fullName } from './people.ts';
 import { record } from './chronicle.ts';
 import { relation, foundFamily, remember, die, takenInBy, enrol, grievance } from './life.ts';
 import { force, battle } from './conflict.ts';
-import { believed } from './intel.ts';
+import { believed, type Estimate } from './intel.ts';
 import { hasSteward } from './economy.ts';
 import { isBlood, legitimacy, kinIn, closeKin } from './lineage.ts';
 import { distanceToSeat, travelDays } from './reach.ts';
@@ -95,6 +95,8 @@ interface Situation {
   prizes: Map<number, number>; // the best county each neighbour holds within our reach, by value
   threat: number; // the worst power edge a hostile neighbour has over us, in tens of percent
   unrest: number; // the most restless county we hold
+  intel: Map<number, Estimate>; // what we believe of each neighbour, looked up once per council
+  cultivators: number; // our cultivators past Body Constitution
 }
 
 function neighbours(w: World, f: Faction, people: Person[]): number[] {
@@ -156,7 +158,7 @@ function score(w: World, T: Tuning, f: Faction, p: Person, o: DecisionOption, s:
   let peril = 0;
   let ruin = 0;
   if ((o.kind === 'raid' || o.kind === 'war') && o.target >= 0) {
-    const theirBest = believed(w, T, f, o.target).best ?? 0;
+    const theirBest = (s.intel.get(o.target) ?? believed(w, T, f, o.target)).best ?? 0;
     if (theirBest >= t(T, 'duel.minRealm')) {
       const home = s.fields.get(o.target) === w.factions[o.target].seat;
       if (s.best < theirBest) peril = t(T, 'decision.peril.outmatched') + pc(q.prudence, 'decision.peril.prudence');
@@ -177,7 +179,7 @@ function score(w: World, T: Tuning, f: Faction, p: Person, o: DecisionOption, s:
       break;
     case 'raid':
       // Loot within reach, as far as the raider can guess it, times the chance of getting it.
-      const loot = div(Math.min(believed(w, T, f, o.target).stones, t(T, 'decision.raid.lootCap')) * t(T, 'decision.raid.loot') * share, 100000);
+      const loot = div(Math.min((s.intel.get(o.target) ?? believed(w, T, f, o.target)).stones, t(T, 'decision.raid.lootCap')) * t(T, 'decision.raid.loot') * share, 100000);
       u += t(T, 'decision.raid.base') + loot + pc(q.greed, 'decision.raid.greed') + pc(q.ruthlessness, 'decision.raid.ruthlessness') + pc(q.prudence, 'decision.raid.prudence') + pc(g, 'decision.raid.grudge') + edge * t(T, 'decision.raid.edge') + pc(rel, 'decision.raid.relation') + (s.shortage ? t(T, 'decision.raid.shortage') : 0);
       if (share < t(T, 'decision.acceptRatio')) u -= 1000;
       break;
@@ -196,8 +198,7 @@ function score(w: World, T: Tuning, f: Faction, p: Person, o: DecisionOption, s:
       u = t(T, 'decision.ally.base') + pc(q.prudence, 'decision.ally.prudence') + pc(q.loyalty, 'decision.ally.loyalty') + pc(rel, 'decision.ally.relation') + pc(q.pride, 'decision.ally.pride') + s.threat * t(T, 'decision.ally.threat');
       break;
     case 'recruit': {
-      const cultivators = w.living.filter((x) => x.faction === f.id && alive(x) && x.realm >= 2).length;
-      u = t(T, 'decision.recruit.base') + pc(q.ambition, 'decision.recruit.ambition') + (cultivators < 8 ? t(T, 'decision.recruit.understaffed') : 0) + (f.stones >= t(T, 'recruit.cost') * t(T, 'recruit.youths') ? 0 : -200);
+      u = t(T, 'decision.recruit.base') + pc(q.ambition, 'decision.recruit.ambition') + (s.cultivators < 8 ? t(T, 'decision.recruit.understaffed') : 0) + (f.stones >= t(T, 'recruit.cost') * t(T, 'recruit.youths') ? 0 : -200);
       break;
     }
   }
@@ -208,8 +209,13 @@ function score(w: World, T: Tuning, f: Faction, p: Person, o: DecisionOption, s:
 
 function situation(w: World, T: Tuning, f: Faction, near: number[]): Situation {
   const powers = new Map<number, number>();
+  const intel = new Map<number, Estimate>();
   // Others' strength as we believe it; our own we know.
-  for (const g of near) powers.set(g, believed(w, T, f, g).power);
+  for (const g of near) {
+    const e = believed(w, T, f, g);
+    intel.set(g, e);
+    powers.set(g, e.power);
+  }
   const own = force(w, T, f.id).total;
   let threat = 0;
   for (const g of near) if ((f.relations[g]?.value ?? 0) < 0) threat = Math.max(threat, div(((powers.get(g) ?? 0) - own) * 10, Math.max(1, own)));
@@ -226,7 +232,8 @@ function situation(w: World, T: Tuning, f: Faction, near: number[]): Situation {
   const champ = mineForce.fighters.slice().sort((x, y) => personPower(w, T, y) - personPower(w, T, x) || x.id - y.id)[0];
   const fields = new Map<number, number>();
   for (const g of near) fields.set(g, battlefield(w, T, f, w.factions[g]));
-  return { own, losses, shortage: !!f.shortage, powers, prizes, threat: clamp(threat, 0, 10), unrest, best: mineForce.best, champion: champ ? champ.id : -1, fields };
+  const cultivators = w.living.filter((x) => x.faction === f.id && alive(x) && x.realm >= 2).length;
+  return { own, losses, shortage: !!f.shortage, powers, prizes, threat: clamp(threat, 0, 10), unrest, best: mineForce.best, champion: champ ? champ.id : -1, fields, intel, cultivators };
 }
 
 /** Run a council: every voice scores every option; the weighted sum decides. */
@@ -440,8 +447,8 @@ export function act(w: World, T: Tuning, f: Faction, d: Decision): void {
   }
 }
 
-/** Each faction thinks once a year, on its own day, so the work is spread out (docs/02 §4). */
-export const decisionXun = (f: Faction) => (f.id * 7 + 3) % 36;
+/** Each faction settles its year and decides once a year, on its own xun, so the work is spread out (docs/02 §4). */
+export const decisionXun = (f: Faction) => (f.id * 7 + 3) % XUN_PER_YEAR;
 
 export function factionDecisions(w: World, T: Tuning, xun: number): void {
   for (const f of w.factions) {
@@ -693,8 +700,8 @@ function appointStewards(w: World, T: Tuning, f: Faction, people: Person[]): voi
   for (const c of w.counties) if (c.owner !== f.id && c.steward >= 0 && w.people[c.steward].faction === f.id) c.steward = -1;
 }
 
-/** Factions that fight the same enemy warm to each other: the beginning of a coalition. */
-function commonEnemies(w: World, T: Tuning): void {
+/** Factions that fight the same enemy warm to each other: the beginning of a coalition. Once a year, for all. */
+export function commonEnemies(w: World, T: Tuning): void {
   for (const h of w.factions) {
     if (h.ended >= 0) continue;
     const foes = Object.entries(h.relations)
@@ -999,10 +1006,16 @@ function desert(w: World, T: Tuning, f: Faction, people: Person[]): boolean {
   return true;
 }
 
-export function factionYear(w: World, T: Tuning): void {
-  commonEnemies(w, T);
+/**
+ * A faction's year, settled on its own xun before it decides (docs/02 §4): its house
+ * (succession, archivist, stewards, who moves out or deserts), dissent, heirs and
+ * challenges, plots, renown. With `xun`, only the factions whose xun it is; without, all
+ * of them, after the shared-foe pass that `commonEnemies` does once a year.
+ */
+export function factionYear(w: World, T: Tuning, xun?: number): void {
+  if (xun === undefined) commonEnemies(w, T);
   for (const f of w.factions) {
-    if (f.ended >= 0) continue;
+    if (f.ended >= 0 || (xun !== undefined && decisionXun(f) !== xun)) continue;
     let people = living(w, f.id);
     if (!people.length) {
       endFaction(w, f, 'its last member died');

@@ -24,7 +24,8 @@
     "lives": "node tools/lives.ts",
     "seclusion": "node tools/seclusion.ts",
     "temper": "node tools/temper.ts",
-    "wants": "node tools/wants.ts"
+    "wants": "node tools/wants.ts",
+    "smoothness": "node tools/smoothness.ts"
   },
   "engines": {
     "node": ">=22.18"

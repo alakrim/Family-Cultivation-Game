@@ -25,10 +25,13 @@ const has = (list: { kind: string; target: number }[] | undefined, kind: string,
 
 test('the grown hold a few wants and fears; children hold none', () => {
   const w = createWorld('Wants Test');
-  runYears(w, 30);
-  const weighed = w.year - 1; // wants are weighed at the start of the year, before the year counts up
-  const grown = w.living.filter((p) => alive(p) && weighed - p.born >= T['want.age']);
-  const young = w.living.filter((p) => alive(p) && weighed - p.born < T['want.age']);
+  runYears(w, 29);
+  const before = w.people.length; // everyone here when the year began has their own xun in it
+  runYears(w, 1);
+  const weighed = w.year - 1; // the year just run, in which each was weighed on their own xun
+  const there = w.living.filter((p) => alive(p) && p.id < before);
+  const grown = there.filter((p) => weighed - p.born >= T['want.age']);
+  const young = there.filter((p) => weighed - p.born < T['want.age']);
   assert.ok(grown.length && young.length);
   assert.ok(grown.every((p) => p.wants && p.wants.length <= T['want.held'] && p.fears && p.fears.length <= T['fear.held']));
   assert.ok(young.every((p) => !p.wants && !p.fears));

@@ -1,7 +1,7 @@
 // People: creation, roots, personality and the small facts everything else asks.
 
 import type { Element, Person, Personality, Realm, World } from './types.ts';
-import { REALM_KEYS, TRAITS } from './types.ts';
+import { REALM_KEYS, TRAITS, XUN_PER_YEAR } from './types.ts';
 import { cursor, clamp, div } from './util.ts';
 import { givenName } from './names.ts';
 import { t, type Tuning } from './tuning.ts';
@@ -12,6 +12,12 @@ const VARIANTS: Element[] = ['wind', 'thunder', 'ice', 'void', 'light'];
 
 export const age = (w: World, p: Person) => w.year - p.born;
 export const alive = (p: Person) => p.died < 0;
+/**
+ * The xun of the year on which a person does their own yearly reckoning (docs/02 §4):
+ * takes in the year, weighs wants and fears, withdraws or comes out, cultivates and
+ * tries to cross. Spread by id, so no single tick does everyone's.
+ */
+export const ownXun = (p: Person) => p.id % XUN_PER_YEAR;
 export const realmKey = (r: Realm) => REALM_KEYS[r];
 export const rootCount = (p: Person) => Object.values(p.roots).reduce((a, b) => a + (b ?? 0), 0);
 export const depthIn = (p: Person, e: Element | null) => (e ? p.roots[e] ?? 0 : 0);

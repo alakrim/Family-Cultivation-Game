@@ -1,6 +1,12 @@
+**Result:** of the 36 centuries, none stagnated and none collapsed (fewer than 4 factions or 150 people). One ended under a great power holding 60% of the land: seed "Equilibrium 12" at year 300 (26%, 50%, 60% at the end of each century). It did not last: followed to year 600, the largest share went 37%, 53%, 36%. This is with the smoother clock (§1.1); just before it, the most any faction held was 44%. The clock changes each seed's history; over 24 other seeds the first century is the same on average (§1.1). Earlier: with life moving temperament (doc 06 §3.1), the later centuries grew livelier, and one stagnant century before it (seed "Equilibrium 10", years 100–199, eight powers deterring one another) went away. No one reaches Yang Spirit within 300 years in any seed. Compared with Draft 3 (same script):
+- **More factions.** A median of 16 factions in the third century, against 12. A small house faces only the part of a great sect's strength that can reach it (§6.2).
+- **More families than in Draft 3.** A median of 7 in the third century, against 3, though poor, landless families now fade (§2.2).
+- **About as much war.** Median wars per century 25 / 14 / 21, against 28 / 19 / 15. Experts deter attacks on their homes (§6.1), stay out of border fights, and fight each other over treasures instead (§6.3).
+- **Growth checked.** The median alive in the third century is 866, against 782 in Draft 3 and 1,118 before provision (§2.2).
+
 # 05: The Simulation Core
 
-> **Status:** Draft 4 for owner review. Draft 4 adds the heights (§6.1): small gaps between experts of one realm, duels that lay the land waste and wound the winner, and councils that fear a rival's great cultivator. It makes pay real (§4): escort work is limited, and the unpaid leave. It makes land a burden and keeps experts to their cultivation (§6.2). It makes the heights need rare treasures and few seats (§6.3). It checks families by what they can provide (§2.2) and lets people work for a living (§4). People now go into seclusion (doc 06 §3.6). Draft 3 added, from the owner's answers, blood and roof in families (§5.4), customs of succession in sects (§5.5), the price of mortal kin (§2.1) and a leader's standing: renown, devotion, plots and coups (§5.6). It re-measures everything. Draft 2 added beliefs about other factions (§5.3) and stewards who hold the land (§4, §5.2). This is the first running version of the living world described in `00-north-star.md` and `02-simulation-architecture.md`. It runs 300 years of a 75-county province in about 4.5 seconds on the development machine (§10). Every number is a placeholder in `data/tuning/sim.json`. The numbers in this doc come from `npm run world`, `npm run provision`, `npm run equilibrium`, `npm run leaders`, `npm run succession`, `npm run mercy`, `npm run standing`, `npm run heights`, `npm run land` and `npm run treasures`.
+> **Status:** Draft 4 for owner review. Since Draft 4 the year's work is spread over its ticks for in-game smoothness: each person and each faction has a xun of its own (§1, §1.1). Draft 4 adds the heights (§6.1): small gaps between experts of one realm, duels that lay the land waste and wound the winner, and councils that fear a rival's great cultivator. It makes pay real (§4): escort work is limited, and the unpaid leave. It makes land a burden and keeps experts to their cultivation (§6.2). It makes the heights need rare treasures and few seats (§6.3). It checks families by what they can provide (§2.2) and lets people work for a living (§4). People now go into seclusion (doc 06 §3.6). Draft 3 added, from the owner's answers, blood and roof in families (§5.4), customs of succession in sects (§5.5), the price of mortal kin (§2.1) and a leader's standing: renown, devotion, plots and coups (§5.6). It re-measures everything. Draft 2 added beliefs about other factions (§5.3) and stewards who hold the land (§4, §5.2). This is the first running version of the living world described in `00-north-star.md` and `02-simulation-architecture.md`. It runs 300 years of a 75-county province in about 11 seconds on the development machine, with no tick much heavier than another (§1.1, §10). Every number is a placeholder in `data/tuning/sim.json`. The numbers in this doc come from `npm run world`, `npm run provision`, `npm run equilibrium`, `npm run leaders`, `npm run succession`, `npm run mercy`, `npm run standing`, `npm run heights`, `npm run land`, `npm run treasures` and `npm run smoothness`.
 > **Code:** `src/sim/` (see §11 for the file map). **Tests:** `tests/sim-*.test.ts`.
 
 ---
@@ -19,15 +25,59 @@ npm run world -- "Crimson Winter" 300 --level 1 --faction 0   # one faction's wh
 
 ## 1. The year
 
-One tick is one *xun* (ten days); 36 make a year (doc 02 §4). Yearly work is spread out so no tick does everything.
+One tick is one *xun* (ten days); 36 make a year (doc 02 §4). The year's work is spread over its ticks so that no tick does much (§1.1).
 
 | When | What happens | Code |
 |---|---|---|
-| Xun 0 | Deaths, children grow up, births, marriages, rogues appear and join or found factions, memories fade, then the faction year: succession, archivists, doctrine, dissent, challenges, schisms | `life.ts`, `factions.ts` |
-| Each faction's own xun, `(id × 7 + 3) mod 36` | Its council meets and acts | `factions.ts` |
-| Xun 24 | Cultivation and breakthroughs | `cultivation.ts` |
+| Xun 0 | The dead leave the list of the living; factions at war with the same foe warm to each other; deaths; children grow up; births | `life.ts`, `factions.ts` |
+| Xun 9 | Marriages; rogues appear and join or found factions | `life.ts` |
+| Xun 18 | Each faction forms its beliefs about the others (§5.3) | `intel.ts` |
+| Xun 22 | Rare treasures: the dead's pass on, new ones appear, stores hand them out, the seekers go (§6.3) | `treasures.ts` |
 | Xun 27 | Harvest, veins, unrest, revolts, upkeep | `economy.ts` |
+| Each person's own xun, `id mod 36` | They take in last year (temperament, doc 06 §3.1), their memories fade, they weigh wants and fears (doc 06 §3.3), they withdraw or come out (doc 06 §3.6), cultivate and try to cross | `temper.ts`, `life.ts`, `wants.ts`, `seclusion.ts`, `cultivation.ts` |
+| Each faction's own xun, `(id × 7 + 3) mod 36` | It settles its year (succession, archivist, doctrine, stewards, who moves out or deserts, dissent, heirs, challenges, plots, renown), then its council meets and acts | `factions.ts` |
+| Xun 35 | What was seen this year spreads (doc 08) | `news/` |
 | End of year | The year's state hash is stored | `step.ts` |
+
+### 1.1 Smooth ticks
+
+The owner: what matters is in-game smoothness; a whole run may take up to about 45 s on the development machine. The game steps one tick at a time, up to 8 a second in play and as fast as it can when advancing (doc 02 §4.1). A tick that does a whole year's work at once is a stall the player feels.
+
+Until now, two ticks did most of the year's work: xun 0 (everyone's year, every faction's year) and xun 24 (everyone's cultivation). Now each person and each faction has a xun of its own, and the world's own passes have one each. `npm run smoothness` times every tick of a 300-year run of "Crimson Winter", counting from year 100:
+
+| | Before | Now |
+|---|---|---|
+| Median tick | 0.0 ms | 1.1 ms |
+| 95th percentile | 5.8 ms | 3.1 ms |
+| 99th percentile | 9.3 ms | 4.6 ms |
+| Worst tick | 18.2 ms | 10.8 ms |
+| The heaviest xun's share of the year's work | 42% (xun 0), then 36% (xun 24) | 7% (xun 9) |
+| Ordinary ticks' share of the year's work | 18% | 72% |
+| Average year | 18.7 ms | 37.8 ms |
+
+The worst tick is mostly a garbage-collection pause, which lands on any tick. The scheduled heavy ticks are now marriages (xun 9), births and deaths (xun 0) and beliefs about others (xun 18), each about 2–3 ms. Under the new clock "Crimson Winter" took a different course: 1,108 people alive at the end, against 893, and 26 factions against 11, so its average year costs more. Over many seeds the worlds are the same size (below).
+
+**Does the order change the world?** A person now cultivates and faces their year on their own xun, and a faction settles its year just before it decides. That changes each seed's history, as any change does. It does not change the kind of world:
+
+| Over 24 new seeds, first century (mean) | Before | Now |
+|---|---|---|
+| People alive | 539 | 537 |
+| Wars declared | 23.0 | 24.2 |
+| Counties changing hands | 46.6 | 48.2 |
+| Factions alive | 10.4 | 10.6 |
+| Factions ended | 9.9 | 9.6 |
+| Changes of leader | 24.5 | 24.4 |
+
+Over 12 seeds and 300 years the measures stay in the same ranges (§8). The whole of `npm run equilibrium` takes 98 s against 79 s, about a quarter more: going over the living once per xun costs more than once a year, and the worlds of these 12 seeds came out a little larger.
+
+**Same answers, less work.** Some of the time was saved without changing any outcome (the state hashes are the same before and after):
+- a council looks up what it believes of each neighbour once, not once per councillor and option;
+- a faction with no estimate of another counts only that faction's strength, not the whole world's;
+- beliefs about others find where each faction's people are in one pass, not one per faction;
+- a marriage judge reads their house's doctrine once, not once per candidate;
+- the random number helper keeps the hashes of the strings it sees again and again.
+
+The rule for later work: anything done once a year for everyone goes on each person's or faction's own xun; anything done once a year for the world gets a xun of its own, away from the others. Nothing the simulation decides with is kept between ticks outside the saved state, so a save taken mid-year carries on exactly.
 
 ## 2. People
 
@@ -458,15 +508,15 @@ A simulated world can die in three ways: it **stagnates** (nothing happens), it 
 
 | Measure | Century 1 | Century 2 | Century 3 |
 |---|---|---|---|
-| Factions alive | 8 / 13 / 20 | 7 / 14 / 20 | 6 / 15 / 27 |
-| Of them families | 3 / 8 / 13 | 1 / 8 / 15 | 1 / 7 / 20 |
-| Largest faction's share of counties (%) | 16 / 22 / 26 | 20 / 32 / 40 | 28 / 37 / 44 |
-| Wars declared | 19 / 26 / 32 | 7 / 16 / 44 | 5 / 19 / 45 |
-| Counties changing hands | 28 / 50 / 66 | 8 / 32 / 79 | 6 / 37 / 86 |
-| New factions (schisms, foundings) | 2 / 4 / 11 | 0 / 6 / 18 | 2 / 7 / 21 |
-| Factions ended | 6 / 8 / 16 | 2 / 7 / 18 | 2 / 5 / 14 |
-| People alive | 415 / 533 / 842 | 541 / 732 / 1450 | 585 / 951 / 1477 |
-| Changes of leader | 17 / 28 / 44 | 6 / 15 / 38 | 5 / 18 / 45 |
+| Factions alive | 8 / 12 / 16 | 5 / 14 / 20 | 10 / 16 / 26 |
+| Of them families | 4 / 6 / 10 | 0 / 6 / 14 | 2 / 7 / 16 |
+| Largest faction's share of counties (%) | 14 / 25 / 32 | 25 / 34 / 50 | 24 / 40 / 60 |
+| Wars declared | 12 / 25 / 33 | 4 / 14 / 31 | 2 / 21 / 36 |
+| Counties changing hands | 19 / 43 / 61 | 6 / 33 / 56 | 3 / 30 / 60 |
+| New factions (schisms, foundings) | 1 / 2 / 5 | 1 / 4 / 17 | 3 / 8 / 17 |
+| Factions ended | 6 / 8 / 11 | 1 / 5 / 15 | 1 / 4 / 11 |
+| People alive | 406 / 687 / 1075 | 515 / 847 / 1527 | 592 / 866 / 1498 |
+| Changes of leader | 14 / 29 / 33 | 3 / 14 / 31 | 5 / 21 / 35 |
 | Highest realm alive | 4 / 4 / 4 | 4 / 4 / 4 | 4 / 4 / 4 |
 
 **Result:** of the 36 centuries, none stagnated, none collapsed (fewer than 4 factions or 150 people), and none ended under a great power holding 60% of the land; the most any faction held was 44%. This is with life moving temperament (doc 06 §3.1). Just before it, one century stagnated: seed "Equilibrium 10", years 100–199, where eight powers, each with a Spirit Refinement expert, deterred one another and kept to themselves, made likelier by seclusion (doc 06 §3.6). With temperament moved by life, the later centuries are livelier: a median of 7 new factions in the third century against 5, and more changes of hands. No one reached Yang Spirit within 300 years in any seed, against one seed before. Compared with Draft 3 (same script):
@@ -541,14 +591,14 @@ Under hawkish leaders, the same factions in the same worlds declare nearly 4 tim
 | Few reach high realms | In 300 years the highest realm alive is Spirit Refinement, sometimes Yang Spirit; nobody reaches Return to the Void | Owner's call (§12 Q4) |
 | Names don't change | A family keeps its founder's name even when in-laws lead it | Owner's call |
 | Families can still die out | Fewer do since Draft 4 (§8), but most family endings are still "no one left who could cultivate": the bloodline runs out of rooted members. Families depend on births and marriages; sects recruit | Look at roots inheritance and family size before the player depends on it |
-| Speed | About 4.5 s for 300 years of a whole province on the development machine, against 2.8 s at Draft 3 on the same machine. The cost follows the number of people, which has grown (§8). Unmeasured on a phone | Measure on a phone with the map; decide what limits a family's growth (§12) |
+| Speed | About 11 s for 300 years of "Crimson Winter" on the development machine, which now grows larger (§1.1); 98 s for `npm run equilibrium`. The year's work is spread over its ticks: the median tick is about 1 ms and the slowest 1% under 5 ms (§1.1). The cost follows the number of people and factions. Unmeasured on a phone | Measure on a phone with the map; decide what limits a family's growth (§12) |
 
 ## 11. Files
 
 | File | What it does |
 |---|---|
 | `src/sim/world.ts` | Creates a world: laws, counties, veins, sects, families, companies, rogues, their beliefs and records |
-| `src/sim/step.ts` | The clock: `step`, `runYears`, the yearly hash |
+| `src/sim/step.ts` | The clock: `step`, `runYears`, which xun each yearly pass runs on (§1), the yearly hash |
 | `src/sim/life.ts` | Death, births, roots, growing up, marriage, rogues, founding families, memories |
 | `src/sim/cultivation.ts` | Cultivation speed, time spent ruling, breakthroughs on beliefs |
 | `src/sim/economy.ts` | Harvest, veins, reach, unrest, revolt, work, escort work, upkeep, provision |
@@ -576,6 +626,7 @@ Under hawkish leaders, the same factions in the same worlds declare nearly 4 tim
 | `tools/land.ts` | `npm run land` |
 | `tools/treasures.ts` | `npm run treasures` |
 | `tools/provision.ts` | `npm run provision` |
+| `tools/smoothness.ts` | `npm run smoothness` (§1.1) |
 
 ## 12. Decisions and questions for the owner
 

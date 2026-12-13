@@ -97,23 +97,21 @@ export function yearsToNextRealm(w: World, T: Tuning, p: Person, pace = speed(w,
 }
 
 /** Who holds a grudge against whom, as the one who did the wrong knows it: target id -> [holder, grievance]. */
-function grudgesAgainst(w: World): Map<number, [Person, number][]> {
+function grudgesAgainst(w: World, against: Set<number> | null): Map<number, [Person, number][]> {
   const by = new Map<number, [Person, number][]>();
   for (const q of w.living) {
     if (!alive(q)) continue;
-    const seen = new Set<number>();
     for (const m of q.memories) {
-      if (m.weight >= 0 || m.person < 0 || m.person === q.id || seen.has(m.person)) continue;
-      seen.add(m.person);
-      const list = by.get(m.person) ?? [];
-      list.push([q, grievance(q, m.person)]);
-      by.set(m.person, list);
+      if (m.weight >= 0 || m.person < 0 || m.person === q.id || (against && !against.has(m.person))) continue;
+      const list = by.get(m.person);
+      if (!list) by.set(m.person, [[q, grievance(q, m.person)]]);
+      else if (list[list.length - 1][0] !== q) list.push([q, grievance(q, m.person)]); // once per holder
     }
   }
   return by;
 }
 
-/** How the rest of the world stands toward a person, worked out once a year for everyone. */
+/** How the rest of the world stands toward a person, worked out for those weighed on this xun. */
 interface Context {
   grudges: Map<number, [Person, number][]>;
   leaders: Set<number>;
@@ -220,12 +218,17 @@ const strongest = <K extends string>(list: Held<K>[], min: number, n: number): H
     .sort((a, b) => b.weight - a.weight || a.kind.localeCompare(b.kind) || a.target - b.target)
     .slice(0, n);
 
-/** Once a year: every grown person weighs what they want and what they fear, and holds the strongest few. */
-export function wantsYear(w: World, T: Tuning): void {
-  const cx: Context = { grudges: grudgesAgainst(w), leaders: new Set(w.factions.filter((f) => f.ended < 0 && f.leader >= 0).map((f) => f.leader)) };
+/**
+ * Once a year, on their own xun: every grown person weighs what they want and what they
+ * fear, and holds the strongest few. `who`: those whose own xun it is (docs/02 §4);
+ * everyone by default.
+ */
+export function wantsYear(w: World, T: Tuning, who: Person[] = w.living): void {
+  const against = who === w.living ? null : new Set(who.map((p) => p.id));
+  const cx: Context = { grudges: grudgesAgainst(w, against), leaders: new Set(w.factions.filter((f) => f.ended < 0 && f.leader >= 0).map((f) => f.leader)) };
   const K = knobs(T);
   const grown = K['want.age'];
-  for (const p of w.living) {
+  for (const p of who) {
     if (!alive(p) || age(w, p) < grown) {
       delete p.wants;
       delete p.fears;

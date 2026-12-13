@@ -57,10 +57,14 @@ function years(w: World, T: Tuning, p: Person, why: SeclusionWhy): number {
 
 const PHRASE: Record<SeclusionWhy, string> = { wounds: 'to heal their wounds', bottleneck: 'at a bottleneck', art: 'to hone their arts', gains: 'to cultivate' };
 
-/** Each year, before cultivation: some come out, some go in, and the withdrawn calm their hearts. */
-export function seclusion(w: World, T: Tuning): void {
+/**
+ * Each year, on a person's own xun, before they cultivate: some come out, some go in, and
+ * the withdrawn calm their hearts. `who`: those whose own xun it is (docs/02 §4);
+ * everyone by default.
+ */
+export function seclusion(w: World, T: Tuning, who: Person[] = w.living): void {
   const held = posts(w);
-  for (const p of w.living) {
+  for (const p of who) {
     if (!alive(p)) continue;
     const s = p.secluded;
     if (s) {

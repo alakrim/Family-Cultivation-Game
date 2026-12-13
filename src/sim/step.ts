@@ -1,13 +1,18 @@
 // The clock (docs/02 §4). One tick is one xun, ten days; 36 make a year.
-// Yearly work is spread over the year so no single tick does everything.
+// Yearly work is spread over the year so no single tick does much (docs/05 §10,
+// `npm run smoothness`): each person reckons their year on their own xun, each
+// faction settles its year and decides on its own xun, and the world's own yearly
+// passes each have a xun of their own.
 
 import type { World } from './types.ts';
+import { XUN_PER_YEAR } from './types.ts';
 import { hashString } from './util.ts';
+import { ownXun } from './people.ts';
 import { type Tuning, DEFAULT_SIM_TUNING } from './tuning.ts';
 import { deaths, births, growUp, marriages, rogues, fadeMemories } from './life.ts';
 import { cultivate, breakthroughs } from './cultivation.ts';
 import { economy } from './economy.ts';
-import { factionYear, factionDecisions } from './factions.ts';
+import { factionYear, factionDecisions, commonEnemies } from './factions.ts';
 import { observeOthers } from './intel.ts';
 import { treasureYear } from './treasures.ts';
 import { seclusion } from './seclusion.ts';
@@ -15,7 +20,10 @@ import { temperYear } from './temper.ts';
 import { wantsYear } from './wants.ts';
 import { newsYear, newsDigest } from './news/index.ts';
 
-export const XUN_PER_YEAR = 36;
+export { XUN_PER_YEAR };
+
+/** The xun of the year on which each of the world's own yearly passes runs. */
+export const WORLD_XUN = { lives: 0, marriages: 9, intel: 18, treasures: 22, economy: 27, news: XUN_PER_YEAR - 1 } as const;
 
 /** A compact, stable picture of the state, hashed once a year to catch any drift. */
 export function stateDigest(w: World): string {
@@ -28,28 +36,34 @@ export function stateDigest(w: World): string {
 
 export function step(w: World, T: Tuning = DEFAULT_SIM_TUNING): void {
   const xun = w.tick % XUN_PER_YEAR;
-  if (xun === 0) {
+  // The world's year, one pass to a xun.
+  if (xun === WORLD_XUN.lives) {
     w.living = w.living.filter((p) => p.died < 0);
-    temperYear(w, T);
+    commonEnemies(w, T);
     deaths(w, T);
     growUp(w, T);
     births(w, T);
+  }
+  if (xun === WORLD_XUN.marriages) {
     marriages(w, T);
     rogues(w, T);
-    fadeMemories(w, T);
-    factionYear(w, T);
-    observeOthers(w, T);
-    wantsYear(w, T);
   }
+  if (xun === WORLD_XUN.intel) observeOthers(w, T);
+  if (xun === WORLD_XUN.treasures) treasureYear(w, T);
+  if (xun === WORLD_XUN.economy) economy(w, T);
+  // Each person's year, on their own xun: take in the year, let memories fade, weigh
+  // wants and fears, withdraw or come out, cultivate, try to cross.
+  const due = w.living.filter((p) => ownXun(p) === xun);
+  temperYear(w, T, due);
+  fadeMemories(w, T, due);
+  wantsYear(w, T, due);
+  seclusion(w, T, due);
+  cultivate(w, T, due);
+  breakthroughs(w, T, due);
+  // Each faction's year, on its own xun: settle its house, then decide.
+  factionYear(w, T, xun);
   factionDecisions(w, T, xun);
-  if (xun === 24) {
-    seclusion(w, T);
-    treasureYear(w, T);
-    cultivate(w, T);
-    breakthroughs(w, T);
-  }
-  if (xun === 27) economy(w, T);
-  if (xun === XUN_PER_YEAR - 1) newsYear(w, T); // last, so it sees the whole year
+  if (xun === WORLD_XUN.news) newsYear(w, T); // last, so it sees the whole year
   w.tick++;
   if (w.tick % XUN_PER_YEAR === 0) {
     w.hashes.push(hashString(stateDigest(w)));

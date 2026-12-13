@@ -87,18 +87,20 @@ export function learn(w: World, T: Tuning, p: Person, kind: string, scale = 100)
 }
 
 /**
- * Once a year, first thing: everyone takes in last year. Memories count by how much they
- * weigh (a grudge of 50 counts in full); things that befell them count in full.
+ * Once a year, on their own xun, each person takes in what they went through: last year's
+ * memories, and what befell them since their last reckoning. Memories count by how much
+ * they weigh (a grudge of 50 counts in full); things that befell them count in full.
+ * `who`: those whose own xun it is (docs/02 §4); everyone by default.
  */
-export function temperYear(w: World, T: Tuning): void {
+export function temperYear(w: World, T: Tuning, who: Person[] = w.living): void {
   if (!t(T, 'temper.percent')) {
-    for (const p of w.living) delete p.lately;
+    for (const p of who) delete p.lately;
     return;
   }
   const last = w.year - 1;
   const unit = t(T, 'temper.weightUnit');
   const leaders = new Set(w.factions.filter((f) => f.ended < 0 && f.leader >= 0).map((f) => f.leader));
-  for (const p of w.living) {
+  for (const p of who) {
     if (!alive(p)) continue;
     for (const m of p.memories) {
       if (m.year !== last) continue;

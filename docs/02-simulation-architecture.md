@@ -107,7 +107,7 @@ People are **promoted** from a cohort to a notable when it matters: a child test
 ## 4. Time
 
 - **Tick = 1 xun (ten days).** Three xun make a month and 36 make a year. The 24 solar terms fall within this calendar.
-- **Staggered thinking:** a Tier A agent thinks when `(id + tick) % period == 0`, so the work is spread evenly across ticks.
+- **Staggered thinking:** a Tier A agent thinks when `(id + tick) % period == 0`, so the work is spread evenly across ticks. As built (`05` §1.1): each person reckons their year on their own xun (`id mod 36`), each faction settles its year and decides on its own xun, and each of the world's yearly passes has a xun of its own. `npm run smoothness` measures it.
 
 ### 4.1 Time controls: both modes, in game
 

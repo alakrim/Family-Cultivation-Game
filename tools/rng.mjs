@@ -33,12 +33,26 @@ function fmix(h) {
   return h >>> 0;
 }
 
-const key32 = (k) => (typeof k === 'string' ? str32(k) : k >>> 0);
+// The hash of a string never changes, and the same few strings (seeds, stream names,
+// kinds) are hashed again and again: keep them. Cleared when it grows, so names made
+// on the fly cannot fill memory. Only speed changes, never a value.
+const STR32 = new Map();
+function str32Kept(s) {
+  let h = STR32.get(s);
+  if (h === undefined) {
+    h = str32(s);
+    if (STR32.size >= 4096) STR32.clear();
+    STR32.set(s, h);
+  }
+  return h;
+}
+
+const key32 = (k) => (typeof k === 'string' ? str32Kept(k) : k >>> 0);
 
 /** A uint32 that depends only on (seed, stream, keys). */
 export function rand(seed, stream, ...keys) {
   let h = mix(0x9e3779b9, key32(seed));
-  h = mix(h, str32(stream));
+  h = mix(h, str32Kept(stream));
   for (const k of keys) h = mix(h, key32(k));
   return fmix(h ^ (keys.length + 2));
 }

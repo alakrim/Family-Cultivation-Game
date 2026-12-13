@@ -89,7 +89,7 @@ The owner: "Maybe predispositions rolled at birth, but individual experiences wi
 
 The owner on loyalty: "Hard times should erode loyalty, yes, but not too much. It should be a slow element to erode loyalty; other things should have a more drastic effect, such as betraying family members, public humiliation."
 
-**When.** Once a year, first thing, everyone takes in the year before:
+**When.** Once a year, on their own xun (doc 05 §1), each person takes in the year before:
 - **Memories they formed** (betrayed, humiliated, kin killed…), counted by how heavy they are. A memory of weight 50 counts as one full lesson; a heavier one counts up to twice. A wrong done by their own close kin teaches a second lesson on top (below).
 - **What befell them:** battles, wounds, breakthroughs, a marriage, a child, the death of someone close, joining a plot. Each kind counts once a year, however often it came.
 - **How they lived:** hard times or plenty in their household (from age 6), ruling, seclusion.
