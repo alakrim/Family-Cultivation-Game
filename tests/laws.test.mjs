@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { rand, str32, cursor } from '../tools/rng.mjs';
 import { LIBRARY, CORE, OPTIONAL, ALMANAC, DEFAULT_TUNING, generateLaws, describeLaw, asTaught, breakthroughEffects, applyLaws, folkVein } from '../tools/laws.mjs';
-import { distribution } from '../tools/breakthrough.mjs';
+import { distribution, modifiers } from '../tools/breakthrough.mjs';
 
 const SEEDS = Array.from({ length: 300 }, (_, i) => i);
 const WORLDS = SEEDS.map((s) => generateLaws(s));
@@ -120,6 +120,17 @@ test('effects: tides help at the true peak and hurt at the opposite term', () =>
   // A world where the almanac is wrong about Water: its "peak" gives nothing.
   const shifted = world({ tides: { peaks: { ...ALMANAC, water: 3 }, strength: 3 } });
   assert.equal(breakthroughEffects(shifted, { ...water, term: ALMANAC.water }).parts.tide, 0);
+});
+
+test('effects: the world\'s laws weigh more at each higher crossing', () => {
+  const w = WORLDS.find((x) => lawOf(x, 'tides').strength === 3);
+  const peak = lawOf(w, 'tides').peaks.water;
+  const c = { roots: { water: 2 }, method: 'water' };
+  const at = (crossing, term) => modifiers(applyLaws(w, c, { crossing, term, veinElement: 'water', recipe: null }));
+  const gains = ['foundation', 'refinement', 'yangspirit', 'returnvoid'].map((x) => at(x, peak).total - at(x, (peak + 6) % 24).total);
+  for (let i = 1; i < gains.length; i++) assert.ok(gains[i] > gains[i - 1], `knowing the peak is worth more higher up: ${gains}`);
+  assert.equal(at('foundation', peak).parts.vein, 2, 'Foundation: the reference weights');
+  assert.ok(at('refinement', peak).parts.vein > 2);
 });
 
 test('effects: veins follow the five phases unless the world flips them', () => {

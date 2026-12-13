@@ -470,7 +470,8 @@ export function applyLaws(world, candidate, s, T = DEFAULT_TUNING) {
   const e = breakthroughEffects(world, { roots: candidate.roots, element: candidate.method, ...s }, T);
   const quality = candidate.elixir ?? 'proper';
   const elixir = quality === 'blood' || ELIXIR_ORDER.indexOf(quality) <= ELIXIR_ORDER.indexOf(e.elixirCap) ? quality : e.elixirCap;
-  return { ...candidate, world: e.world, vein: e.vein, elixir, noRoom: e.noRoom, voidLight: e.voidLight, noDeviation: e.noDeviation };
+  const lawScale = T[`effect.lawScale.${s.crossing}`] ?? 100;
+  return { ...candidate, world: e.world, vein: e.vein, elixir, noRoom: e.noRoom, voidLight: e.voidLight, noDeviation: e.noDeviation, lawScale };
 }
 
 const isMain = process.argv[1] && import.meta.url.endsWith(process.argv[1].split('/').pop());

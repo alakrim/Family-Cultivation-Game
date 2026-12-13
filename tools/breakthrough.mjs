@@ -60,19 +60,23 @@ export function modifiers(c, t = DEFAULT_TUNING) {
   const roots = c.roots ?? { fire: 1 };
   const depth = c.method ? roots[c.method] ?? 0 : 0;
   const h = t['hidden.range'];
+  // How strongly the world's laws (veins, tides, ...) weigh on this attempt, in %.
+  // Set per crossing by tools/laws.mjs: the higher the realm, the more heaven
+  // and earth answer, so the more it matters to know how they really work.
+  const scale = c.lawScale ?? 100;
   const parts = {
     rootDepth: t[`depth.${Math.min(depth, 5)}`],
     rootHarmony: harmony(roots, t, c.voidLight),
     base: floorDiv(Math.min(Math.max((c.base ?? 100) - 100, 0), t['base.overshootCap']), t['base.perPoint']),
     heartDemons: -floorDiv(Math.max((c.heartDemons ?? t['heartDemons.free']) - t['heartDemons.free'], 0), t['heartDemons.perPoint']),
     elixir: t[`elixir.${c.elixir ?? 'proper'}`],
-    vein: t[`vein.${c.vein ?? 'neutral'}`],
+    vein: floorDiv(t[`vein.${c.vein ?? 'neutral'}`] * scale, 100),
     timing: t['timing.perStep'] * (c.timing ?? 0),
     method: -floorDiv(100 - (c.methodComplete ?? 100), t['method.perPoint']),
     daoInjuries: -t['daoInjury.penalty'] * (c.daoInjuries ?? 0),
     // This world's own laws (tides, comet, company, ground...): computed by
     // tools/laws.mjs from the situation, unknown to everyone in the world.
-    world: c.world ?? 0,
+    world: floorDiv((c.world ?? 0) * scale, 100),
     // Hidden personal factors: not visible to anyone in the world.
     comprehension: clamp(c.comprehension ?? 0, -h, h),
     fortune: clamp(c.fortune ?? 0, -h, h),

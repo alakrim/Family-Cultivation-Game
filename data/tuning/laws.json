@@ -40,6 +40,12 @@
     "effect.twin": { "label": "Bonds law: twin breakthroughs", "value": 3, "min": 0, "max": 10, "status": "placeholder" },
     "effect.generatingProtector": { "label": "Bonds law: protector of the generating element", "value": 3, "min": 0, "max": 10, "status": "placeholder" },
     "effect.inversion": { "label": "Inversion law: the right sorrow helps", "value": 3, "min": 0, "max": 10, "status": "placeholder" },
-    "effect.graves": { "label": "Graves law: ground soaked in death", "value": 3, "min": 0, "max": 10, "status": "placeholder" }
+    "effect.graves": { "label": "Graves law: ground soaked in death", "value": 3, "min": 0, "max": 10, "status": "placeholder" },
+
+    "effect.lawScale.qicondensation": { "label": "Weight of the world's laws (veins, tides, ...) when crossing into Qi Condensation", "value": 100, "min": 0, "max": 1000, "unit": "%", "status": "placeholder" },
+    "effect.lawScale.foundation": { "label": "Weight of the world's laws when crossing into Foundation", "value": 100, "min": 0, "max": 1000, "unit": "%", "status": "placeholder" },
+    "effect.lawScale.refinement": { "label": "Weight of the world's laws when crossing into Spirit Refinement", "value": 250, "min": 0, "max": 1000, "unit": "%", "status": "placeholder" },
+    "effect.lawScale.yangspirit": { "label": "Weight of the world's laws when crossing into Yang Spirit", "value": 350, "min": 0, "max": 1000, "unit": "%", "status": "placeholder" },
+    "effect.lawScale.returnvoid": { "label": "Weight of the world's laws when crossing into Return to the Void", "value": 450, "min": 0, "max": 1000, "unit": "%", "status": "placeholder" }
   }
 }

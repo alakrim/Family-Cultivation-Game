@@ -1,21 +1,26 @@
 # 03: World Laws: a new mystery in every seed
 
-> **Status:** Draft 2 for owner review. Owner decisions applied:
+> **Status:** Draft 3 for owner review. Owner decisions applied:
 > - five core laws, with the rest varying per world;
 > - Hidden is the only mode, but knowledge exists in the world; each person learns it from their situation (what they were taught, what they observed, what records they could read), and realm only sharpens the senses;
+> - members of powerful lineages are sure more often, and few climb past Foundation while holding many wrong beliefs (§6.8);
 > - the laws are never revealed;
 > - no automatic insights: records start basic and grow as the player appoints people to jobs;
+> - anyone the player can reach can be asked, bargained with or attacked; what they do about it is up to them (§6.6);
 > - the library stays grounded.
+>
+> Read with the north star (`00-north-star.md`): everything here is conditions, never scripts.
 >
 > This replaces the fixed list of hidden laws in `01` §7 (H1–H6).
 > **Code:**
 > - `tools/laws.mjs`: generator and breakthrough effects;
 > - `tools/knowledge.mjs`: how people learn from evidence;
+> - `tools/ascent.mjs`: who climbs, acting on what they believe;
 > - `tools/rng.mjs`: seeded randomness;
 > - `data/tuning/laws.json` and `data/tuning/knowledge.json`: every number;
-> - `tests/laws.test.mjs` and `tests/knowledge.test.mjs`.
+> - `tests/laws.test.mjs`, `tests/knowledge.test.mjs` and `tests/ascent.test.mjs`.
 >
-> **Try it:** `npm run laws -- "Any Seed"` prints a world's laws. `npm run knowledge` prints what seven people in different situations believe in a sample world.
+> **Try it:** `npm run laws -- "Any Seed"` prints a world's laws. `npm run knowledge` prints what seven people in different situations believe in a sample world. `npm run ascent` shows who climbs past Foundation, and on what beliefs.
 
 ---
 
@@ -203,52 +208,55 @@ Nobody is handed the truth, at any realm. Every notable, and every faction archi
 
 | Source | Examples | Weight |
 |---|---|---|
-| **Taught** | The almanac everyone grows up with; a sect's lecture; a master's word | 100 for the folk teaching; 150 for a sect's or master's stated answer |
-| **Observed** | One year of cultivating (the season it went best, as the cultivator perceived it); a birth they witnessed | 10 each |
-| **Records** | An archive they are allowed to read: a share of all the evidence it holds | Up to 600 |
+| **Taught** | What someone grows up on: the village almanac, or their lineage's doctrine if they were raised in one; then a sect's lectures, a master's word | 100 for an upbringing; 150 for a stated answer |
+| **Observed** | One year of cultivating: the season it went best, and how the vein they sat on treated them, as they perceived it; a birth they witnessed | 10 each |
+| **Records** | An archive they are allowed to read: a share of all the evidence it holds | All of it, for an inner disciple (`absorb.share`) |
 
 From that, everything else follows:
 - **Realm sharpens the senses and nothing more.** Higher realms perceive their own cultivation with less noise, so each year teaches them more. Realm gates nothing and grants nothing: a True Lord who never paid attention still believes the almanac (tested).
 - **Access matters as much as realm.** Lectures pass on a sect's conclusions. The archive passes on its evidence. An inner disciple allowed to read a careful sect's archive knows more than a rogue Foundation cultivator who learned alone.
 - **Zeal discounts contrary evidence**, by Zeal² percent. The prudent change their minds; zealous sects stay confidently wrong for centuries.
-- **Feeling sure is not being right.** How sure someone feels is how strongly their best answer beats its rival. The game also tracks where their evidence mostly came from (taught, observed or records). Both appear in their profile.
+- **Certainty grows with the weight of evidence.** How sure someone feels is how far their best answer leads its rival, measured against the noise expected from that much evidence: three to one from four observations is a hunch; three to one from a sect's three centuries is conviction. So **members of old, large lineages are sure far more often** than anyone alone. The game also tracks where their evidence mostly came from (taught, observed or records). Both appear in their profile.
+- **Feeling sure is not being right.** A zealous lineage is as sure as a careful one, and wrong for centuries. A rogue who has watched alone for forty years can be convinced of a season two terms off.
 - **Big lies are found by anyone; small ones need many eyes.** If the almanac is six solar terms off, a lone cultivator notices within years. If it is two off, only an archive pooling hundreds of observations sees it.
 
-**Example** (`npm run knowledge`): seven people with Water roots in "Crimson Winter", where Water truly peaks at the Start of Spring, three terms before the almanac's Winter Solstice, and roots pass through the parent with more roots. Azure Gate and Red Lotus Temple are both 300-year sects with archives; Red Lotus is zealous.
+**Example** (`npm run knowledge`): seven people with Water roots in "Crimson Winter", where Water truly peaks at the Start of Spring, three terms after the almanac's Winter Solstice, and roots pass through the parent with more roots. Azure Gate and Red Lotus Temple are both 300-year sects with archives; Red Lotus is zealous.
 
 | Person | Realm | Water peaks at | How sure · mostly from | Roots pass through | How sure · mostly from |
 |---|---|---|---|---|---|
-| Village youth | Body Constitution | Winter Solstice | convinced · taught | father | convinced · taught |
-| Rogue cultivator, 40 years alone | Foundation | Minor Cold | fairly sure · observed | father | fairly sure · observed |
-| Elder of a small family (basic records) | Foundation | Minor Cold | a hunch · observed | father | a hunch · observed |
-| Outer disciple, Azure Gate (hears lectures) | Qi Condensation | Rain Water | a hunch · taught | stronger | a hunch · taught |
-| Inner disciple, Azure Gate (lectures and archive) | Qi Condensation | Major Cold | fairly sure · records | stronger | a hunch · records |
-| Inner disciple, Red Lotus Temple (zealous) | Qi Condensation | Winter Solstice | convinced · records | stronger | a hunch · records |
-| Hermit True Lord, 700 years alone | Yang Spirit | Start of Spring | fairly sure · observed | stronger | a hunch · observed |
+| Village youth | Body Constitution | Winter Solstice | fairly sure · taught | father | fairly sure · taught |
+| Rogue cultivator, 40 years alone | Foundation | Minor Cold | convinced · observed | father | a hunch · observed |
+| Elder of a small family (basic records) | Foundation | Major Snow | a hunch · observed | father | unsure · observed |
+| Outer disciple, Azure Gate (hears lectures) | Qi Condensation | Rain Water | convinced · taught | stronger | convinced · taught |
+| Inner disciple, Azure Gate (lectures and archive) | Qi Condensation | Start of Spring | convinced · records | stronger | convinced · records |
+| Inner disciple, Red Lotus Temple (zealous) | Qi Condensation | Winter Solstice | convinced · records | stronger | convinced · records |
+| Hermit True Lord, 700 years alone | Yang Spirit | Start of Spring | convinced · observed | stronger | unsure · observed |
 | *Truth (never shown)* | | *Start of Spring* | | *stronger* | |
 
-- The youth repeats the almanac. The rogue, after 40 years alone, is fairly sure of a season two terms off.
-- Azure Gate's disciples are within one solar term of the truth, which is close enough for the tide to help them, even at Qi Condensation.
+- The youth repeats the almanac.
+- The rogue, after 40 years alone, is convinced of a season two terms off: close, wrong, and sure of it.
+- The small family's elder has a hunch, and the family's sixty years of basic records have not settled anything.
+- Both Azure Gate disciples are convinced, and within one solar term of the truth, which is close enough for the tide to help them, even at Qi Condensation. They are sure because their lineage is.
 - Red Lotus is convinced of the almanac, yet right about inheritance. Zeal only blocks evidence that contradicts, and most births fit several rules.
-- The hermit is right, because he has watched for 700 years, and he still only feels fairly sure.
+- The hermit is right and convinced about the season, after 700 years of watching. About inheritance he is right but unsure: forty births in seven centuries are not enough to be sure of anything.
 
-**Across 99 worlds** where an element's almanac peak is wrong, and 106 worlds where roots don't follow the father:
+**Across 120 worlds** where an element's almanac peak is wrong, and 125 worlds where roots don't follow the father:
 
-| Person | Within one term of the true peak | Right about inheritance |
-|---|---:|---:|
-| Village youth | 8% | 0% |
-| Rogue Foundation cultivator, alone | 16% | 0% |
-| Elder of a small family (20 births known) | 22% | 41% |
-| Outer disciple of a careful sect | 95% | 100% |
-| Inner disciple of a careful sect | 96% | 100% |
-| Inner disciple of a zealous sect | 4% | 100% |
-| Hermit True Lord, 700 years | 100% | 97% |
+| Person | Within one term of the true peak | Convinced of their peak | Right about inheritance | Convinced of it |
+|---|---:|---:|---:|---:|
+| Village youth | 7% | 20% | 0% | 2% |
+| Rogue Foundation cultivator, alone | 16% | 11% | 0% | 0% |
+| Elder of a small family (20 births known) | 50% | 33% | 41% | 0% |
+| Outer disciple of a careful sect | 99% | 100% | 100% | 100% |
+| Inner disciple of a careful sect | 100% | 100% | 100% | 100% |
+| Inner disciple of a zealous sect | 4% | 100% | 100% | 100% |
+| Hermit True Lord, 700 years | 100% | 100% | 98% | 21% |
 
 What this means in play:
 - **Knowledge travels with people.** An inner disciple who defects, marries into your family or is captured brings their sect's knowledge, and their sect's mistakes.
 - **Asking the right person is a strategy,** and so is giving the right person access to your records.
 - **People act on what they believe.** A Foundation elder who is fairly sure the Water disciples should break through in Major Cold schedules them then, whether or not anyone "knows".
-- **The same machinery covers every law.** Each law defines what one observation of it looks like (a season's cultivation, a birth, a death and what followed, a recipe's result). Tides and inheritance are the reference implementations.
+- **The same machinery covers every law.** Each law defines what one observation of it looks like (a season's cultivation, a year on a vein, a birth, a death and what followed, a recipe's result). Tides, veins and inheritance are the reference implementations.
 - **Deterministic.** Every observation is a draw keyed to the person, the question and the year.
 
 ### 6.2 Records start basic; jobs make them rich
@@ -302,11 +310,47 @@ Adopting a hypothesis as **family doctrine** makes the family act on it. Elders 
 | **Grotto-heaven inscriptions** | A dead ancient's beliefs | Usually right, sometimes wrong, sometimes **planted** |
 | **Interrogation** | A captive's beliefs and their sect's doctrine | It is only what they believe |
 | **Rumour** | What others claim to know | Distorted, low credence |
-| **Old masters and ancients** | Centuries of their own observation, usually right | They rarely say, and they lie when it serves them |
+| **Asking anyone** | Whatever that person believes, from a village elder to a hermit True Lord (§6.1) | They decide what to say, and what it costs |
+
+**Anyone you can reach, you can ask, and anyone you can reach, you can attack.** There is no special rule for hermits, old masters or ancients. If the player learns that a powerful hermit lives two valleys over, they can send someone to ask him a question, bring gifts, offer service, threaten him, or foolishly attack him. What happens next is decided the way every NPC decides everything (`02` §6.3): by the hermit's **personality** (Benevolence, Pride, Prudence…), his **goals** and their horizon, his **history** with this family and with people like it, his **relationship** with whoever came, and **what he believes** (his ledgers). He might answer truly, answer partly, lie because a lie serves him better, name a price, set a test, take offence, or kill the messenger. The AI only gives him a voice for what the simulation decided.
+
+**There is no free lunch.** Knowledge that took someone centuries to gather is worth something to them, and they act like it. Asking is an action with a cost and a risk, judged by the person asked, not a menu that dispenses truth.
 
 ### 6.7 No revelation
 
 The game never reveals the true laws, not even when a run ends. What you learned is what your family learned. Replaying a seed means facing the same world again with only what you remember. Only the developer balance dashboard shows the truth.
+
+### 6.8 Acting on beliefs: who climbs past Foundation
+
+People act on what they believe. A cultivator times a breakthrough for the season they believe is their peak, and sits on the vein they believe feeds them best. The world's laws decide what that is worth. Two mechanisms, and no rule about who may climb, make it rare to see anyone past Foundation who climbed on many wrong beliefs:
+
+- **The higher the crossing, the more the laws weigh** (`laws.json` `effect.lawScale`): 100% at Foundation, 250% at Spirit Refinement, 350% at Yang Spirit, 450% at Return to the Void. Heaven and earth answer the higher realms more strongly, so acting in or against their rhythm matters more. (Doc `01`'s calibration tables show a candidate who gets nothing from the laws.)
+- **Selection compounds.** Each crossing filters, and each filter favours those whose beliefs happened to match the world. Meanwhile the survivors keep watching with sharper senses, so even lone cultivators correct themselves, given enough decades alive.
+
+**Experiment** (`npm run ascent`, 120 worlds). In each world, cultivators of an element whose almanac peak is wrong, all with the same double root, a proper elixir and the same method, form their beliefs (§6.1). They spend 30 years at Qi Condensation, try for Foundation, spend 40 years there, try for Spirit Refinement, spend 60 years there, and try for Yang Spirit. Only their backgrounds differ. The odds are exact.
+
+| Background | Beliefs right · convinced, trying for Foundation | … for Spirit Refinement | … for Yang Spirit | Reach Foundation | Reach Spirit Refinement | Reach Yang Spirit |
+|---|---:|---:|---:|---:|---:|---:|
+| Rogue cultivator, alone | 29% · 9% | 51% · 13% | 82% · 33% | 73% | 51% | 24% |
+| Small family (60 years, 3 members) | 60% · 87% | 62% · 83% | 70% · 80% | 76% | 55% | 25% |
+| Great sect (400 years, 20 members) | 100% · 100% | 100% · 100% | 100% · 100% | 81% | 68% | 39% |
+| Zealous great sect (400 years, 20 members) | 26% · 100% | 26% · 100% | 26% · 100% | 74% | 51% | 18% |
+
+Among those who reach each realm, how many of their two beliefs (peak season, vein) were wrong when they crossed:
+
+| Reached | Both right | One wrong | Both wrong |
+|---|---:|---:|---:|
+| Foundation | 57% | 43% | <1% |
+| Spirit Refinement | 70% | 30% | 0% |
+| Yang Spirit | 88% | 12% | 0% |
+
+What it shows, without a line of code saying so:
+- **Powerful lineages are sure, and usually right.** The careful great sect is right and convinced every time; the rogue starts unsure and mostly wrong.
+- **Lone cultivators learn by living.** By the time a rogue tries for Yang Spirit, 82% have worked their peak out from their own decades of watching. The ones who did not mostly died on the way.
+- **Zealots stay sure and wrong**, and the higher they climb the more it costs them: they reach Yang Spirit less often than rogues.
+- **The higher the realm, the rarer those who climbed on wrong beliefs:** 43% of new Foundation cultivators were wrong about something, 12% of new True Lords.
+
+Limits, honestly: only two beliefs that matter at a breakthrough are modelled so far (tides and veins), and wrong vein beliefs are rare because the teaching about veins is usually right. Recipes, the great tide, company and the rest will add more chances to be wrong, so "many wrong beliefs" will mean more than two. The candidates here are idealised (a proper elixir at every crossing, no lifespan pressure, no rivals), so the reach percentages are far above what a real world will show. The balance dashboard will tune both.
 
 ---
 
@@ -316,7 +360,7 @@ The game never reveals the true laws, not even when a run ends. What you learned
 - **Prudence and Zeal shape the result.** A council adopts a doctrine when its archive's support clears a threshold set by its **Prudence**. **Zeal** discounts evidence against the current doctrine.
   - Impulsive factions adopt after three cases. That is how **superstitions** form: a family that lost two Fire elders in autumn bans autumn breakthroughs forever.
   - Prudent factions wait for twenty cases and are usually right.
-- **Beliefs travel** the way people do: master to disciple, in method books (authors write their doctrine into the text), with brides (family lore), by conquest (seized archives) and, weakly, by rumour. **Ancients plant false beliefs on purpose.**
+- **Beliefs travel** the way people do: master to disciple, in method books (authors write their doctrine into the text), with brides (family lore), by conquest (seized archives) and, weakly, by rumour. **Anyone may lie when a lie serves their goals**, in conversation or in an inscription they leave behind; the long-lived have simply had more reasons to.
 - **Behaviour is generic; beliefs condition it.** No code says "demonic sect". There is one routine: choose the action with the best expected value *under your beliefs*.
   - A faction that believes essence flows to the killer values killing strong cultivators.
   - If the belief is right in this world, the faction grows strong, and others notice and copy it.
@@ -343,7 +387,7 @@ Every arrow below is an ordinary rule acting on an ordinary belief. None of it i
 1. **Essence flows to the killer** → believers hunt the strong → the right believers grow strong → others copy them or band together for protection → the hegemon bans "harvesting" → outlaw sects form. *A demonic path appears as a culture, without a demonic-path script.*
 2. **Essence flows to the land** → battles enrich veins → old battlefields hold the richest veins → more battles. *The most fought-over valley in the province gets a name in the chronicle.*
 3. **Roots follow the mother, but everyone believes the father** → families marry their daughters out → root lines drain toward the families that receive brides → the losers decline without knowing why → one family reads its records and starts taking in grooms → a regional custom changes over a century.
-4. **Room for one Yang Spirit** → the region's True Lord culls every promising Spirit Refinement cultivator → the ambitious emigrate. *A region with a glass ceiling.*
+4. **Room for one Yang Spirit** → a True Lord who has come to believe it, and wants to keep his place, culls promising Spirit Refinement cultivators → the ambitious emigrate. *A region with a glass ceiling,* for as long as he lives and believes it. His successor may be gentler, or may not know.
 5. **Refusing a challenge breeds heart demons, and killers take essence** → the strong issue challenges as a weapon → duel culture hardens. *A martial custom with no duel script.*
 6. **Company hurts breakthroughs** → sects that use protectors lose more people than lone cultivators → the lone-cultivator tradition prospers, and sect elders argue about it for a century.
 
@@ -376,8 +420,8 @@ Seeds are shareable. Because the law library can grow, a shared seed names its c
 ## 13. Tuning and the dashboard
 
 Every number is in a tuning file:
-- **`laws.json`:** optional laws per world, the minimum number of contradictions, the parameter ranges, and the effect sizes for comet, company, sorrow and graves.
-- **`knowledge.json`:** perception noise per realm, the weight of teaching, observation and records, how much evidence a birth gives, and the thresholds for feeling a hunch, fairly sure or convinced.
+- **`laws.json`:** optional laws per world, the minimum number of contradictions, the parameter ranges, the effect sizes for comet, company, sorrow and graves, and how much the laws weigh at each crossing (`effect.lawScale.*`).
+- **`knowledge.json`:** perception noise per realm (seasons) and how often each realm feels a vein truly, the weight of an upbringing, a lecture, an observation and a birth, the share of an archive an inner disciple absorbs, and the thresholds (in standard deviations) for feeling a hunch, fairly sure or convinced.
 
 The balance dashboard (`02` §12) will get a **World laws** page. It will roll a seed and show its laws, show what people in different situations come to believe there, and compare world-run statistics per law variant, such as *"worlds where essence flows to the killer: demonic factions 3× more common."*
 
@@ -395,14 +439,20 @@ The balance dashboard (`02` §12) will get a **World laws** page. It will roll a
   | H5 | Anchors |
   | H6 | Dormant roots and five phases |
 - **`01` §5.5 and §6:** estimates and doctrines draw on what people have learned (§6.1) and on the family's records. Doctrines are no longer a fixed list.
+- **`01` §5.2:** the world's laws weigh more at each higher crossing (§6.8).
+- **`01` §9 and `02` §6.5:** ancients follow the same rules as everyone else; anyone reachable can be asked or attacked (§6.6).
 - **`02`:**
   - Factions appoint people to **jobs**.
   - Beliefs are part of the world model.
+  - Organizations decide through their people (§6.3).
   - §9 is narrowed to dialogue.
 
 ---
 
-## 15. Questions for you
+## 15. Decided, and open
 
-1. **Jobs:** is the list in §6.2 right for knowledge-gathering jobs? Would you add, merge or cut any? Other jobs (steward, guard captain, treasurer) belong to the society design.
-2. **Ancients:** should the player ever be able to get an ancient to share what they know, as a patron's gift, at a price, or under duress, knowing they may lie? Or should their knowledge stay out of reach, visible only through what they do?
+Decided by the owner (Draft 3):
+- **Jobs:** the list in §6.2 stands. Powerful lineages are sure more often, and climbing past Foundation on many wrong beliefs should be rare (§6.8).
+- **Ancients and hermits:** no special rule. Anyone reachable can be asked or attacked; they respond as themselves, and there is no free lunch (§6.6).
+
+Open: nothing blocking. The next knowledge work is recipes (how an alchemist's results and a sect's breakthroughs turn into recipe ledgers), which is where "many wrong beliefs" will start to bite.

@@ -1,6 +1,6 @@
 # 01: The Cultivation System
 
-> **Status:** Draft 4 for owner review. Realms as set by the owner; Void and Light replace Yin and Yang. The hidden laws are now **generated per world seed**, and people learn them from evidence according to their situation (`03-world-laws.md`). (Draft 1, the "Vacant Court" cosmology, was rejected.)
+> **Status:** Draft 5 for owner review. Ancients now follow the same rules as everyone else (§9), and the world's laws weigh more on higher crossings (§5.2). Realms as set by the owner; Void and Light replace Yin and Yang. The hidden laws are now **generated per world seed**, and people learn them from evidence according to their situation (`03-world-laws.md`). (Draft 1, the "Vacant Court" cosmology, was rejected.)
 > **Tone:** grim, told with restraint. Sacrifice, purges and executions are real mechanics with real consequences. The chronicle reports them; the screen does not linger on them.
 > **Inspirations:** *The Mirror Legacy* gives realms that feel ancient, families as pieces on someone else's board, and old monsters who scheme for centuries. *Lord of the Mysteries* gives the sense that the true rules are hidden and that knowledge is earned, partial and dangerous.
 
@@ -29,7 +29,7 @@ The world runs on two layers.
 2. **A breakthrough is a gamble you can only partly measure.**
 3. **Resources decide who lives.** Elixirs, methods, veins and a protector turn a coin toss into a near-certainty, and small families rarely have them.
 4. **The truth is hidden, and doctrines compete over it.**
-5. **The ancients know more than you, and they use it.**
+5. **The world is people, not scripts.** Sects, families and ancients behave as their members decide, from their own personalities, goals and beliefs (`00-north-star.md`). Those who lived longest usually know more than you, and use it as they see fit.
 
 ---
 
@@ -43,8 +43,8 @@ The world runs on two layers.
 | 3 | **Foundation Establishment** 筑基 *zhùjī* | 1–5 | **Daoist** 道人 *dàorén* | ~250 | Qi becomes a permanent foundation. Its quality (Perfect, Sound, or Flawed) shapes everything after it. **The great filter**: most family patriarchs and sect elders live and die here, and many die getting here. |
 | 4 | **Spirit Refinement** 炼神 *liànshén* | 1–6 | **Master Daoist** 真人 *zhēnrén* | ~500 | Qi is refined into spirit. The divine sense reaches across counties. Master Daoists found sects, settle regions and end families, and so they are bargained with rather than fought. |
 | 5 | **Yang Spirit** 阳神 *yángshén* | Early · Middle · Late | **True Lord** 真君 *zhēnjūn* | ~1,000 | The spirit can leave the body and walk on its own. True Lords are rarely seen; most people only ever meet their disciples, their descendants and their consequences. |
-| 6 | **Return to the Void** 还虚 *huánxū* | The records disagree | **Celestial Venerable** 天尊 *tiānzūn* | Unknown | The self begins to dissolve back into heaven and earth. These are the ancient, brilliant, manipulative monsters of this world. Nobody is sure how many exist, and those who know do not say. |
-| 7 | **Union with the Dao** 合道 *hédào* | — | Whispered: **Dao Ancestor** 道祖 | — | A legend. Every ancient's longest plan bends toward it, or toward stopping someone else from reaching it. |
+| 6 | **Return to the Void** 还虚 *huánxū* | The records disagree | **Celestial Venerable** 天尊 *tiānzūn* | Unknown | The self begins to dissolve back into heaven and earth. Those who reach it have outlived nearly everyone they knew. Nobody is sure how many exist, and those who know do not say. |
+| 7 | **Union with the Dao** 合道 *hédào* | — | Whispered: **Dao Ancestor** 道祖 | — | A legend. Some ancients' longest ambitions bend toward it, or toward stopping someone else from reaching it. |
 
 From Spirit Refinement upward the realms follow the classical inner-alchemy path: refine the spirit, return to the void, unite with the Dao (炼神还虚, 炼虚合道).
 
@@ -182,6 +182,8 @@ Training through Body Constitution, and advancing *within* any realm, takes time
 | Protector 护法 | A higher-realm guardian moves the death line from −12 to −16 | Yes |
 | Intent | *Steady*: difficulty −5, no Perfect result. *Reaching for perfection*: difficulty +6, Perfect from margin 6. | Chosen |
 
+**The higher the crossing, the more the world's laws weigh.** The place (vein) and the world-law effects are multiplied by a per-crossing weight: ×1 up to Foundation, ×2.5 into Spirit Refinement, ×3.5 into Yang Spirit, ×4.5 into Return to the Void (placeholders, `laws.json` `effect.lawScale`). Heaven and earth answer the higher realms more strongly, so acting on wrong beliefs about them costs more, and few climb far on many wrong beliefs (`03` §6.8). The tables in §5.4 show a candidate who gets nothing from the laws.
+
 **Resolution:** margin = modifiers + 3d20 − difficulty. Difficulties: Qi Condensation 18 · Foundation 33 · Spirit Refinement 38 · Yang Spirit 52 · Return to the Void 60. The math is integer-only and the dice come from the seeded RNG (`02` §5), so the same world, the same person and the same day always give the same result. Every value lives in `data/tuning/breakthrough.json`.
 
 ### 5.3 Outcomes
@@ -247,7 +249,7 @@ Sects and old families teach **doctrines**: beliefs about this world's laws, suc
 | **Still Heart** | Heart demons are the true killer | Long seclusions, slow growth, few deviations |
 | **Bones of the Fathers** | The relic bones of ancestors carry their blessing | Strong breakthroughs; in a world where bones carry the dead's will, something also whispers |
 
-Doctrine shapes NPC behaviour: whom they recruit, when they break through, whom they marry. A sect whose doctrine is wrong about *this* world declines without understanding why. Doctrines can be stolen, debated, branded heresy, and **planted**: a false doctrine is one of an ancient's favourite weapons.
+Doctrine shapes NPC behaviour: whom they recruit, when they break through, whom they marry. A sect whose doctrine is wrong about *this* world declines without understanding why. Doctrines can be stolen, debated, branded heresy, and **planted**: a false doctrine is a cheap weapon for anyone with guile and a motive.
 
 ---
 
@@ -271,7 +273,7 @@ A useful comparison is medicine before modern science. Healers knew that willow 
 - **Knowledge becomes a resource.** It is built over generations, like a bloodline or a treasury.
 - **The world stays mysterious.** Even strong cultivators argue about why people die.
 - **Every world seed rolls its own laws** (§7.3), so a guide written for one playthrough does not solve the next.
-- **The ancients get a believable edge** that isn't just bigger numbers: they understand rules everyone else only half sees.
+- **The long-lived get a believable edge** that isn't just bigger numbers: they usually understand rules everyone else only half sees, because they watched for longer and the wrong ones died on the way (`03` §6.8).
 
 ### 7.2 Hidden talent: the same in every world
 
@@ -307,24 +309,30 @@ The library adds others: veins and inheritance (core), and crowding, heart trigg
 
 ---
 
-## 9. The ancients: why they are monsters
+## 9. The ancients: why they are dangerous
 
-They are not stronger in the way a bigger sword is stronger. **They know this world's laws better than anyone alive, and they plan in centuries.** Nobody scripted that: in a world's pre-history, the cultivators whose beliefs matched the laws were the ones who survived long enough to become ancients (`03` §8). They have also watched the longest, with the sharpest senses (`03` §6.1).
+**Ancients follow no special rules.** True Lords and Venerables are people, and they decide the same way as everyone else (`02` §6.3). What makes them dangerous is their situation:
+- **Power.** Each realm is roughly ×4 in combat (`02` §7.7).
+- **Knowledge.** They have watched the longest, with the sharpest senses. In a world's pre-history, the cultivators whose beliefs matched the laws were the ones who survived long enough to become ancients (`03` §6.8, §8). This is likely, not guaranteed: a zealous ancient can be mighty and wrong.
+- **Time.** With lifespans in centuries, ordinary ambitions get long horizons. "Keep my place", "raise an heir of my blood" or "reach Return to the Void" becomes a plan run over generations.
 
-- **They keep room at the top** (capacity) by culling promising rivals of their element long before those rivals can threaten them, usually through other people's hands.
-- **They time** their chosen ones' breakthroughs by the true tides, and they ruin others' timing.
-- **They plant doctrines** and **gift flawed methods**, so a family's line thins over three generations before anyone understands why.
-- **They arrange marriages** to breed root lineages they want, using the true inheritance law, and to secure their anchors.
-- **They harvest relic bones** and vein surges, wherever the essence law makes that pay. Some families were raised on rich veins the way a farmer raises a crop.
-- **They rarely act in person.** At their level, acting openly disturbs heaven and earth in ways every peer can read, so they act through descendants, disciples, debts and dreams.
+What an ancient actually does follows from their personality, goals, history and beliefs, so it differs from one ancient to the next. The world's rules make some things worth doing for an ancient who believes and wants the right things:
+- One who believes a region has room for a single Yang Spirit, and values their place, has reason to cull promising rivals of their element, through other people's hands if they are prudent. One who does not believe it, or is benevolent, may take those rivals as disciples instead.
+- One who knows the true tides can time their chosen ones' breakthroughs by them, and a ruthless one can ruin a rival's timing.
+- One with guile and a motive can plant doctrines, or gift flawed methods that thin a family's line over three generations.
+- One who knows the true inheritance law can arrange marriages to breed the roots they want.
+- One who believes the dead's essence flows to the land or to the killer acts on that belief, and some families were raised on rich veins the way a farmer raises a crop.
+- **Power at that level is visible.** When an ancient acts openly, every peer within reach of their divine sense notices. So the prudent act through descendants, disciples, debts and dreams. The proud and the desperate do not always bother.
 
-Each ancient has one to three **Long Designs**: secret goals spanning centuries, run as deterministic schemes with hidden progress that leave clues in the event log.
+**Dealing with them** works as it does with anyone. The player, or any NPC, can ask an ancient a question, trade with them, serve them, marry into their line, scheme against them or attack them, and the ancient answers as themselves (`03` §6.6). There is no free lunch.
+
+**Long Designs are not a separate system.** They are ordinary ambitions and schemes (`02` §6.4) with a long horizon, which only the long-lived can afford. They leave clues in the event log like any other scheme.
 
 ---
 
 ## 10. Grotto-heavens and blessed lands
 
-**Grotto-heavens** 洞天 and **blessed lands** 福地 are pocket realms. Some are natural, some are the abandoned homes of ancients, and a few are rumoured to be ancients' *bodies*. They open on deterministic schedules. Entry requires a token, usually won at regional tournaments, which is one reason ancients sponsor those tournaments. Inside are inheritances (methods, techniques, treasures), concentrated veins, relic bones, guardians, and inscriptions holding a dead ancient's beliefs about the world's laws: usually right, sometimes wrong, sometimes planted.
+**Grotto-heavens** 洞天 and **blessed lands** 福地 are pocket realms. Some are natural, some are the abandoned homes of ancients, and a few are rumoured to be ancients' *bodies*. They open on deterministic schedules. Entry requires a token, usually won at regional tournaments, which gives whoever hosts a tournament a lever over who gets in. Inside are inheritances (methods, techniques, treasures), concentrated veins, relic bones, guardians, and inscriptions holding a dead ancient's beliefs about the world's laws: usually right, sometimes wrong, sometimes planted.
 
 ---
 
@@ -341,7 +349,7 @@ Each ancient has one to three **Long Designs**: secret goals spanning centuries,
 | Omens | Event with radius and duration | Raids, opportunism |
 | World laws | Generated from the seed (`03`); stored in the save | Every row of this table |
 | Calendar | Solar terms; the true peaks are a world law | Scheduling, estimates, doctrines |
-| Room at the top | Per region per realm (world law) | Breakthrough gate, ancients' culling schemes |
+| Room at the top | Per region per realm (world law) | Breakthrough gate; culling schemes, by those who believe in it |
 | Relic bones and vein surges | Items and county changes on death | Economy, heart demons, ancients |
 | Doctrines | Beliefs per faction, learned from records (`03` §7) | Estimates, recruitment, scheduling, marriages |
 | Records | Per-faction archive and count tables; detail depends on appointed jobs (`03` §6.2) | Estimate width, hypotheses, doctrine formation |

@@ -1,0 +1,37 @@
+# Working on this repository
+
+**Read `docs/00-north-star.md` before any design or code work.** The goal is a truly simulated world: organizations made of individuals, behaviour that comes from people's personalities, goals, beliefs and situations, and history that emerges from conditions instead of scripts. A faction turns peaceful when a peaceful leader is chosen; a hermit answers as himself; nothing is true because a type says so.
+
+## Before proposing anything, check
+
+- **Is it a mechanism, or a special case?** Rules that name a kind of person, faction or place ("ancients do X", "only realm Y knows", "the zealous sect will Z") are scripts. Rewrite them as general rules plus conditions. This is the most common way past work drifted off course.
+- **Does it come from individuals?** Faction behaviour goes through members, a leader and a council.
+- **Does it act on beliefs, not truth?** Knowledge comes from evidence (`docs/03-world-laws.md` §6).
+- **Is the player special?** They must not be. Anyone reachable can be asked or attacked, and there is no free lunch.
+- **Did I measure it?** Use an experiment script or a test, not an assertion in prose.
+
+## Rules from the owner
+
+- **Never modify the `Map-Generator` repository.** Only this one.
+- **Ask the owner questions** when a decision is theirs. Do not invent lore, cosmology or metaphors to fill gaps; past ones were rejected: the "Vacant Court" cosmology and the "Dye & Silk" metaphor.
+- **AI keys are for dialogue** (and a few cases to be decided). The simulation decides; the AI only voices.
+- **Every balance number** goes in `data/tuning/*.json`, with a label, a range and a status. Placeholders are fine.
+- **Determinism:** integer math only, `tools/rng.mjs` for all randomness, stable ordering. No `Math.random`, and no floating point in state.
+- **Branch:** develop on `claude/determined-brown-5r5rzq`. No pull requests unless asked.
+- **Commits:** no model names in commits, code or docs.
+
+## Commands
+
+```bash
+npm test               # node --test tests/*.test.mjs
+npm run calibrate      # breakthrough odds tables (docs/01)
+npm run laws           # sample worlds' laws (docs/03)
+npm run knowledge      # what people believe in a sample world (docs/03 §6.1)
+npm run ascent         # who climbs past Foundation, and on what beliefs (docs/03 §6.8)
+```
+
+Node.js 20+, no dependencies.
+
+## Docs style
+
+Plain words, short sentences, tables for comparisons. Each doc opens with a status block and ends with decisions and open questions for the owner. Numbers in docs come from the scripts; say which script.

@@ -1,0 +1,61 @@
+# 00: North Star. Read this first.
+
+> **We are building a world that is truly simulated.** Everything else in this repository serves that goal. When a design choice or a line of code conflicts with it, the goal wins.
+
+The owner's words: an aggressive faction can become peaceful if a peaceful leader is chosen. Things change and are nuanced. Organizations exist, but they are made of individuals with their own ideas, as in Dwarf Fortress.
+
+---
+
+## 1. What "truly simulated" means here
+
+- **The world is made of individuals.** A sect, a family or a mercenary company is its people: a leader, a council and members. Each has a personality, goals, memories, relationships and beliefs. The organization does what its people decide.
+  - An aggressive sect that chooses a peaceful patriarch turns peaceful. It may turn again under the next one, or split if the hawks will not accept it.
+  - A faction's policy is whoever wins the argument inside it. The losers remember: they may leave, plot or wait.
+- **Nothing is fixed because a type says so.** No code says "demonic sects kill", "ancients scheme" or "only realm X knows the truth". People behave as they do because of who they are, what they want, what they believe and what situation they are in. Change any of these, and the behaviour changes.
+- **Knowledge comes from evidence.** Nobody is handed the truth. People believe what they were taught, what they saw and what they could read. Realm sharpens the senses and grants nothing (`03` §6).
+- **The player has no special powers.** The player's family is one faction among many, under the same rules. Anyone the player can reach can be asked, traded with, married or attacked. They respond as themselves. **There is no free lunch.**
+- **The world does not wait.** It moves whether or not the player is watching, and most of what happens has nothing to do with the player.
+
+## 2. The method: conditions, not scripts
+
+This is the Dwarf Fortress method. Build a small number of deep systems (people, beliefs, cultivation, resources, the map), couple them, set the conditions and let history happen. Authored content is data: names, methods, herbs, event templates and law templates. It is never plot.
+
+## 3. Checklist for every design or code change
+
+1. **Mechanism or special case?** A rule that names a kind of person, faction or place ("ancients do…", "zealous sects do…", "the hermit will…") is a script. Replace it with a general rule, plus the conditions that make that behaviour likely.
+2. **Does behaviour come from individuals?** Faction choices go through their members: the leader, the council, influence, personalities and goals. Swapping the people must be able to change the outcome.
+3. **Does it act on beliefs, not on the truth?** Only the world itself (and the developer dashboard) uses the true laws.
+4. **Can the player do it, and can an NPC do it?** The same actions are open to both, under the same rules and costs.
+5. **Is it deterministic?** Integer math, the seeded counter-based RNG (`tools/rng.mjs`), stable order.
+6. **Is the AI deciding anything?** It must not. The AI voices what the simulation decided (dialogue, and a few cases to be decided later).
+7. **Is every number in `data/tuning`?** Each needs a label, a range and a status.
+8. **Can we see what emerges?** Write an experiment or a world-run, then read its output as a chronicle. Do not assume.
+
+## 4. What emergence can and cannot give us
+
+**It can give us:**
+- stories nobody wrote;
+- factions that rise and fall for reasons the player can dig up;
+- NPCs who surprise the developer;
+- player plans that collide with NPC plans;
+- a new world every seed.
+
+**It needs:**
+- **Coupling.** A few deep systems that feed each other matter more than many shallow ones.
+- **Legibility.** A chronicle, "why" breakdowns on every decision, the map, and the AI voice. Emergence the player cannot see is wasted.
+- **Tuning against dull or broken equilibria.** Watch for everyone dying, nothing happening, or one sect eating the world. World-runs measure this, and the balance dashboard fixes it.
+- **Content as data.** Names, methods, herbs, event templates and law templates.
+- **Level of detail,** so a phone can carry it.
+
+**It cannot give us:**
+- guaranteed drama;
+- authored story arcs;
+- a novel's pacing.
+
+Some runs will be quiet, and some deaths will be pointless. That is the price, and it is also why a good run feels earned.
+
+## 5. Fixed constraints
+
+- **Map-Generator** is never modified from this repository. It is consumed as a pinned SDK (`02` §10).
+- **Stack:** TypeScript + Capacitor, on mobile, map-first with management screens.
+- **Hidden mode only.** The true laws are never revealed to the player.

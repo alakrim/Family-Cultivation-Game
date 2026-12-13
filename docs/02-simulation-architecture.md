@@ -1,6 +1,6 @@
 # 02: Simulation Architecture
 
-> **Status:** Draft 4 for owner review. Stack **decided: TypeScript + Capacitor** (§1), pending only the map performance test on a real phone (§1.1). Realms as set by the owner. World laws are generated per seed and learned by people from evidence (`03`); factions appoint people to jobs (§6.6); AI is for dialogue (§9).
+> **Status:** Draft 5 for owner review. Read with `00-north-star.md`: organizations are made of individuals (§6.3), and nobody, ancients included, runs on special rules (§6.5). Stack **decided: TypeScript + Capacitor** (§1), pending only the map performance test on a real phone (§1.1). Realms as set by the owner. World laws are generated per seed and learned by people from evidence (`03`); factions appoint people to jobs (§6.6); AI is for dialogue (§9).
 > **Companions:** `01-cultivation-system.md` defines the rules this architecture runs; `03-world-laws.md` defines the laws that differ per seed.
 
 ---
@@ -8,7 +8,7 @@
 ## 0. Goals and non-goals
 
 **Goals**
-1. **A living world that does not wait for the player.** Every important person is an agent with a personality, ambitions, memories and relationships. The world advances on its own schedule, and the player's family is one small piece on the board.
+1. **A living world that does not wait for the player** (`00-north-star.md`). Every important person is an agent with a personality, ambitions, memories and relationships. **Organizations are made of these individuals**, and they behave as their people decide: an aggressive faction that chooses a peaceful leader turns peaceful. The world advances on its own schedule, and the player's family is one small piece on the board, with no special powers.
 2. **Conditions, not scripts** (the Dwarf Fortress goal). The simulation sets conditions: world laws, resources, people, beliefs. History comes from agents acting on what they believe. Story content is limited to generic rules and templates, never authored plot.
 3. **Truly seeded.** Each seed rolls its own laws of cultivation (`03`), so every run is a new mystery to work out.
 4. **Deterministic.** The same seed and the same inputs always give the same world, on every device. This makes saves small, bugs reproducible and balance testable.
@@ -87,7 +87,7 @@
 | **Memory** | What one notable or faction believes about an event (§7.2). |
 | **Scheme** | A multi-step plan with secrecy (§6.4). |
 | **World laws** | Generated from the seed (`03`) and stored in the save: five core laws (tides, veins, inheritance, essence, capacity) plus 6–10 optional laws. |
-| **Beliefs** | Evidence ledgers per notable and per faction archive: what they were taught, observed and read (`03` §6.1); adopted doctrines (`03` §7). Ancients' Long Designs. |
+| **Beliefs** | Evidence ledgers per notable and per faction archive: what they were taught, observed and read (`03` §6.1); adopted doctrines (`03` §7). Long-horizon ambitions. |
 
 **Level of detail**, the key to running on a phone:
 
@@ -152,15 +152,20 @@ For every candidate action:
 
 The **noise** is a seeded draw, which keeps people from being robots while staying deterministic. Prudent people pick the top option; impulsive people sample among the top few. Every term is kept, so the UI can show a Crusader Kings-style "why" breakdown, and the AI layer receives the same breakdown as anchoring. NPCs decide on **beliefs** (their doctrine, their estimates, their memories), never on hidden truths. Beliefs about the world's laws are learned from evidence with the same arithmetic as the player's archive (`03` §7). Behaviour is generic and belief-conditioned: there is no "demonic sect" code, only factions that believe killing pays, in worlds where it might.
 
-**Factions decide by council.** The leader and elders each score the options; votes are weighted by influence. **Dissent is recorded**, and accumulated dissent is what later produces schisms.
+**Organizations are their people.** A faction has no will of its own. Its choices are scored by its leader and council, each with their own personality, drives, beliefs and grudges, and votes are weighted by influence. A faction's doctrine and laws are also just things its people adopted, and people can change them.
+- **Change the people and the behaviour changes.** An aggressive sect that elects a peaceful patriarch turns peaceful, unless the council outvotes him. A new leader's goals become the faction's agenda. A rich elder's death can change a whole alliance.
+- **Dissent is recorded.** Members who lose the argument remember it. Accumulated dissent produces defections, plots and, eventually, schisms (§7.6).
+- **The same holds for every kind of organization:** family, sect, mercenary company, mortal court or demonic cult. There is no per-type behaviour code.
 
 ### 6.4 Ambitions and schemes
 
 A notable holds up to three **Ambitions** (break through to Foundation, secure an heir, avenge X, acquire method Y, become patriarch, found a branch…). Ambitions spawn **Schemes**: small state machines with steps, a **secrecy** value, a per-step discovery check (a seeded draw against the observers' Guile and Divination), and abort conditions. Examples: marriage pursuit, theft of a method, assassination, gifting a flawed method, usurping a succession, raiding a rival whose elder is in seclusion.
 
-### 6.5 Ancients
+### 6.5 Ancients, hermits and anyone else powerful
 
-True Lords and Venerables run **Long Designs** (cultivation doc §9): schemes with century-long steps and hidden progress. They act through descendants, disciples, debts, dreams, planted doctrines and gifted methods, almost never in person. Each Long Design leaves **clues**, deterministic facts in the event log that investigation can uncover.
+**No special rules.** True Lords, Venerables and powerful hermits are notables like any other. They use the same utility, drives and beliefs (cultivation doc §9). Long lifespans give their ambitions long horizons, so their schemes can run for centuries (**Long Designs**). Prudent ones act through others, because high-realm power used openly is noticed by every peer in range. Every scheme step leaves **clues** in the event log.
+
+**Anyone reachable can be approached.** The player, or any NPC, can ask them a question, offer a trade or service, propose a marriage, threaten them or attack them. The response comes from the same decision rule: their personality, goals, history with the asker, relationship and beliefs. It can be a true answer, a partial one, a lie, a price, a test, offence or violence. There is no free lunch.
 
 ### 6.6 Jobs
 
@@ -212,7 +217,7 @@ Events push a relation up or down past tunable thresholds. Escalation is checked
 
 - **Tournaments** follow the calendar and are hosted by regional hegemons. Brackets are resolved with the combat model (§7.7). They produce prizes (grotto-heaven tokens, methods, vein rights), Face, deaths and grudges. **Roots get exposed**, because hosts test every contestant.
 - **Alliances** are oath-bound pacts with terms (defence, tribute, marriage). Breaking one is a Face disaster and raises the breaker's heart demons.
-- **Succession** follows each faction's law: eldest of highest realm, designated heir, council election, or strongest. A **crisis** occurs when the heir is weaker than a rival elder or no heir exists. Enough accumulated dissent produces a **schism**: the faction splits along loyalty clusters.
+- **Succession** follows each faction's law: eldest of highest realm, designated heir, council election, or strongest. The new leader brings their own personality, goals and beliefs, so **a succession can change what the whole faction does**. A **crisis** occurs when the heir is weaker than a rival elder or no heir exists. Enough accumulated dissent produces a **schism**: the faction splits along loyalty clusters.
 - **Hegemons** impose **laws** on their region, such as no killing envoys, no blood elixirs, and truce during tournaments. How strongly a hegemon responds to a violation depends on how much attention it pays to that county, so remote valleys are lawless.
 
 ### 7.7 Combat (abstract)

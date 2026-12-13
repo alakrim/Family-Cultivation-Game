@@ -1,5 +1,10 @@
 # Family Cultivation Game
 
+> [!IMPORTANT]
+> **North star: a truly simulated world.** Organizations exist, but they are made of individuals with their own ideas, as in Dwarf Fortress. An aggressive faction can become peaceful if a peaceful leader is chosen. Things change, and they are nuanced. We build **conditions, not scripts**: no rule says what a kind of person or faction does; people act on their personality, goals, history and beliefs. The player has no special powers, and there is no free lunch.
+>
+> **Read [`docs/00-north-star.md`](docs/00-north-star.md) first.** Every design and code change is checked against it.
+
 A merciless, deterministic **cultivation sandbox for mobile**. You lead a small family, a small sect or a small mercenary company in a living world that does not revolve around you. Spiritual roots decide what a cultivator can become; breakthroughs decide whether they survive. The true laws of cultivation are hidden, and **every world seed rolls its own**: each run is a new mystery the player works out from evidence, alongside NPC factions learning the same way. The goal is Dwarf Fortress-style emergence: the simulation sets conditions and history follows, with very little scripted. Most of the game is played on the map, with management screens for people, resources and events.
 
 The project is at the **design stage (M0)**. Nothing here is final; every document ends with questions for the project owner.
@@ -8,9 +13,10 @@ The project is at the **design stage (M0)**. Nothing here is final; every docume
 
 | Document | What it covers |
 |---|---|
+| [`docs/00-north-star.md`](docs/00-north-star.md) | **The goal and the method.** What "truly simulated" means, the checklist every change must pass, and what emergence can and cannot give us |
 | [`docs/01-cultivation-system.md`](docs/01-cultivation-system.md) | What cultivators know versus what is true; the realms; the ten spiritual roots (depth, mixing, harmony, careers, bloodlines); methods, elixirs and spirit veins; why breakthroughs kill, with exact odds and what the player sees instead; doctrines; the hidden laws; heart demons and qi deviation; the ancients; grotto-heavens |
 | [`docs/02-simulation-architecture.md`](docs/02-simulation-architecture.md) | Stack (TypeScript + Capacitor) for a map-first game with management screens, layers, world model and level of detail, time controls, determinism, agents, social systems (observer-relative Face, rumours, feuds, marriage), events and cascades, the AI voice layer (dialogue only) with a worked marriage-proposal example, what the game needs from the map, saves and testing, the tuning dashboard, the performance budget, the roadmap |
-| [`docs/03-world-laws.md`](docs/03-world-laws.md) | Seeded world laws: what is fixed and what varies, the library of 22 laws (5 core), generation and constraints, sample worlds, how people learn the laws from their situation (teaching, senses, records), records that grow with appointed jobs, experiments and doctrine, how NPCs learn, pre-history, emergence |
+| [`docs/03-world-laws.md`](docs/03-world-laws.md) | Seeded world laws: what is fixed and what varies, the library of 22 laws (5 core), generation and constraints, sample worlds, how people learn the laws from their situation (teaching, senses, records), why powerful lineages are sure more often, who climbs past Foundation and on what beliefs, records that grow with appointed jobs, asking (or attacking) anyone, how NPCs learn, pre-history, emergence |
 
 ## Tuning
 
@@ -21,6 +27,7 @@ npm run calibrate                 # true breakthrough odds for the reference can
 npm run laws                      # the laws of three sample worlds, and one attempt in each
 npm run laws -- "Crimson Winter"  # the laws of any seed
 npm run knowledge                 # what people in different situations believe in a sample world
+npm run ascent                    # who climbs past Foundation, and on what beliefs
 npm test                          # pins lethality, determinism and the world-law constraints
 ```
 

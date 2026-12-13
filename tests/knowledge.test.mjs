@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { generateLaws, ALMANAC } from '../tools/laws.mjs';
-import { newLedger, read, add, absorb, feeling, folkTides, observeTide, live, sampleCast, INHERITANCE, DEFAULT_TUNING } from '../tools/knowledge.mjs';
+import { generateLaws, ALMANAC, ELEMENTS, veinRelation } from '../tools/laws.mjs';
+import { newLedger, read, add, absorb, feeling, folkTides, folkVeinLedger, observeTide, observeVein, chooseVein, buildArchive, live, sampleCast, INHERITANCE, VEIN, DEFAULT_TUNING } from '../tools/knowledge.mjs';
 
 const termError = (a, b) => Math.min((a - b + 24) % 24, (b - a + 24) % 24);
 const peaksOf = (w) => w.laws.find((l) => l.id === 'tides').params.peaks;
@@ -15,9 +15,9 @@ for (let s = 0; SHIFTED.length < 40; s++) {
   if (el) SHIFTED.push({ w, el, peak: P[el] });
 }
 
-test('ledger: reading, support against the best rival, absorbing at most a cap', () => {
+test('ledger: reading, support against the best rival, absorbing a share of an archive', () => {
   const l = newLedger(5);
-  assert.deepEqual(read(l), { answer: 0, support: 0, weight: 0 });
+  assert.deepEqual(read(l), { answer: 0, best: 0, rival: 0, support: 0, weight: 0 });
   add(l, 2, 30, 'taught');
   assert.equal(read(l).answer, 2);
   assert.equal(read(l).support, 100, 'no rival at all');
@@ -26,9 +26,22 @@ test('ledger: reading, support against the best rival, absorbing at most a cap',
   const big = newLedger(5);
   add(big, 1, 10000, 'observed');
   const reader = newLedger(5);
-  absorb(reader, big, 600);
+  absorb(reader, big, 6);
   assert.equal(reader.w[1], 600);
   assert.equal(reader.from.records, 600);
+});
+
+test('ledger: how sure someone feels grows with the weight of evidence, not with the share alone', () => {
+  const sure = (n) => {
+    const l = newLedger(5);
+    add(l, 0, 10 * n * 3, 'observed');
+    add(l, 1, 10 * n, 'observed');
+    return feeling(l).sure;
+  };
+  // Always three to one, but more evidence makes it count for more.
+  assert.equal(sure(1), 'a hunch');
+  assert.equal(sure(4), 'fairly sure');
+  assert.equal(sure(9), 'convinced');
 });
 
 test('ledger: zeal makes people discount evidence against what they already believe', () => {
@@ -117,7 +130,56 @@ test('knowledge: deterministic per person, different between people', () => {
   assert.ok(seen.size >= 4, `${seen.size}`);
 });
 
+test('knowledge: a vein is felt truly more often at higher realms; people sit on the vein they believe best', () => {
+  const w = generateLaws('Crimson Winter');
+  const rate = (realm) => {
+    let ok = 0;
+    for (let y = 0; y < 400; y++) {
+      const l = newLedger(VEIN.length);
+      observeVein(l, w, { id: 'v', realm }, 'metal', 'water', y);
+      if (VEIN[read(l).answer] === veinRelation(w, 'metal', 'water')) ok++;
+    }
+    return ok;
+  };
+  assert.ok(rate('qi') < rate('refinement'), `${rate('qi')} ${rate('refinement')}`);
+  const ledgers = { earth: folkVeinLedger('earth', 'water'), wood: folkVeinLedger('wood', 'water'), metal: folkVeinLedger('metal', 'water') };
+  assert.equal(chooseVein(ledgers, ['earth', 'wood', 'metal']), 'metal', 'everyone is taught that Metal feeds Water');
+  assert.equal(chooseVein(ledgers, ['earth', 'wood']), 'wood', 'and that Earth starves it');
+});
+
+test('knowledge: members of bigger, older lineages are sure more often (and the zealous are sure, not right)', () => {
+  let sect = 0;
+  let family = 0;
+  let rogue = 0;
+  let lotusSure = 0;
+  let lotusRight = 0;
+  for (const { w, el, peak } of SHIFTED) {
+    const cast = Object.fromEntries(sampleCast(w, el).map((p) => [p.id, p]));
+    if (feeling(cast.inner.beliefs.tides).sure === 'convinced') sect++;
+    if (feeling(cast.elder.beliefs.tides).sure === 'convinced') family++;
+    if (feeling(cast.rogue.beliefs.tides).sure === 'convinced') rogue++;
+    if (feeling(cast.lotus.beliefs.tides).sure === 'convinced') lotusSure++;
+    if (termError(read(cast.lotus.beliefs.tides).answer, peak) <= 1) lotusRight++;
+  }
+  assert.ok(sect >= 36, `inner disciple convinced ${sect}/40`);
+  assert.ok(sect > family && family >= rogue, `sect ${sect}, family ${family}, rogue ${rogue}`);
+  assert.ok(lotusSure >= 36 && lotusRight <= 12, `zealous sect: convinced ${lotusSure}/40, right ${lotusRight}/40`);
+});
+
+test('knowledge: an archive is only as good as what its members saw', () => {
+  const { w, el, peak } = SHIFTED[2];
+  const small = buildArchive(w, { id: 's', years: 3, zeal: 20, birthsPerYear: 0, members: [{ realm: 'qi', count: 1 }] }, el);
+  const great = buildArchive(w, { id: 'g', years: 300, zeal: 20, birthsPerYear: 0, members: [{ realm: 'foundation', count: 6 }] }, el);
+  assert.equal(read(small.tides).answer, ALMANAC[el], 'three years of one disciple do not overturn the almanac');
+  assert.ok(termError(read(great.tides).answer, peak) <= 1, 'three centuries of six Foundation members do');
+});
+
 test('knowledge: tuning thresholds are ordered', () => {
   const T = DEFAULT_TUNING;
-  assert.ok(T['feel.hunch'] < T['feel.fairly'] && T['feel.fairly'] < T['feel.convinced']);
+  assert.ok(T['feel.hunchZ'] < T['feel.fairlyZ'] && T['feel.fairlyZ'] < T['feel.convincedZ']);
+  const order = ['mortal', 'body', 'qi', 'foundation', 'refinement', 'yangspirit', 'returnvoid', 'union'];
+  for (let i = 1; i < order.length; i++) {
+    assert.ok(T[`senses.${order[i]}`] <= T[`senses.${order[i - 1]}`], `senses sharpen with realm (${order[i]})`);
+    assert.ok(T[`veinSense.${order[i]}`] >= T[`veinSense.${order[i - 1]}`], `veins are felt better with realm (${order[i]})`);
+  }
 });
