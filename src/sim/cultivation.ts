@@ -1,0 +1,154 @@
+// Cultivation and breakthroughs, acted out on beliefs and decided by the
+// world's true laws (docs/01 §5, docs/03 §6.8).
+
+import type { Element, Person, Realm, World } from './types.ts';
+import { REALM_KEYS, REALM_NAMES, CROSSING_INTO } from './types.ts';
+import { cursor, div, clamp } from './util.ts';
+import { t, type Tuning } from './tuning.ts';
+import { age, alive, depthIn, lifespanFor } from './people.ts';
+import { record } from './chronicle.ts';
+import { die } from './life.ts';
+import { chosenVein, believedVein, believedPeak, observeYear } from './knowledge.ts';
+// @ts-ignore: plain JavaScript modules
+import { applyLaws, veinRelation } from '../../tools/laws.mjs';
+// @ts-ignore
+import { modifiers, resolveBreakthrough } from '../../tools/breakthrough.mjs';
+// @ts-ignore
+import { odds } from '../../tools/ascent.mjs';
+
+const ROOT_SPEED = (T: Tuning, depth: number) => (depth <= 0 ? t(T, 'roots.speed.neutral') : t(T, `roots.speed.depth${Math.min(depth, 5)}`));
+
+/** This year's cultivation speed in percent, from roots, vein, resources and talent. */
+export function speed(w: World, T: Tuning, p: Person, vein: Element | null): number {
+  if (p.realm < 2) return 100;
+  let s = ROOT_SPEED(T, depthIn(p, p.method));
+  if (vein && p.method) {
+    const v = w.counties.flatMap((c) => c.veins).find((x) => x.element === vein && (p.faction >= 0 ? w.counties[x.county].owner === p.faction : x.county === p.county));
+    const rel = veinRelation(w.laws, vein, p.method);
+    if (rel === 'matching' && v) s = div(s * (100 + v.grade * t(T, 'cultivation.veinPerGrade')), 100);
+    else if (rel === 'opposed') s = div(s * t(T, 'cultivation.opposedVein'), 100);
+  }
+  const short = p.faction < 0 || w.factions[p.faction].shortage;
+  if (short) s = div(s * t(T, 'cultivation.shortage'), 100);
+  return Math.max(10, div(s * (100 + p.comprehension * t(T, 'cultivation.perComprehension')), 100));
+}
+
+export function cultivate(w: World, T: Tuning): void {
+  for (const p of w.people) {
+    if (!alive(p) || p.realm < 1 || !p.rooted) continue;
+    if (p.realm >= 6) continue;
+    const vein = p.realm >= 2 ? chosenVein(w, p) : null;
+    observeYear(w, T, p, vein);
+    const key = REALM_KEYS[p.realm];
+    const layers = t(T, `layers.${key}`);
+    if (p.layer >= layers && p.progress >= 1000) continue; // at the wall: waiting to break through
+    p.progress += div(1000 * speed(w, T, p, vein), 100 * t(T, `yearsPerLayer.${key}`));
+    while (p.progress >= 1000 && p.layer < layers) {
+      p.layer++;
+      p.progress -= 1000;
+    }
+    if (p.layer >= layers) p.progress = Math.min(p.progress, 1000);
+  }
+}
+
+// ------------------------------------------------------------ breakthroughs
+
+function elixirFor(w: World, T: Tuning, p: Person, crossing: string): string {
+  const cost = t(T, `elixirCost.${crossing}`);
+  if (p.faction >= 0) {
+    const f = w.factions[p.faction];
+    if (f.stones >= cost) {
+      f.stones -= cost;
+      return 'proper';
+    }
+    if (f.stones >= div(cost, 3)) {
+      f.stones -= div(cost, 3);
+      return 'lesser';
+    }
+    return 'none';
+  }
+  return cursor(w.seed, 'ELIXIR/rogue', p.id, w.year).chance(40) ? 'lesser' : 'none';
+}
+
+/** What the cultivator expects: visible modifiers, the vein as they believe it, and the timing bonus they were taught. */
+function believedChance(T: Tuning, p: Person, crossing: string, elixir: string, vein: Element | null): number {
+  const c = {
+    roots: p.roots,
+    method: p.method,
+    heartDemons: p.heartDemons,
+    daoInjuries: p.daoInjuries,
+    elixir,
+    vein: vein ? believedVein(p, vein) : 'neutral',
+    voidLight: 'always clash',
+    timing: div(t(T, 'attempt.taughtTiming'), 2),
+  };
+  return Math.floor(odds(modifiers(c).total, crossing).advance * 100);
+}
+
+function wantsToTry(w: World, T: Tuning, p: Person, chance: number): boolean {
+  const left = p.lifespan - age(w, p);
+  if (left * 100 <= p.lifespan * t(T, 'attempt.desperate')) return true;
+  const need = t(T, 'attempt.base') + div(p.personality.prudence * t(T, 'attempt.prudence'), 100) - div(p.personality.ambition * t(T, 'attempt.ambition'), 100);
+  return chance >= need;
+}
+
+export function breakthroughs(w: World, T: Tuning): void {
+  for (const p of w.people) {
+    if (!alive(p) || !p.rooted || p.realm < 1 || p.realm >= 6) continue;
+    const layers = t(T, `layers.${REALM_KEYS[p.realm]}`);
+    if (p.layer < layers || p.progress < 1000 || w.year < p.nextAttempt) continue;
+    const target = (p.realm + 1) as Realm;
+    const crossing = CROSSING_INTO[target]!;
+    if (target === 2 && age(w, p) < 12) continue;
+    const vein = p.realm >= 2 ? chosenVein(w, p) : null;
+    const elixir = elixirFor(w, T, p, crossing);
+    const believed = believedChance(T, p, crossing, elixir, vein);
+    if (!wantsToTry(w, T, p, believed)) {
+      p.nextAttempt = w.year + 1;
+      continue;
+    }
+    // Acted out on beliefs: at the solar term they believe is their peak, on the vein they chose.
+    const term = believedPeak(p) >= 0 ? believedPeak(p) : 0;
+    const region = w.geo.counties[p.county].region;
+    const occupants = w.people.filter((q) => alive(q) && q.realm >= target && w.geo.counties[q.county].region === region).length;
+    const kin = [p.father, p.mother, p.spouse, ...p.children].some((k) => k >= 0 && alive(w.people[k]) && w.people[k].county === p.county);
+    const guard = p.faction >= 0 ? w.people.find((q) => alive(q) && q.faction === p.faction && q.realm > p.realm && q.county === p.county && q.id !== p.id) : undefined;
+    const candidate = { roots: p.roots, method: p.method ?? 'earth', elixir, heartDemons: p.heartDemons, daoInjuries: p.daoInjuries, comprehension: p.comprehension, fortune: p.fortune, protector: guard ? guard.method ?? 'earth' : undefined };
+    const c = applyLaws(w.laws, candidate, { crossing, term, year: w.year, veinElement: vein, recipe: null, occupants, kin, protector: candidate.protector });
+    const d = cursor(w.seed, 'BREAKTHROUGH', p.id, w.year);
+    const r = resolveBreakthrough(c, crossing, [d.range(1, 20), d.range(1, 20), d.range(1, 20)], d.range(1, 20));
+    w.stats[`attempt.${crossing}`] = (w.stats[`attempt.${crossing}`] ?? 0) + 1;
+    w.stats[`attempt.${crossing}.${r.outcome}`] = (w.stats[`attempt.${crossing}.${r.outcome}`] ?? 0) + 1;
+    const notability = target >= 5 ? 3 : target === 4 ? 2 : target === 3 ? 1 : 0;
+    const realmName = REALM_NAMES[target];
+    if (r.outcome === 'death') {
+      die(w, T, p, 'breakthrough', { crossing: realmName });
+      continue;
+    }
+    if (r.outcome === 'perfect' || r.outcome === 'success' || r.outcome === 'flawed') {
+      p.realm = target;
+      p.layer = 1;
+      p.progress = 0;
+      p.lifespan = Math.max(p.lifespan, age(w, p) + 10, lifespanFor(w, T, target, p.id, 'ascend'));
+      if (r.outcome === 'flawed') p.daoInjuries++;
+      if (notability) record(w, r.outcome === 'flawed' ? 'breakthrough.flawed' : r.outcome === 'perfect' ? 'breakthrough.perfect' : 'breakthrough.success', { people: [p.id], county: p.county, x: realmName, y: target >= 4 ? 'Heaven and earth stirred for days.' : '', notability });
+    } else if (r.outcome === 'backlash') {
+      p.progress = 500;
+      p.heartDemons = clamp(p.heartDemons + 10, 0, 100);
+      p.nextAttempt = w.year + t(T, 'attempt.retryYears');
+      if (notability) record(w, 'breakthrough.backlash', { people: [p.id], county: p.county, x: realmName, notability: notability - 1 || 1 });
+    } else {
+      p.daoInjuries += 2;
+      p.layer = Math.max(1, p.layer - 2);
+      p.progress = 0;
+      p.nextAttempt = w.year + 3 * t(T, 'attempt.retryYears');
+      if (notability) record(w, 'breakthrough.crippled', { people: [p.id], county: p.county, x: realmName, notability });
+    }
+    if (r.deviated) {
+      p.heartDemons = clamp(p.heartDemons + 20, 0, 100);
+      p.personality.ruthlessness = clamp(p.personality.ruthlessness + 15, 0, 100);
+      p.personality.prudence = clamp(p.personality.prudence - 10, 0, 100);
+      w.stats.deviations = (w.stats.deviations ?? 0) + 1;
+    }
+  }
+}

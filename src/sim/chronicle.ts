@@ -20,7 +20,7 @@ export interface Record_ {
 function personWithFaction(w: World, id: number): string {
   const p = w.people[id];
   const f = p.faction >= 0 ? w.factions[p.faction] : null;
-  return f ? `${fullName(p)} of ${f.name}` : `${fullName(p)}, a rogue cultivator`;
+  return f ? `${fullName(p)} of ${f.name}` : `${fullName(p)} (a rogue cultivator)`;
 }
 
 export function record(w: World, kind: string, r: Record_): ChronicleEvent {

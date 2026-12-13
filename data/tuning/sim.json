@@ -545,6 +545,13 @@
    "max": 10000,
    "status": "placeholder"
   },
+  "upkeep.warPercent": {
+   "label": "Extra upkeep per war being fought (percent, up to three wars)",
+   "value": 40,
+   "min": 0,
+   "max": 200,
+   "status": "placeholder"
+  },
   "elixirCost.qicondensation": {
    "label": "Cost of a proper breakthrough elixir: qicondensation",
    "value": 2,
@@ -791,7 +798,7 @@
   },
   "decision.raid.grudge": {
    "label": "Raid: per point of the councillor's own grudge against the target",
-   "value": 100,
+   "value": 50,
    "min": 0,
    "max": 300,
    "status": "placeholder",
@@ -806,7 +813,7 @@
   },
   "decision.raid.relation": {
    "label": "Raid: per point of good relations with the target",
-   "value": -50,
+   "value": -30,
    "min": -200,
    "max": 0,
    "status": "placeholder",
@@ -817,6 +824,13 @@
    "value": -50,
    "min": -200,
    "max": 100,
+   "status": "placeholder"
+  },
+  "decision.raid.shortage": {
+   "label": "Extra wish to raid when short of spirit stones",
+   "value": 15,
+   "min": 0,
+   "max": 60,
    "status": "placeholder"
   },
   "decision.war.ambition": {
@@ -853,7 +867,7 @@
   },
   "decision.war.grudge": {
    "label": "War: per point of the councillor's own grudge against the target",
-   "value": 150,
+   "value": 60,
    "min": 0,
    "max": 300,
    "status": "placeholder",
@@ -868,7 +882,7 @@
   },
   "decision.war.relation": {
    "label": "War: per point of good relations with the target",
-   "value": -100,
+   "value": -50,
    "min": -300,
    "max": 0,
    "status": "placeholder",
@@ -878,6 +892,13 @@
    "label": "War: base appeal",
    "value": -70,
    "min": -300,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "decision.war.ongoing": {
+   "label": "Extra wish to press a war already under way",
+   "value": 30,
+   "min": 0,
    "max": 100,
    "status": "placeholder"
   },
@@ -906,7 +927,7 @@
   },
   "decision.peace.grudge": {
    "label": "Peace: per point of the councillor's own grudge against the enemy",
-   "value": -100,
+   "value": -40,
    "min": -300,
    "max": 0,
    "status": "placeholder",
@@ -932,6 +953,20 @@
    "value": 10,
    "min": -100,
    "max": 100,
+   "status": "placeholder"
+  },
+  "decision.peace.perYearAtWar": {
+   "label": "War weariness: wish for peace per year a war has lasted",
+   "value": 4,
+   "min": 0,
+   "max": 20,
+   "status": "placeholder"
+  },
+  "decision.peace.shortage": {
+   "label": "Extra wish for peace when short of spirit stones",
+   "value": 20,
+   "min": 0,
+   "max": 80,
    "status": "placeholder"
   },
   "decision.ally.prudence": {
@@ -1130,6 +1165,13 @@
    "value": 25,
    "min": -100,
    "max": 100,
+   "status": "placeholder"
+  },
+  "memory.fadePerYear": {
+   "label": "How much a memory's weight fades each year (grievances and debts alike)",
+   "value": 2,
+   "min": 0,
+   "max": 10,
    "status": "placeholder"
   },
   "power.body": {

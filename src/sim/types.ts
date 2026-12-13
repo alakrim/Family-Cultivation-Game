@@ -80,6 +80,7 @@ export type Succession = 'eldest' | 'strongest' | 'council';
 export interface Relation {
   value: number; // -100 (blood feud) .. 100 (sworn allies)
   war: boolean;
+  warSince: number; // year the current war began, or -1
   truceUntil: number; // year
   alliance: boolean;
   marriages: number; // marriages between the two, ever
@@ -106,6 +107,12 @@ export interface Faction {
   /** Who the faction believes passes roots to children (its doctrine on inheritance). */
   lastDecision: Decision | null;
   isPlayer: boolean;
+  /** Not enough spirit stones for everyone's cultivation this year. */
+  shortage?: boolean;
+  /** The current leader's record, to notice when a new leader changes the faction's course. */
+  tenure?: { leader: number; since: number; aggressive: number; decisions: number; before: number | null };
+  /** The doctrine on inheritance last announced, to notice when the records change it. */
+  doctrine?: string;
 }
 
 export interface Vein {
