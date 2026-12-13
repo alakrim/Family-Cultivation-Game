@@ -25,7 +25,11 @@
     "seclusion": "node tools/seclusion.ts",
     "temper": "node tools/temper.ts",
     "wants": "node tools/wants.ts",
-    "smoothness": "node tools/smoothness.ts"
+    "smoothness": "node tools/smoothness.ts",
+    "news:witnesses": "node tools/news/witnesses.ts",
+    "news:rumours": "node tools/news/rumours.ts",
+    "news:impressions": "node tools/news/impressions.ts",
+    "news:marks": "node tools/news/marks.ts"
   },
   "engines": {
     "node": ">=22.18"
