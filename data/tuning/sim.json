@@ -1,0 +1,1284 @@
+{
+ "system": "sim",
+ "title": "Simulation core (people, factions, economy, conflict)",
+ "doc": "docs/05-simulation-core.md",
+ "params": {
+  "world.mortalsPerCell": {
+   "label": "Mortals per land cell per point of fertility",
+   "value": 35,
+   "min": 1,
+   "max": 200,
+   "status": "placeholder"
+  },
+  "world.sects": {
+   "label": "Sects at the start",
+   "value": 3,
+   "min": 0,
+   "max": 20,
+   "status": "placeholder"
+  },
+  "world.families": {
+   "label": "Cultivating families at the start",
+   "value": 12,
+   "min": 0,
+   "max": 60,
+   "status": "placeholder"
+  },
+  "world.companies": {
+   "label": "Mercenary companies at the start",
+   "value": 2,
+   "min": 0,
+   "max": 20,
+   "status": "placeholder"
+  },
+  "world.rogues": {
+   "label": "Rogue cultivators at the start",
+   "value": 24,
+   "min": 0,
+   "max": 200,
+   "status": "placeholder"
+  },
+  "world.sectAgeMin": {
+   "label": "Youngest sect at the start (years of records)",
+   "value": 80,
+   "min": 0,
+   "max": 1000,
+   "status": "placeholder",
+   "unit": "years"
+  },
+  "world.sectAgeMax": {
+   "label": "Oldest sect at the start (years of records)",
+   "value": 300,
+   "min": 0,
+   "max": 1000,
+   "status": "placeholder",
+   "unit": "years"
+  },
+  "world.familyAgeMin": {
+   "label": "Youngest family at the start (years of records)",
+   "value": 20,
+   "min": 0,
+   "max": 500,
+   "status": "placeholder",
+   "unit": "years"
+  },
+  "world.familyAgeMax": {
+   "label": "Oldest family at the start (years of records)",
+   "value": 120,
+   "min": 0,
+   "max": 500,
+   "status": "placeholder",
+   "unit": "years"
+  },
+  "vein.baseChance": {
+   "label": "Chance a county holds a spirit vein",
+   "value": 12,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder",
+   "unit": "%"
+  },
+  "vein.perRelief": {
+   "label": "Extra vein chance per relief class",
+   "value": 15,
+   "min": 0,
+   "max": 50,
+   "status": "placeholder",
+   "unit": "%"
+  },
+  "vein.perLandmark": {
+   "label": "Extra vein chance per landmark",
+   "value": 20,
+   "min": 0,
+   "max": 50,
+   "status": "placeholder",
+   "unit": "%"
+  },
+  "vein.maxChance": {
+   "label": "Highest vein chance",
+   "value": 85,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder",
+   "unit": "%"
+  },
+  "lifespan.mortal": {
+   "label": "Lifespan: mortal",
+   "value": 60,
+   "min": 10,
+   "max": 10000,
+   "status": "placeholder",
+   "unit": "years"
+  },
+  "lifespan.body": {
+   "label": "Lifespan: body",
+   "value": 80,
+   "min": 10,
+   "max": 10000,
+   "status": "placeholder",
+   "unit": "years"
+  },
+  "lifespan.qi": {
+   "label": "Lifespan: qi",
+   "value": 120,
+   "min": 10,
+   "max": 10000,
+   "status": "placeholder",
+   "unit": "years"
+  },
+  "lifespan.foundation": {
+   "label": "Lifespan: foundation",
+   "value": 250,
+   "min": 10,
+   "max": 10000,
+   "status": "placeholder",
+   "unit": "years"
+  },
+  "lifespan.refinement": {
+   "label": "Lifespan: refinement",
+   "value": 500,
+   "min": 10,
+   "max": 10000,
+   "status": "placeholder",
+   "unit": "years"
+  },
+  "lifespan.yangspirit": {
+   "label": "Lifespan: yangspirit",
+   "value": 1000,
+   "min": 10,
+   "max": 10000,
+   "status": "placeholder",
+   "unit": "years"
+  },
+  "lifespan.returnvoid": {
+   "label": "Lifespan: returnvoid",
+   "value": 3000,
+   "min": 10,
+   "max": 10000,
+   "status": "placeholder",
+   "unit": "years"
+  },
+  "lifespan.spread": {
+   "label": "Lifespan varies by up to",
+   "value": 15,
+   "min": 0,
+   "max": 50,
+   "status": "placeholder",
+   "unit": "%"
+  },
+  "death.mortal": {
+   "label": "Death from illness or accident per year: mortal",
+   "value": 20,
+   "min": 0,
+   "max": 200,
+   "status": "placeholder",
+   "unit": "permille"
+  },
+  "death.body": {
+   "label": "Death from illness or accident per year: body",
+   "value": 12,
+   "min": 0,
+   "max": 200,
+   "status": "placeholder",
+   "unit": "permille"
+  },
+  "death.qi": {
+   "label": "Death from illness or accident per year: qi",
+   "value": 6,
+   "min": 0,
+   "max": 200,
+   "status": "placeholder",
+   "unit": "permille"
+  },
+  "death.foundation": {
+   "label": "Death from illness or accident per year: foundation",
+   "value": 3,
+   "min": 0,
+   "max": 200,
+   "status": "placeholder",
+   "unit": "permille"
+  },
+  "death.refinement": {
+   "label": "Death from illness or accident per year: refinement",
+   "value": 2,
+   "min": 0,
+   "max": 200,
+   "status": "placeholder",
+   "unit": "permille"
+  },
+  "death.yangspirit": {
+   "label": "Death from illness or accident per year: yangspirit",
+   "value": 1,
+   "min": 0,
+   "max": 200,
+   "status": "placeholder",
+   "unit": "permille"
+  },
+  "death.returnvoid": {
+   "label": "Death from illness or accident per year: returnvoid",
+   "value": 1,
+   "min": 0,
+   "max": 200,
+   "status": "placeholder",
+   "unit": "permille"
+  },
+  "birth.mortal": {
+   "label": "Chance a couple has a child in a year (lower realm of the two): mortal",
+   "value": 250,
+   "min": 0,
+   "max": 1000,
+   "status": "placeholder",
+   "unit": "permille"
+  },
+  "birth.body": {
+   "label": "Chance a couple has a child in a year (lower realm of the two): body",
+   "value": 200,
+   "min": 0,
+   "max": 1000,
+   "status": "placeholder",
+   "unit": "permille"
+  },
+  "birth.qi": {
+   "label": "Chance a couple has a child in a year (lower realm of the two): qi",
+   "value": 100,
+   "min": 0,
+   "max": 1000,
+   "status": "placeholder",
+   "unit": "permille"
+  },
+  "birth.foundation": {
+   "label": "Chance a couple has a child in a year (lower realm of the two): foundation",
+   "value": 40,
+   "min": 0,
+   "max": 1000,
+   "status": "placeholder",
+   "unit": "permille"
+  },
+  "birth.refinement": {
+   "label": "Chance a couple has a child in a year (lower realm of the two): refinement",
+   "value": 15,
+   "min": 0,
+   "max": 1000,
+   "status": "placeholder",
+   "unit": "permille"
+  },
+  "birth.yangspirit": {
+   "label": "Chance a couple has a child in a year (lower realm of the two): yangspirit",
+   "value": 5,
+   "min": 0,
+   "max": 1000,
+   "status": "placeholder",
+   "unit": "permille"
+  },
+  "birth.returnvoid": {
+   "label": "Chance a couple has a child in a year (lower realm of the two): returnvoid",
+   "value": 2,
+   "min": 0,
+   "max": 1000,
+   "status": "placeholder",
+   "unit": "permille"
+  },
+  "fertileUntil.mortal": {
+   "label": "Mother's last fertile age: mortal",
+   "value": 45,
+   "min": 20,
+   "max": 3000,
+   "status": "placeholder",
+   "unit": "years"
+  },
+  "fertileUntil.body": {
+   "label": "Mother's last fertile age: body",
+   "value": 50,
+   "min": 20,
+   "max": 3000,
+   "status": "placeholder",
+   "unit": "years"
+  },
+  "fertileUntil.qi": {
+   "label": "Mother's last fertile age: qi",
+   "value": 80,
+   "min": 20,
+   "max": 3000,
+   "status": "placeholder",
+   "unit": "years"
+  },
+  "fertileUntil.foundation": {
+   "label": "Mother's last fertile age: foundation",
+   "value": 160,
+   "min": 20,
+   "max": 3000,
+   "status": "placeholder",
+   "unit": "years"
+  },
+  "fertileUntil.refinement": {
+   "label": "Mother's last fertile age: refinement",
+   "value": 320,
+   "min": 20,
+   "max": 3000,
+   "status": "placeholder",
+   "unit": "years"
+  },
+  "fertileUntil.yangspirit": {
+   "label": "Mother's last fertile age: yangspirit",
+   "value": 600,
+   "min": 20,
+   "max": 3000,
+   "status": "placeholder",
+   "unit": "years"
+  },
+  "fertileUntil.returnvoid": {
+   "label": "Mother's last fertile age: returnvoid",
+   "value": 1500,
+   "min": 20,
+   "max": 3000,
+   "status": "placeholder",
+   "unit": "years"
+  },
+  "marriage.minAge": {
+   "label": "Youngest age to marry",
+   "value": 18,
+   "min": 14,
+   "max": 40,
+   "status": "placeholder",
+   "unit": "years"
+  },
+  "marriage.maxGap": {
+   "label": "Largest age gap the matchmakers consider",
+   "value": 25,
+   "min": 0,
+   "max": 500,
+   "status": "placeholder",
+   "unit": "years"
+  },
+  "marriage.perFaction": {
+   "label": "Matches a faction tries to arrange per year",
+   "value": 3,
+   "min": 0,
+   "max": 20,
+   "status": "placeholder"
+  },
+  "marriage.rogueChance": {
+   "label": "Chance a rogue cultivator marries in a year",
+   "value": 8,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder",
+   "unit": "%"
+  },
+  "marriage.outsiderRooted": {
+   "label": "Chance an outsider spouse from the commoners has roots",
+   "value": 3,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder",
+   "unit": "%"
+  },
+  "marriage.acceptAbove": {
+   "label": "A match goes ahead when both deciders score it above",
+   "value": 0,
+   "min": -100,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "yearsPerLayer.body": {
+   "label": "Years per layer at normal speed: body",
+   "value": 2,
+   "min": 1,
+   "max": 5000,
+   "status": "placeholder",
+   "unit": "years"
+  },
+  "yearsPerLayer.qi": {
+   "label": "Years per layer at normal speed: qi",
+   "value": 3,
+   "min": 1,
+   "max": 5000,
+   "status": "placeholder",
+   "unit": "years"
+  },
+  "yearsPerLayer.foundation": {
+   "label": "Years per layer at normal speed: foundation",
+   "value": 15,
+   "min": 1,
+   "max": 5000,
+   "status": "placeholder",
+   "unit": "years"
+  },
+  "yearsPerLayer.refinement": {
+   "label": "Years per layer at normal speed: refinement",
+   "value": 45,
+   "min": 1,
+   "max": 5000,
+   "status": "placeholder",
+   "unit": "years"
+  },
+  "yearsPerLayer.yangspirit": {
+   "label": "Years per layer at normal speed: yangspirit",
+   "value": 250,
+   "min": 1,
+   "max": 5000,
+   "status": "placeholder",
+   "unit": "years"
+  },
+  "yearsPerLayer.returnvoid": {
+   "label": "Years per layer at normal speed: returnvoid",
+   "value": 1000,
+   "min": 1,
+   "max": 5000,
+   "status": "placeholder",
+   "unit": "years"
+  },
+  "layers.body": {
+   "label": "Layers: body",
+   "value": 5,
+   "min": 1,
+   "max": 20,
+   "status": "placeholder"
+  },
+  "layers.qi": {
+   "label": "Layers: qi",
+   "value": 9,
+   "min": 1,
+   "max": 20,
+   "status": "placeholder"
+  },
+  "layers.foundation": {
+   "label": "Layers: foundation",
+   "value": 5,
+   "min": 1,
+   "max": 20,
+   "status": "placeholder"
+  },
+  "layers.refinement": {
+   "label": "Layers: refinement",
+   "value": 6,
+   "min": 1,
+   "max": 20,
+   "status": "placeholder"
+  },
+  "layers.yangspirit": {
+   "label": "Layers: yangspirit",
+   "value": 3,
+   "min": 1,
+   "max": 20,
+   "status": "placeholder"
+  },
+  "layers.returnvoid": {
+   "label": "Layers: returnvoid",
+   "value": 3,
+   "min": 1,
+   "max": 20,
+   "status": "placeholder"
+  },
+  "cultivation.bodyFromAge": {
+   "label": "Rooted children start Body Constitution at",
+   "value": 6,
+   "min": 3,
+   "max": 20,
+   "status": "placeholder",
+   "unit": "years"
+  },
+  "cultivation.veinPerGrade": {
+   "label": "Cultivation speed per grade of a feeding vein",
+   "value": 10,
+   "min": 0,
+   "max": 50,
+   "status": "placeholder",
+   "unit": "%"
+  },
+  "cultivation.opposedVein": {
+   "label": "Cultivation speed on a starving vein",
+   "value": 70,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder",
+   "unit": "%"
+  },
+  "cultivation.shortage": {
+   "label": "Cultivation speed without enough spirit stones",
+   "value": 55,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder",
+   "unit": "%"
+  },
+  "cultivation.perComprehension": {
+   "label": "Cultivation speed per point of hidden comprehension",
+   "value": 8,
+   "min": 0,
+   "max": 30,
+   "status": "placeholder",
+   "unit": "%"
+  },
+  "upkeep.qi": {
+   "label": "Spirit stones a cultivator uses per year: qi",
+   "value": 1,
+   "min": 0,
+   "max": 10000,
+   "status": "placeholder"
+  },
+  "upkeep.foundation": {
+   "label": "Spirit stones a cultivator uses per year: foundation",
+   "value": 6,
+   "min": 0,
+   "max": 10000,
+   "status": "placeholder"
+  },
+  "upkeep.refinement": {
+   "label": "Spirit stones a cultivator uses per year: refinement",
+   "value": 25,
+   "min": 0,
+   "max": 10000,
+   "status": "placeholder"
+  },
+  "upkeep.yangspirit": {
+   "label": "Spirit stones a cultivator uses per year: yangspirit",
+   "value": 100,
+   "min": 0,
+   "max": 10000,
+   "status": "placeholder"
+  },
+  "upkeep.returnvoid": {
+   "label": "Spirit stones a cultivator uses per year: returnvoid",
+   "value": 400,
+   "min": 0,
+   "max": 10000,
+   "status": "placeholder"
+  },
+  "elixirCost.qicondensation": {
+   "label": "Cost of a proper breakthrough elixir: qicondensation",
+   "value": 2,
+   "min": 0,
+   "max": 100000,
+   "status": "placeholder",
+   "unit": "stones"
+  },
+  "elixirCost.foundation": {
+   "label": "Cost of a proper breakthrough elixir: foundation",
+   "value": 30,
+   "min": 0,
+   "max": 100000,
+   "status": "placeholder",
+   "unit": "stones"
+  },
+  "elixirCost.refinement": {
+   "label": "Cost of a proper breakthrough elixir: refinement",
+   "value": 200,
+   "min": 0,
+   "max": 100000,
+   "status": "placeholder",
+   "unit": "stones"
+  },
+  "elixirCost.yangspirit": {
+   "label": "Cost of a proper breakthrough elixir: yangspirit",
+   "value": 1500,
+   "min": 0,
+   "max": 100000,
+   "status": "placeholder",
+   "unit": "stones"
+  },
+  "elixirCost.returnvoid": {
+   "label": "Cost of a proper breakthrough elixir: returnvoid",
+   "value": 8000,
+   "min": 0,
+   "max": 100000,
+   "status": "placeholder",
+   "unit": "stones"
+  },
+  "attempt.base": {
+   "label": "Believed chance a cultivator needs before trying a breakthrough",
+   "value": 40,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder",
+   "unit": "%"
+  },
+  "attempt.prudence": {
+   "label": "Extra believed chance needed per point of Prudence",
+   "value": 40,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder",
+   "unit": "% of Prudence"
+  },
+  "attempt.ambition": {
+   "label": "Less believed chance needed per point of Ambition",
+   "value": 30,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder",
+   "unit": "% of Ambition"
+  },
+  "attempt.desperate": {
+   "label": "Tries regardless with this share of lifespan left",
+   "value": 12,
+   "min": 0,
+   "max": 50,
+   "status": "placeholder",
+   "unit": "%"
+  },
+  "attempt.retryYears": {
+   "label": "Years before trying again after a failed breakthrough",
+   "value": 6,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder",
+   "unit": "years"
+  },
+  "attempt.taughtTiming": {
+   "label": "Timing bonus everyone is taught to expect at the right solar term",
+   "value": 2,
+   "min": 0,
+   "max": 10,
+   "status": "placeholder"
+  },
+  "economy.taxPercent": {
+   "label": "Share of a county harvest its owner takes",
+   "value": 12,
+   "min": 0,
+   "max": 60,
+   "status": "placeholder",
+   "unit": "%"
+  },
+  "economy.grainPerStone": {
+   "label": "Grain traded for one spirit stone",
+   "value": 40,
+   "min": 1,
+   "max": 1000,
+   "status": "placeholder"
+  },
+  "economy.veinStones": {
+   "label": "Spirit stones per year per grade squared of a vein",
+   "value": 3,
+   "min": 0,
+   "max": 50,
+   "status": "placeholder"
+  },
+  "economy.mortalGrowth": {
+   "label": "Mortal population growth per year in peace",
+   "value": 8,
+   "min": -50,
+   "max": 50,
+   "status": "placeholder",
+   "unit": "permille"
+  },
+  "economy.carrying": {
+   "label": "Mortals a cell can feed per point of fertility",
+   "value": 50,
+   "min": 1,
+   "max": 500,
+   "status": "placeholder"
+  },
+  "economy.raidLoss": {
+   "label": "Mortals lost in a raided or fought-over county",
+   "value": 40,
+   "min": 0,
+   "max": 500,
+   "status": "placeholder",
+   "unit": "permille"
+  },
+  "council.size": {
+   "label": "Elders on a council besides the leader",
+   "value": 4,
+   "min": 0,
+   "max": 12,
+   "status": "placeholder"
+  },
+  "council.leaderWeight.family": {
+   "label": "Weight of a family head in council",
+   "value": 3,
+   "min": 1,
+   "max": 10,
+   "status": "placeholder"
+  },
+  "council.leaderWeight.sect": {
+   "label": "Weight of a sect master in council",
+   "value": 2,
+   "min": 1,
+   "max": 10,
+   "status": "placeholder"
+  },
+  "council.leaderWeight.mercenary": {
+   "label": "Weight of a mercenary captain in council",
+   "value": 4,
+   "min": 1,
+   "max": 10,
+   "status": "placeholder"
+  },
+  "council.noise": {
+   "label": "Random swing in each councillor's scores",
+   "value": 10,
+   "min": 0,
+   "max": 50,
+   "status": "placeholder"
+  },
+  "decision.consolidate.base": {
+   "label": "Consolidate: base appeal",
+   "value": 25,
+   "min": -100,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "decision.consolidate.prudence": {
+   "label": "Consolidate: per point of Prudence",
+   "value": 50,
+   "min": 0,
+   "max": 200,
+   "status": "placeholder",
+   "unit": "%"
+  },
+  "decision.consolidate.lossPerDeath": {
+   "label": "Consolidate: per member lost to violence in the last 10 years",
+   "value": 6,
+   "min": 0,
+   "max": 50,
+   "status": "placeholder"
+  },
+  "decision.expand.ambition": {
+   "label": "Expand: per point of Ambition",
+   "value": 60,
+   "min": 0,
+   "max": 200,
+   "status": "placeholder",
+   "unit": "%"
+  },
+  "decision.expand.greed": {
+   "label": "Expand: per point of Greed",
+   "value": 40,
+   "min": 0,
+   "max": 200,
+   "status": "placeholder",
+   "unit": "%"
+  },
+  "decision.expand.prudence": {
+   "label": "Expand: per point of Prudence",
+   "value": -20,
+   "min": -200,
+   "max": 0,
+   "status": "placeholder",
+   "unit": "%"
+  },
+  "decision.expand.value": {
+   "label": "Expand: per 10 points of the county's value",
+   "value": 1,
+   "min": 0,
+   "max": 10,
+   "status": "placeholder"
+  },
+  "decision.raid.greed": {
+   "label": "Raid: per point of Greed",
+   "value": 60,
+   "min": 0,
+   "max": 200,
+   "status": "placeholder",
+   "unit": "%"
+  },
+  "decision.raid.ruthlessness": {
+   "label": "Raid: per point of Ruthlessness",
+   "value": 60,
+   "min": 0,
+   "max": 200,
+   "status": "placeholder",
+   "unit": "%"
+  },
+  "decision.raid.prudence": {
+   "label": "Raid: per point of Prudence",
+   "value": -60,
+   "min": -200,
+   "max": 0,
+   "status": "placeholder",
+   "unit": "%"
+  },
+  "decision.raid.grudge": {
+   "label": "Raid: per point of the councillor's own grudge against the target",
+   "value": 100,
+   "min": 0,
+   "max": 300,
+   "status": "placeholder",
+   "unit": "%"
+  },
+  "decision.raid.edge": {
+   "label": "Raid: per 10% of power advantage",
+   "value": 25,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "decision.raid.relation": {
+   "label": "Raid: per point of good relations with the target",
+   "value": -50,
+   "min": -200,
+   "max": 0,
+   "status": "placeholder",
+   "unit": "%"
+  },
+  "decision.raid.base": {
+   "label": "Raid: base appeal",
+   "value": -50,
+   "min": -200,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "decision.war.ambition": {
+   "label": "War: per point of Ambition",
+   "value": 50,
+   "min": 0,
+   "max": 200,
+   "status": "placeholder",
+   "unit": "%"
+  },
+  "decision.war.ruthlessness": {
+   "label": "War: per point of Ruthlessness",
+   "value": 50,
+   "min": 0,
+   "max": 200,
+   "status": "placeholder",
+   "unit": "%"
+  },
+  "decision.war.pride": {
+   "label": "War: per point of Pride",
+   "value": 30,
+   "min": 0,
+   "max": 200,
+   "status": "placeholder",
+   "unit": "%"
+  },
+  "decision.war.prudence": {
+   "label": "War: per point of Prudence",
+   "value": -80,
+   "min": -200,
+   "max": 0,
+   "status": "placeholder",
+   "unit": "%"
+  },
+  "decision.war.grudge": {
+   "label": "War: per point of the councillor's own grudge against the target",
+   "value": 150,
+   "min": 0,
+   "max": 300,
+   "status": "placeholder",
+   "unit": "%"
+  },
+  "decision.war.edge": {
+   "label": "War: per 10% of power advantage",
+   "value": 40,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "decision.war.relation": {
+   "label": "War: per point of good relations with the target",
+   "value": -100,
+   "min": -300,
+   "max": 0,
+   "status": "placeholder",
+   "unit": "%"
+  },
+  "decision.war.base": {
+   "label": "War: base appeal",
+   "value": -70,
+   "min": -300,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "decision.peace.prudence": {
+   "label": "Peace: per point of Prudence",
+   "value": 60,
+   "min": 0,
+   "max": 200,
+   "status": "placeholder",
+   "unit": "%"
+  },
+  "decision.peace.lossPerDeath": {
+   "label": "Peace: per member lost to violence in the last 10 years",
+   "value": 10,
+   "min": 0,
+   "max": 50,
+   "status": "placeholder"
+  },
+  "decision.peace.pride": {
+   "label": "Peace: per point of Pride",
+   "value": -40,
+   "min": -200,
+   "max": 0,
+   "status": "placeholder",
+   "unit": "%"
+  },
+  "decision.peace.grudge": {
+   "label": "Peace: per point of the councillor's own grudge against the enemy",
+   "value": -100,
+   "min": -300,
+   "max": 0,
+   "status": "placeholder",
+   "unit": "%"
+  },
+  "decision.peace.ruthlessness": {
+   "label": "Peace: per point of Ruthlessness",
+   "value": -30,
+   "min": -200,
+   "max": 0,
+   "status": "placeholder",
+   "unit": "%"
+  },
+  "decision.peace.edge": {
+   "label": "Peace: per 10% of power advantage",
+   "value": -30,
+   "min": -100,
+   "max": 0,
+   "status": "placeholder"
+  },
+  "decision.peace.base": {
+   "label": "Peace: base appeal",
+   "value": 10,
+   "min": -100,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "decision.ally.prudence": {
+   "label": "Alliance: per point of Prudence",
+   "value": 40,
+   "min": 0,
+   "max": 200,
+   "status": "placeholder",
+   "unit": "%"
+  },
+  "decision.ally.loyalty": {
+   "label": "Alliance: per point of Loyalty",
+   "value": 40,
+   "min": 0,
+   "max": 200,
+   "status": "placeholder",
+   "unit": "%"
+  },
+  "decision.ally.relation": {
+   "label": "Alliance: per point of good relations",
+   "value": 60,
+   "min": 0,
+   "max": 200,
+   "status": "placeholder",
+   "unit": "%"
+  },
+  "decision.ally.pride": {
+   "label": "Alliance: per point of Pride",
+   "value": -30,
+   "min": -200,
+   "max": 0,
+   "status": "placeholder",
+   "unit": "%"
+  },
+  "decision.ally.threat": {
+   "label": "Alliance: per 10% of power a hostile neighbour has over us",
+   "value": 15,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "decision.ally.base": {
+   "label": "Alliance: base appeal",
+   "value": -60,
+   "min": -200,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "decision.recruit.ambition": {
+   "label": "Recruit: per point of Ambition",
+   "value": 40,
+   "min": 0,
+   "max": 200,
+   "status": "placeholder",
+   "unit": "%"
+  },
+  "decision.recruit.base": {
+   "label": "Recruit: base appeal",
+   "value": 5,
+   "min": -100,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "decision.recruit.understaffed": {
+   "label": "Recruit: when the faction has fewer than 8 cultivators",
+   "value": 30,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "decision.acceptRatio": {
+   "label": "Smallest power share (of both sides) at which anyone considers attacking",
+   "value": 35,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder",
+   "unit": "%"
+  },
+  "dissent.minGap": {
+   "label": "Score gap at which being overruled breeds dissent",
+   "value": 15,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "dissent.perGap": {
+   "label": "Dissent per point of score gap",
+   "value": 20,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder",
+   "unit": "%"
+  },
+  "dissent.decay": {
+   "label": "Dissent fading per year",
+   "value": 5,
+   "min": 0,
+   "max": 50,
+   "status": "placeholder"
+  },
+  "schism.dissent": {
+   "label": "Dissent at which an ambitious elder may break away",
+   "value": 60,
+   "min": 0,
+   "max": 300,
+   "status": "placeholder"
+  },
+  "schism.ambition": {
+   "label": "Ambition needed to break away",
+   "value": 55,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "schism.minRealm": {
+   "label": "Lowest realm that can lead a breakaway (3 = Foundation)",
+   "value": 3,
+   "min": 2,
+   "max": 6,
+   "status": "placeholder"
+  },
+  "schism.chance": {
+   "label": "Chance per year an eligible elder breaks away",
+   "value": 25,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder",
+   "unit": "%"
+  },
+  "relation.raid": {
+   "label": "Relations after a raid",
+   "value": -25,
+   "min": -100,
+   "max": 0,
+   "status": "placeholder"
+  },
+  "relation.war": {
+   "label": "Relations when war is declared",
+   "value": -40,
+   "min": -100,
+   "max": 0,
+   "status": "placeholder"
+  },
+  "relation.death": {
+   "label": "Relations per member killed",
+   "value": -10,
+   "min": -100,
+   "max": 0,
+   "status": "placeholder"
+  },
+  "relation.marriage": {
+   "label": "Relations per marriage between the two",
+   "value": 15,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "relation.alliance": {
+   "label": "Relations when an alliance is sworn",
+   "value": 20,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "relation.peace": {
+   "label": "Relations when peace is made",
+   "value": 10,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "relation.decay": {
+   "label": "Relations drifting back toward neutral per year",
+   "value": 3,
+   "min": 0,
+   "max": 50,
+   "status": "placeholder"
+  },
+  "relation.feudFloor": {
+   "label": "Relations below this never drift back on their own (blood feud)",
+   "value": -80,
+   "min": -100,
+   "max": 0,
+   "status": "placeholder"
+  },
+  "relation.truceYears": {
+   "label": "Years of truce after peace",
+   "value": 10,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder",
+   "unit": "years"
+  },
+  "relation.allyThreshold": {
+   "label": "Relations needed before an alliance is considered",
+   "value": 25,
+   "min": -100,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "power.body": {
+   "label": "Fighting power: body",
+   "value": 1,
+   "min": 0,
+   "max": 100000,
+   "status": "placeholder"
+  },
+  "power.qi": {
+   "label": "Fighting power: qi",
+   "value": 4,
+   "min": 0,
+   "max": 100000,
+   "status": "placeholder"
+  },
+  "power.foundation": {
+   "label": "Fighting power: foundation",
+   "value": 16,
+   "min": 0,
+   "max": 100000,
+   "status": "placeholder"
+  },
+  "power.refinement": {
+   "label": "Fighting power: refinement",
+   "value": 64,
+   "min": 0,
+   "max": 100000,
+   "status": "placeholder"
+  },
+  "power.yangspirit": {
+   "label": "Fighting power: yangspirit",
+   "value": 256,
+   "min": 0,
+   "max": 100000,
+   "status": "placeholder"
+  },
+  "power.returnvoid": {
+   "label": "Fighting power: returnvoid",
+   "value": 1024,
+   "min": 0,
+   "max": 100000,
+   "status": "placeholder"
+  },
+  "combat.levyPerMortals": {
+   "label": "Mortals per point of levy power",
+   "value": 4000,
+   "min": 100,
+   "max": 100000,
+   "status": "placeholder"
+  },
+  "combat.defence": {
+   "label": "Defender bonus in their own county",
+   "value": 25,
+   "min": 0,
+   "max": 200,
+   "status": "placeholder",
+   "unit": "%"
+  },
+  "combat.deathLoser": {
+   "label": "Chance a fighter on the losing side dies",
+   "value": 14,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder",
+   "unit": "%"
+  },
+  "combat.deathWinner": {
+   "label": "Chance a fighter on the winning side dies",
+   "value": 3,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder",
+   "unit": "%"
+  },
+  "combat.realmShield": {
+   "label": "Death chance cut per realm above the enemy's strongest",
+   "value": 50,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder",
+   "unit": "%"
+  },
+  "combat.loot": {
+   "label": "Share of the target's spirit stones a successful raid takes",
+   "value": 20,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder",
+   "unit": "%"
+  },
+  "combat.allyShare": {
+   "label": "Share of an ally's power that joins a defence",
+   "value": 50,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder",
+   "unit": "%"
+  },
+  "recruit.youths": {
+   "label": "Rooted youths a recruitment brings in",
+   "value": 2,
+   "min": 0,
+   "max": 20,
+   "status": "placeholder"
+  },
+  "recruit.perCounty": {
+   "label": "Extra youths per county held",
+   "value": 1,
+   "min": 0,
+   "max": 10,
+   "status": "placeholder"
+  },
+  "recruit.cost": {
+   "label": "Spirit stones per recruit",
+   "value": 8,
+   "min": 0,
+   "max": 1000,
+   "status": "placeholder"
+  },
+  "rogue.perRegion": {
+   "label": "New rogue cultivators appearing per circuit per year",
+   "value": 1,
+   "min": 0,
+   "max": 20,
+   "status": "placeholder"
+  },
+  "rogue.foundChance": {
+   "label": "Chance per year an ambitious Foundation rogue founds a family",
+   "value": 8,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder",
+   "unit": "%"
+  },
+  "rogue.joinChance": {
+   "label": "Chance per year a rogue joins a faction that will have them",
+   "value": 6,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder",
+   "unit": "%"
+  },
+  "archive.minMembers": {
+   "label": "Members a faction needs before it keeps detailed records",
+   "value": 4,
+   "min": 1,
+   "max": 50,
+   "status": "placeholder"
+  }
+ }
+}
