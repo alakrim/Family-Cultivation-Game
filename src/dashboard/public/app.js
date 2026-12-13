@@ -5,6 +5,7 @@ import { escapeHtml, renderMarkdown } from './markdown.js';
 import { renderBarChart, renderLineChart } from './charts.js';
 
 const DRAFT_STORAGE_KEY = 'cultivation-dashboard-draft-v1';
+const TUNED_STORAGE_KEY = 'cultivation-dashboard-tuned-v1';
 
 const REALM_COLORS = [
   '#5c5346', // Mortal
@@ -38,10 +39,11 @@ const state = {
   activeTab: 'numbers',
   tuning: null, // { order, files, totals }
   draft: {}, // { [fileName]: { [paramId]: integerValue } }
+  tunedByUser: {}, // { [fileName]: { [paramId]: { savedValue, previousValue, tunedAt } } }
   selectedFile: 'sim', // fileName or 'all'
   selectedGroup: null,
   searchQuery: '',
-  filterMode: 'all', // all | placeholder | calibrated | hidden | changed
+  filterMode: 'all', // all | placeholder | tuned | calibrated | hidden | changed
 
   experiments: [],
   selectedExperimentId: null,
@@ -124,7 +126,7 @@ function setBanner(html, isError = false) {
   el.innerHTML = html;
 }
 
-// ------------------------------------------------------------------ Draft state
+// ------------------------------------------------------------------ Draft & tuned state
 
 function loadDraftFromStorage() {
   try {
@@ -143,6 +145,47 @@ function saveDraftToStorage() {
     if (Object.keys(clean).length === 0) localStorage.removeItem(DRAFT_STORAGE_KEY);
     else localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(clean));
   } catch {}
+}
+
+function loadTunedFromStorage() {
+  try {
+    const raw = localStorage.getItem(TUNED_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+function saveTunedToStorage() {
+  try {
+    const hasAny = Object.values(state.tunedByUser).some((m) => m && Object.keys(m).length > 0);
+    if (!hasAny) localStorage.removeItem(TUNED_STORAGE_KEY);
+    else localStorage.setItem(TUNED_STORAGE_KEY, JSON.stringify(state.tunedByUser));
+  } catch {}
+}
+
+function isParamTuned(fileName, id, param) {
+  if (param?.status === 'tuned') return true;
+  return Boolean(state.tunedByUser[fileName]?.[id]);
+}
+
+function countLocalTuned() {
+  return Object.values(state.tunedByUser).reduce((acc, m) => acc + (m ? Object.keys(m).length : 0), 0);
+}
+
+function countTunedInFile(fileName) {
+  if (!state.tuning) return 0;
+  const files = fileName === 'all' ? state.tuning.order : [fileName];
+  let count = 0;
+  for (const name of files) {
+    const f = state.tuning.files[name];
+    for (const id of f.order) {
+      if (isParamTuned(name, id, f.params[id])) count++;
+    }
+  }
+  return count;
 }
 
 function reconcileDraftAgainstTuning(rawDraft) {
@@ -330,11 +373,17 @@ function renderFileSidebar() {
   if (!state.tuning) return;
 
   const totalChanged = getChangedList().length;
+  const totalTuned = countTunedInFile('all');
+  const formatMeta = (total, placeholders, tunedCount) =>
+    tunedCount > 0
+      ? `${total} numbers · ${tunedCount} tuned`
+      : `${total} numbers · ${placeholders} placeholders`;
+
   const items = [
     {
       key: 'all',
       name: 'All files',
-      meta: `${state.tuning.totals.total} numbers · ${state.tuning.totals.placeholders} placeholders`,
+      meta: formatMeta(state.tuning.totals.total, state.tuning.totals.placeholders, totalTuned),
       changed: totalChanged,
     },
     ...state.tuning.order.map((name) => {
@@ -342,7 +391,7 @@ function renderFileSidebar() {
       return {
         key: name,
         name: `${name}.json`,
-        meta: `${f.stats.total} numbers · ${f.stats.placeholders} placeholders`,
+        meta: formatMeta(f.stats.total, f.stats.placeholders, countTunedInFile(name)),
         changed: countFileChanges(name),
       };
     }),
@@ -430,8 +479,11 @@ function renderGroupSidebar() {
 }
 
 function matchesFilter(fileName, id, param) {
-  if (state.filterMode === 'placeholder' && param.status === 'calibrated') return false;
-  if (state.filterMode === 'calibrated' && param.status !== 'calibrated') return false;
+  const tuned = isParamTuned(fileName, id, param);
+  const calibrated = param.status === 'calibrated';
+  if (state.filterMode === 'placeholder' && (calibrated || tuned)) return false;
+  if (state.filterMode === 'tuned' && !tuned) return false;
+  if (state.filterMode === 'calibrated' && !calibrated) return false;
   if (state.filterMode === 'hidden' && !param.hidden) return false;
   if (state.filterMode === 'changed' && !isParamChanged(fileName, id)) return false;
 
@@ -445,10 +497,19 @@ function renderNumbersList() {
   const container = document.getElementById('numbers-list');
   const summaryEl = document.getElementById('numbers-summary');
   const docBar = document.getElementById('file-doc-bar');
+  const clearTunedBtn = document.getElementById('btn-clear-tuned');
   if (!state.tuning) return;
 
+  if (clearTunedBtn) {
+    clearTunedBtn.hidden = !(state.filterMode === 'tuned' && countLocalTuned() > 0);
+  }
+
   const hasQuery = state.searchQuery.trim().length > 0;
-  const globalFilter = state.filterMode === 'calibrated' || state.filterMode === 'hidden' || state.filterMode === 'changed';
+  const globalFilter =
+    state.filterMode === 'tuned' ||
+    state.filterMode === 'calibrated' ||
+    state.filterMode === 'hidden' ||
+    state.filterMode === 'changed';
   const spanAllFiles = hasQuery || globalFilter || state.selectedFile === 'all';
   if (state.selectedFile !== 'all' && !hasQuery && !globalFilter) {
     const f = state.tuning.files[state.selectedFile];
@@ -516,14 +577,19 @@ function renderNumbersList() {
           const p = file.params[id];
           const val = getEffectiveValue(fileName, id);
           const changed = val !== p.value;
-          const isPlaceholder = p.status !== 'calibrated';
+          const calibrated = p.status === 'calibrated';
+          const tuned = !calibrated && isParamTuned(fileName, id, p);
+          const isPlaceholder = !calibrated && !tuned;
           const rowClasses = ['param-row'];
           if (isPlaceholder) rowClasses.push('is-placeholder');
+          if (tuned) rowClasses.push('is-tuned');
           if (changed) rowClasses.push('is-changed');
           const unitHtml = p.unit ? `<span class="tag tag-unit">${escapeHtml(p.unit)}</span>` : '';
-          const statusTag = isPlaceholder
-            ? '<span class="tag tag-placeholder">Placeholder</span>'
-            : '<span class="tag tag-calibrated">Calibrated</span>';
+          const statusTag = calibrated
+            ? '<span class="tag tag-calibrated">Calibrated</span>'
+            : tuned
+              ? '<span class="tag tag-tuned" title="Saved by you">Tuned</span>'
+              : '<span class="tag tag-placeholder">Placeholder</span>';
           const hiddenTag = p.hidden ? '<span class="tag tag-hidden">Hidden law</span>' : '';
           const delta = val - p.value;
 
@@ -1868,8 +1934,23 @@ function renderSaveModalPreview(preview) {
 
   body.innerHTML = `${staleHtml}${errorsHtml}${tablesHtml}`;
   reloadKeepBtn.hidden = !(preview.staleFiles?.length > 0);
+  const copyBtn = document.getElementById('btn-modal-copy-diff');
+  if (copyBtn) copyBtn.hidden = preview.diffs.length === 0;
   saveBtn.disabled = !preview.ok || preview.diffs.length === 0;
   saveBtn.textContent = `Save ${preview.diffs.length} ${preview.diffs.length === 1 ? 'Change' : 'Changes'} to Disk`;
+}
+
+function copyChangesSummary() {
+  const diffs = getChangedList();
+  if (diffs.length === 0) return;
+  const lines = diffs.map(
+    (d) => `${d.path} | ${d.id}: ${d.oldValue} -> ${d.newValue}${d.unit ? ` ${d.unit}` : ''} (${d.label})`,
+  );
+  const text = lines.join('\n');
+  navigator.clipboard?.writeText(text).then(
+    () => showToast(`Copied ${diffs.length} ${diffs.length === 1 ? 'change' : 'changes'} to clipboard.`, 'success'),
+    () => showToast('Could not access clipboard automatically.', 'error'),
+  );
 }
 
 async function confirmSaveToDisk() {
@@ -1885,12 +1966,21 @@ async function confirmSaveToDisk() {
         hashes: getCurrentHashes(),
       }),
     });
+    for (const d of res.diffs ?? []) {
+      if (!state.tunedByUser[d.file]) state.tunedByUser[d.file] = {};
+      state.tunedByUser[d.file][d.id] = {
+        savedValue: d.newValue,
+        previousValue: d.oldValue,
+        tunedAt: Date.now(),
+      };
+    }
+    saveTunedToStorage();
     state.tuning = res.tuning;
     reconcileDraftAgainstTuning(state.draft);
     renderNumbersTab();
     closeSaveModal();
     const fileCount = res.savedFiles.length;
-    showToast(`Saved ${res.savedCount} ${res.savedCount === 1 ? 'change' : 'changes'} across ${fileCount} ${fileCount === 1 ? 'file' : 'files'}.`, 'success');
+    showToast(`Saved ${res.savedCount} ${res.savedCount === 1 ? 'change' : 'changes'} across ${fileCount} ${fileCount === 1 ? 'file' : 'files'}. Marked as Tuned.`, 'success');
   } catch (err) {
     if (err.status === 409 && err.payload?.code === 'STALE_FILE') {
       renderSaveModalPreview({
@@ -1961,6 +2051,16 @@ async function boot() {
     });
   });
 
+  document.getElementById('btn-clear-tuned').addEventListener('click', () => {
+    const count = countLocalTuned();
+    if (count === 0) return;
+    if (!window.confirm(`Clear the "Tuned" highlight from ${count} saved ${count === 1 ? 'number' : 'numbers'}? Your saved values on disk will not change.`)) return;
+    state.tunedByUser = {};
+    saveTunedToStorage();
+    renderNumbersTab();
+    showToast('Cleared browser tuned marks. Saved numbers on disk were not changed.');
+  });
+
   document.getElementById('btn-reset-file').addEventListener('click', () => {
     if (state.selectedFile === 'all') return;
     delete state.draft[state.selectedFile];
@@ -1984,6 +2084,7 @@ async function boot() {
   document.getElementById('btn-review-save').addEventListener('click', openSaveModal);
   document.getElementById('btn-close-modal').addEventListener('click', closeSaveModal);
   document.getElementById('btn-modal-cancel').addEventListener('click', closeSaveModal);
+  document.getElementById('btn-modal-copy-diff').addEventListener('click', copyChangesSummary);
   document.getElementById('btn-modal-confirm-save').addEventListener('click', confirmSaveToDisk);
   document.getElementById('btn-modal-reload-keep').addEventListener('click', () => reloadFromDisk(true));
   document.getElementById('save-modal-backdrop').addEventListener('click', (ev) => {
@@ -2052,6 +2153,7 @@ async function boot() {
   try {
     const [tuningData, expData] = await Promise.all([apiJson('/api/tuning'), apiJson('/api/experiments')]);
     state.tuning = tuningData;
+    state.tunedByUser = loadTunedFromStorage();
     state.experiments = expData.experiments ?? [];
     if (state.experiments.length > 0) {
       state.selectedExperimentId =

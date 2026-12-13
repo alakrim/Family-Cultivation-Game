@@ -323,12 +323,14 @@ export function loadTuningFile(tuningDir, name) {
 
   const groupMap = new Map();
   let placeholders = 0;
+  let tuned = 0;
   let calibrated = 0;
   let hidden = 0;
 
   for (const id of order) {
     const p = parsed.params[id];
     if (p.status === 'calibrated') calibrated++;
+    else if (p.status === 'tuned') tuned++;
     else placeholders++;
     if (p.hidden) hidden++;
     const dot = id.indexOf('.');
@@ -354,6 +356,7 @@ export function loadTuningFile(tuningDir, name) {
     stats: {
       total: order.length,
       placeholders,
+      tuned,
       calibrated,
       hidden,
     },
@@ -364,6 +367,7 @@ export function loadAllTuning(tuningDir) {
   const files = {};
   let total = 0;
   let placeholders = 0;
+  let tuned = 0;
   let calibrated = 0;
   let hidden = 0;
 
@@ -373,6 +377,7 @@ export function loadAllTuning(tuningDir) {
     files[name] = publicEntry;
     total += entry.stats.total;
     placeholders += entry.stats.placeholders;
+    tuned += entry.stats.tuned;
     calibrated += entry.stats.calibrated;
     hidden += entry.stats.hidden;
   }
@@ -380,7 +385,7 @@ export function loadAllTuning(tuningDir) {
   return {
     order: [...TUNING_FILES],
     files,
-    totals: { total, placeholders, calibrated, hidden },
+    totals: { total, placeholders, tuned, calibrated, hidden },
   };
 }
 

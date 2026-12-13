@@ -201,3 +201,40 @@ test('tuning store: refuses out-of-range, non-integer, unknown id and unknown fi
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('tuning store: recognizes status "tuned" in stats without altering status on disk', () => {
+  const dir = copyTuningFilesToTemp();
+  try {
+    const rootsPath = join(dir, 'roots.json');
+    const original = readFileSync(rootsPath, 'utf8');
+    const withTuned = original.replace('"status": "placeholder"', '"status": "tuned"');
+    writeFileSync(rootsPath, withTuned, 'utf8');
+
+    const loaded = loadAllTuning(dir);
+    assert.equal(loaded.files.roots.stats.tuned, 1);
+    assert.equal(loaded.totals.tuned, 1);
+    assert.equal(loaded.files.roots.stats.placeholders, loaded.files.roots.stats.total - 1);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('dashboard CLI and double-click launchers: parseCliArgs handles flags and launchers exist', async () => {
+  const { existsSync } = await import('node:fs');
+  const { parseCliArgs } = await import('../../src/dashboard/cli.mjs');
+
+  assert.equal(parseCliArgs([]).shouldOpen, false, 'tests must not auto-open a browser');
+  assert.equal(parseCliArgs(['--no-open']).shouldOpen, false);
+  assert.equal(parseCliArgs(['--open']).shouldOpen, true);
+  assert.equal(parseCliArgs(['--port', '4555']).port, 4555);
+  assert.equal(parseCliArgs(['--port', '4555']).explicit, true);
+
+  for (const launcher of [
+    'Open-Tuning-Dashboard.bat',
+    'Open-Tuning-Dashboard.command',
+    'Open-Tuning-Dashboard.sh',
+  ]) {
+    assert.ok(existsSync(join(ROOT, 'src', 'dashboard', launcher)), `missing ${launcher}`);
+  }
+});
+

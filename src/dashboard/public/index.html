@@ -79,14 +79,23 @@
             <div class="filter-row" role="group" aria-label="Filter parameters">
               <button class="chip is-active" data-filter="all" type="button">All</button>
               <button class="chip" data-filter="placeholder" type="button">Placeholders</button>
+              <button class="chip" data-filter="tuned" type="button">Tuned</button>
               <button class="chip" data-filter="calibrated" type="button">Calibrated</button>
               <button class="chip" data-filter="hidden" type="button">Hidden laws</button>
               <button class="chip" data-filter="changed" type="button">Changed</button>
             </div>
 
+            <div class="status-legend" aria-label="Color guide">
+              <span class="legend-key"><span class="legend-dot is-placeholder"></span>Placeholder</span>
+              <span class="legend-key"><span class="legend-dot is-tuned"></span>Tuned by you</span>
+              <span class="legend-key"><span class="legend-dot is-calibrated"></span>Calibrated</span>
+              <span class="legend-key"><span class="legend-dot is-changed"></span>Unsaved edit</span>
+            </div>
+
             <div class="toolbar-meta">
               <span id="numbers-summary" class="muted-small">Loading tuning files…</span>
               <div class="toolbar-meta-actions">
+                <button id="btn-clear-tuned" class="btn btn-ghost btn-sm" type="button" hidden>Clear tuned marks</button>
                 <button id="btn-reset-file" class="btn btn-subtle btn-sm" type="button" hidden>Reset this file</button>
                 <button id="btn-reset-all" class="btn btn-danger-ghost btn-sm" type="button" hidden>Reset all changes</button>
               </div>
@@ -197,6 +206,7 @@
       </div>
       <div id="save-modal-body" class="modal-body"></div>
       <div class="modal-footer" id="save-modal-footer">
+        <button id="btn-modal-copy-diff" class="btn btn-ghost" type="button" hidden>Copy changes list</button>
         <button id="btn-modal-cancel" class="btn btn-ghost" type="button">Close</button>
         <button id="btn-modal-reload-keep" class="btn btn-subtle" type="button" hidden>Reload disk &amp; keep my edits</button>
         <button id="btn-modal-confirm-save" class="btn btn-primary" type="button">Save Changes to Disk</button>

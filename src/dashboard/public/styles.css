@@ -25,6 +25,12 @@
   --placeholder-ink: hsl(36, 82%, 29%);
   --placeholder-border: hsl(40, 62%, 75%);
 
+  --tuned-bg: hsl(194, 58%, 90%);
+  --tuned-ink: hsl(197, 70%, 26%);
+  --tuned-border: hsl(194, 46%, 72%);
+  --tuned-row-bg: hsl(195, 52%, 96.5%);
+  --tuned-bar: hsl(197, 68%, 38%);
+
   --calibrated-bg: hsl(148, 36%, 91%);
   --calibrated-ink: hsl(150, 52%, 25%);
   --calibrated-border: hsl(148, 30%, 76%);
@@ -767,9 +773,54 @@ code {
   background: linear-gradient(90deg, hsla(42, 88%, 88%, 0.42) 0%, transparent 180px);
 }
 
+.param-row.is-tuned {
+  background: var(--tuned-row-bg);
+  box-shadow: inset 3px 0 0 var(--tuned-bar);
+}
+
 .param-row.is-changed {
   background: var(--bg-changed);
   box-shadow: inset 3px 0 0 var(--accent);
+}
+
+.status-legend {
+  display: flex;
+  align-items: center;
+  gap: 10px 16px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
+.legend-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.legend-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  display: inline-block;
+  border: 1px solid transparent;
+}
+
+.legend-dot.is-placeholder {
+  background: var(--placeholder-bg);
+  border-color: var(--placeholder-border);
+}
+
+.legend-dot.is-tuned {
+  background: var(--tuned-bar);
+}
+
+.legend-dot.is-calibrated {
+  background: var(--calibrated-ink);
+}
+
+.legend-dot.is-changed {
+  background: var(--accent);
 }
 
 .param-info {
@@ -818,6 +869,12 @@ code {
   background: var(--placeholder-bg);
   color: var(--placeholder-ink);
   border-color: var(--placeholder-border);
+}
+
+.tag-tuned {
+  background: var(--tuned-bg);
+  color: var(--tuned-ink);
+  border-color: var(--tuned-border);
 }
 
 .tag-calibrated {
