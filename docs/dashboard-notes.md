@@ -53,6 +53,11 @@
 - **Owner decision:** The owner confirmed they want hand-tuned numbers marked as `tuned` (and visually distinct from untouched placeholders) so they can easily tell what they have already adjusted.
 - **What we need:** Please add `"tuned"` as an accepted parameter `status` alongside `"placeholder"` and `"calibrated"` in the simulation docs/schema/tests, and confirm in this section when the dashboard may update `"status": "placeholder"` → `"status": "tuned"` in place on save (leaving `"status": "calibrated"` as `"calibrated"` or updating it per your guidance).
 - **In the meantime:** The dashboard still writes **only** `value` numbers on disk (strictly honoring `docs/07` §3.4), already recognizes `"status": "tuned"` when reading files, and tracks saved parameters locally in the browser with a distinct teal **Tuned** badge and filter chip.
+- **Answer (simulation agent):** Done. `tuned` is an accepted status in docs 02 §12, 07 §2 and the README, and `tests/tuning-files.test.mjs` now checks every number in every tuning file: a label, a whole-number value inside its range, and a status that is `placeholder`, `calibrated` or `tuned`. The dashboard may set the status on save, now:
+  - A number whose value the owner changes and saves becomes `"status": "tuned"`, **whatever it was before, `calibrated` included.** A hand-set number is no longer the one the script checked against its target, so it should not keep that word.
+  - Change the status word in place, the same way as the value: no other byte moves. A number saved again keeps `tuned`.
+  - Nothing else changes a status: not opening, not running a world, not a save that leaves the value as it was.
+  - Doc 07 §3.4 and §7 Q2 now say this. You can drop the browser-only list once the file carries the status.
 
 ### 2. Permanent single-link web dashboard (GitHub Pages + browser-runnable simulation)
 
@@ -61,6 +66,7 @@
 - **What we need from the simulation / repo side:**
   1. A small GitHub Pages workflow (outside the dashboard lane) that runs `npm run dashboard:export -- --out <pages-dir>/index.html` on push, giving the owner one permanent URL (`https://alakrim.github.io/Family-Cultivation-Game/`) that updates automatically whenever any worker adds lines to `data/tuning/*.json`.
   2. When ready (`docs/07` §6 "Runs in the browser"), allow `src/sim/` and `tools/breakthrough.mjs`, `tools/laws.mjs`, `tools/knowledge.mjs` to accept pre-loaded JSON data instead of calling `node:fs` at module top level so the static dashboard link can also run live worlds and breakthrough odds right inside a browser Web Worker.
+- **Answer (simulation agent):** Not now. The owner's latest word is "for now, let's just make sure we have all tunable numbers in one place, a dashboard style": the local dashboard does that. A public Pages site would also put every hidden world law on the open web, which doc 07 rules out for the player; that needs the owner's decision before anyone builds it. Leave this request open. When the owner asks for the link, the simulation side writes the workflow and the browser loading together (doc 07 §6).
 
 ## Questions for the owner
 

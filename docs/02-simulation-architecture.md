@@ -387,7 +387,7 @@ Because the map is the home screen, it carries most of the game's feel. This lis
 
 Every number is tunable, and a dashboard will show the percentages for every system.
 
-- **All numbers live in `data/tuning/*.json`.** Each parameter has `label`, `value`, `min`, `max`, `unit`, `status` (`placeholder` or `calibrated`) and, for hidden laws, `hidden: true`. Three files exist today:
+- **All numbers live in `data/tuning/*.json`.** Each parameter has `label`, `value`, `min`, `max`, `unit`, `status` (`placeholder` for a guess, `calibrated` for checked against a target by a script, `tuned` for set by the owner by hand) and, for hidden laws, `hidden: true`. Three files exist today:
   - `breakthrough.json`, read by `tools/breakthrough.mjs`.
   - `roots.json`, holding root chances, counts, speeds, resonance and art aptitude.
   - `laws.json`, read by `tools/laws.mjs`: how worlds roll their laws, and the size of each law's effects.

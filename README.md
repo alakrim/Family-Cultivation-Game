@@ -30,7 +30,7 @@ A map agent and a simulation agent work here at the same time, each in its own l
 
 ## Tuning
 
-Every balance number lives in `data/tuning/*.json` with a label, an allowed range and a `placeholder`/`calibrated` status, so a balance dashboard can be generated from those files (roadmap M2.5).
+Every balance number lives in `data/tuning/*.json` with a label, an allowed range and a `placeholder`/`calibrated`/`tuned` status, so a balance dashboard can be generated from those files (roadmap M2.5).
 
 ```bash
 npm run calibrate                 # true breakthrough odds for the reference candidates

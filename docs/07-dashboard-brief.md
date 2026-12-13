@@ -41,7 +41,7 @@ Each file has `system`, `title`, `doc` (where the numbers are explained) and `pa
 | `value` | An integer. Some are negative (41 of them) |
 | `min`, `max` | The range the owner may set |
 | `unit` | Sometimes: `%`, `solar terms`… |
-| `status` | `placeholder` (a guess) or `calibrated` (checked against a target) |
+| `status` | `placeholder` (a guess), `calibrated` (checked against a target) or `tuned` (set by the owner by hand) |
 | `hidden` | Sometimes `true`: a hidden world law. The developer may see it; the player never does |
 
 Ids group by their first part: `seclusion.*`, `plot.*`, `provision.*`, `death.*` and so on. That is the natural grouping for pages.
@@ -122,10 +122,11 @@ The owner's first use will likely be `seclusion` (`06` §3.6): change `seclusion
 ### 3.4 Saving
 
 - **Show the diff first**: each changed number, old → new, with its label.
-- **Change only the `value` numbers**, in place in the text. Every other byte stays the same: layout, order, labels, the trailing newline. A save with no changes rewrites nothing. A save that changes one number changes one line of `git diff` (on `breakthrough.json`, the line that holds that number).
+- **Change only the `value` numbers**, in place in the text. Every other byte stays the same: layout, order, labels, the trailing newline. A save with no changes rewrites nothing. A save that changes one number changes one line of `git diff` for the value, plus one for its status the first time it becomes `tuned` (on `breakthrough.json`, where a number sits on one line, both changes fall on that line).
 - **Check before writing:** each value is an integer within its range, and the file has not changed on disk since the page read it. If it has (someone pulled new numbers), reload and re-apply the changes, or refuse with a clear message. Never overwrite a change you did not read.
 - Write to a temporary file and rename it over the old one, so a crash cannot leave half a file.
-- Never add, remove or rename a number, and never change a label, range, unit or status (question 2).
+- Never add, remove or rename a number, and never change a label, range or unit.
+- **Status:** a number whose value the owner changes and saves becomes `"status": "tuned"`, whatever it was before, `calibrated` included: a hand-set number is no longer the one the script checked. Change the status word in place, like the value. Nothing else changes a status (question 2, decided).
 - **The owner commits.** The dashboard never runs git.
 
 ## 4. Rules
@@ -168,4 +169,4 @@ These come from `02` §12; do not start them before version 1 is done and the ow
 | # | Question | Recommendation |
 |---|---|---|
 | 1 | Will you run the dashboard on a computer with Node 22, or must it work on your phone? | A computer first: the simulation runs in Node today. A phone version needs the simulation to run in a browser, which is more work on both sides |
-| 2 | When you tune a number by hand, should its `status` change (for example to a new `tuned`), so that placeholders you have looked at stand apart from those you haven't? | Yes, but the simulation agent adds the new status first; until then, values only |
+| 2 | ~~When you tune a number by hand, should its `status` change?~~ **Decided: yes, to `tuned`.** The tests accept it (`tests/tuning-files.test.mjs`) and §3.4 says when the dashboard sets it | — |
