@@ -131,9 +131,22 @@ test('N3: weak observers cannot see a strong cultivator realm, hidden strength v
     personality: { ambition: 50, pride: 15, prudence: 85, ruthlessness: 40, loyalty: 60, greed: 30, guile: 85, zeal: 40 },
   });
 
+  const cautiousQi = newPerson(w, T, {
+    surname: 'He',
+    female: false,
+    born: -35,
+    faction: 1,
+    county: 5,
+    realm: 2, // Qi Condensation -> hides down to Body Constitution (1)
+    layer: 4,
+    personality: { ambition: 45, pride: 20, prudence: 80, ruthlessness: 40, loyalty: 60, greed: 30, guile: 70, zeal: 40 },
+  });
+
   assert.equal(hidesStrength(T, openExpert), false);
   assert.equal(hidesStrength(T, hiddenExpert), true);
   assert.equal(veiledRealm(T, hiddenExpert), 3);
+  assert.equal(hidesStrength(T, cautiousQi), true);
+  assert.equal(veiledRealm(T, cautiousQi), 1);
 
   // Weak observer cannot read open Spirit Refinement expert (gap 2 > realmGap 1).
   const openImp = impressionOf(w, T, weak, openExpert, 'test-open');
