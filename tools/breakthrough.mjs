@@ -17,20 +17,20 @@ import { readFileSync } from 'node:fs';
 export const TUNING_FILE = JSON.parse(readFileSync(new URL('../data/tuning/breakthrough.json', import.meta.url), 'utf8'));
 export const DEFAULT_TUNING = Object.fromEntries(Object.entries(TUNING_FILE.params).map(([id, p]) => [id, p.value]));
 
-export const ELEMENTS = ['metal', 'wood', 'water', 'fire', 'earth', 'wind', 'thunder', 'ice', 'yin', 'yang'];
+export const ELEMENTS = ['metal', 'wood', 'water', 'fire', 'earth', 'wind', 'thunder', 'ice', 'void', 'light'];
 
 // Variant roots belong to a parent phase (wind and thunder are Wood trigrams,
-// ice is Water). Yin and Yang stand outside the five phases.
+// ice is Water). Void and Light stand outside the five phases.
 const PHASE = { metal: 'metal', wood: 'wood', water: 'water', fire: 'fire', earth: 'earth', wind: 'wood', thunder: 'wood', ice: 'water' };
 const GENERATES = { wood: 'fire', fire: 'earth', earth: 'metal', metal: 'water', water: 'wood' };
 
 // Crossings modelled as breakthroughs. Advancing *within* a realm (layers,
 // stages) takes time and resources but cannot kill.
 export const CROSSINGS = {
-  graincut: 'Qi Condensation 9 -> Grain Severance',
-  foundation: 'Grain Severance -> Foundation Establishment',
-  refinement: 'Foundation Peak -> Spirit Refinement',
-  yangspirit: 'Spirit Refinement -> Yang Spirit',
+  qicondensation: 'Body Constitution 5 -> Qi Condensation',
+  foundation: 'Qi Condensation 9 -> Foundation Establishment',
+  refinement: 'Foundation 5 -> Spirit Refinement',
+  yangspirit: 'Spirit Refinement 6 -> Yang Spirit',
   returnvoid: 'Yang Spirit -> Return to the Void',
 };
 
@@ -49,7 +49,7 @@ export function harmony(roots, t = DEFAULT_TUNING) {
       const b = phases[j];
       score += GENERATES[a] === b || GENERATES[b] === a ? t['harmony.generating'] : t['harmony.overcoming'];
     }
-  if ((roots.yin ?? 0) > 0 && (roots.yang ?? 0) > 0) score += roots.yin === roots.yang ? t['harmony.yinYangBalanced'] : t['harmony.yinYangUneven'];
+  if ((roots.void ?? 0) > 0 && (roots.light ?? 0) > 0) score += roots.void === roots.light ? t['harmony.voidLightBalanced'] : t['harmony.voidLightUneven'];
   return score;
 }
 

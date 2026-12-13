@@ -15,7 +15,7 @@
     "count.6plus": { "label": "Rooted children with 6 to 9 roots", "value": 1, "min": 0, "max": 100, "unit": "%", "status": "placeholder" },
 
     "inherit.sameType": { "label": "Chance each root copies a parent's element", "value": 60, "min": 0, "max": 100, "unit": "%", "status": "placeholder" },
-    "variant.share": { "label": "Share of roots that are variant elements (wind, thunder, ice, yin, yang)", "value": 10, "min": 0, "max": 50, "unit": "%", "status": "placeholder" },
+    "variant.share": { "label": "Share of roots that are variant elements (wind, thunder, ice, void, light)", "value": 10, "min": 0, "max": 50, "unit": "%", "status": "placeholder" },
 
     "speed.depth1": { "label": "Cultivation speed, single root (x100)", "value": 100, "min": 10, "max": 500, "status": "placeholder" },
     "speed.depth2": { "label": "Cultivation speed, double root (x100)", "value": 160, "min": 10, "max": 500, "status": "placeholder" },

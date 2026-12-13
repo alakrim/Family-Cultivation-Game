@@ -1,6 +1,6 @@
 # 02: Simulation Architecture
 
-> **Status:** Draft 2 for owner review. It is updated for the roots-based cultivation system and the map-first game. The engine/stack choice is **pending your decision** (§1). Everything else here holds whichever stack you choose.
+> **Status:** Draft 3 for owner review. Stack **decided: TypeScript + Capacitor** (§1), pending only the map performance test on a real phone (§1.1). Realms as set by the owner.
 > **Companion:** `01-cultivation-system.md` defines the rules this architecture runs.
 
 ---
@@ -18,7 +18,7 @@
 
 ---
 
-## 1. Engine and stack (your decision)
+## 1. Engine and stack (decided: TypeScript + Capacitor)
 
 **What the game is, as you described it:** players spend most of their time on the **map**, which needs heavy polish. Around it are **management screens** for characters, resources and events, a bit like Football Manager, with **small animations** now and then.
 
@@ -29,7 +29,7 @@
 | **Small animations** (a seal stamping, a breakthrough omen, a portrait reacting, map effects) | CSS and Web Animations for UI, plus **Rive** or **Lottie** for illustrated moments, and WebGL effects on the map. More than enough for "now and then". | Strong: animation player, particles. | Strongest: timeline, VFX tools. |
 | **How much of the work AI can do** | **Highest.** I can write, test, simulate, launch the app in a browser, screenshot and check it, all inside this session. | Medium: a lot of work happens in the visual editor, which I can't see. | Low to medium: editor-centred, and it can't run here. |
 
-**Recommendation: still TypeScript + Capacitor.** The two things you care most about, the map and the management screens, are respectively *already built* in web technology and *best built* in it. The one real risk is map performance on mid-range Android phones, so it should be tested before anything else.
+**Decision (confirmed by the owner): TypeScript + Capacitor.** The two things you care most about, the map and the management screens, are respectively *already built* in web technology and *best built* in it. The one real risk is map performance on mid-range Android phones, so it should be tested before anything else.
 
 ### 1.1 First technical task: map performance test on a real phone
 
@@ -79,7 +79,7 @@
 | **County** | The map's province unit. Owner, settlements, **spirit veins** (grade, element profile, depletion), mortal cohorts, faction influence. |
 | **Route** | County-to-county links with travel time. Carries armies, convoys, caravans and rumours. |
 | **Faction** | Family, sect, mercenary company, mortal dynasty, or demonic cult. Has a leader, council, laws, treasury, holdings, **library** (methods, techniques, records of breakthroughs), **doctrine**, and ancestral hall (relic bones, heirlooms). |
-| **Person** | **Notable**: a full agent (§6). **Cohort**: aggregated mortals and ordinary Qi Practitioners per county, by age band and root count. |
+| **Person** | **Notable**: a full agent (§6). **Cohort**: aggregated mortals, Body Constitution trainees and ordinary Qi Practitioners per county, by age band and root count. |
 | **Item** | Methods and techniques (as knowledge), elixirs, treasures, relic bones, spirit stones, herbs and materials. |
 | **Edge** | A typed relationship between two people or two factions (§7.3). |
 | **Memory** | What one notable or faction believes about an event (§7.2). |
@@ -92,7 +92,7 @@
 |---|---|---|
 | **A: On stage** | The player's faction; neighbours within 2 route hops; anyone in an active relationship, scheme or feud with the player; every Daoist and above | Every xun, staggered |
 | **B: Regional** | Other notables | Once a season, batched |
-| **C: Cohorts** | Mortals and ordinary Qi Practitioners | Births, root testing and deaths by integer formulas per county, once a season |
+| **C: Cohorts** | Mortals, Body Constitution trainees and ordinary Qi Practitioners | Births, root testing and deaths by integer formulas per county, once a season |
 | **D: Ancients** | True Lords and above | Once a year, on long-horizon schemes |
 
 People are **promoted** from a cohort to a notable when it matters: a child tests with two or more roots, a marriage candidate is needed, someone is recruited, or they witness something important. Promotion is deterministic, so the same child is "discovered" in every replay. People are **demoted** when nothing ties them to the story any more.
@@ -176,7 +176,7 @@ So **your Face in the next valley depends on what has reached the next valley.**
 ### 7.2 Memory and rumour
 
 - A **memory** is `{event, about, kind, valence, magnitude, tick, source: witnessed | told-by(person) | rumour, credence 0–100, distortion}`. Each notable keeps about 32 and each faction about 128, keeping the most salient (magnitude × recency).
-- **Rumours** travel along routes each xun with a seeded chance per hop, weighted by the event's **notability** and by trade and road traffic. Credence falls per hop. Wind-root couriers spread news faster; Yin-root spymasters can suppress or plant rumours.
+- **Rumours** travel along routes each xun with a seeded chance per hop, weighted by the event's **notability** and by trade and road traffic. Credence falls per hop. Wind-root couriers spread news faster; Void-root spymasters can suppress or plant rumours.
 - **Distortion** comes from fixed templates chosen by seeded draws (exaggerated magnitude, wrong culprit, added blame), never from free-form AI text. A distorted rumour is still a deterministic fact about what people *believe*.
 - These memories are exactly what the AI layer reads as "what they have heard about you" (§9).
 
@@ -266,7 +266,7 @@ Player messages never change state directly. The player composes a **structured 
 
 ### 9.5 Worked example: your marriage proposal
 
-**Setup.** The player leads the **Lu family**: ranked 31st of 34 factions in the Circuit, with one Grain Severance elder, a handful of Qi Practitioners and two hamlets. They send a convoy to the **Qiao family**, ranked 9th: a Wood-and-Water physician lineage whose patriarch, Qiao Hengyuan, is a Daoist. The convoy offers **Lu Cheng** (19, Qi Condensation 7, **double Fire root**) as a husband for the Qiao heiress, **Qiao Wanning** (Grain Severance, **triple Water root**).
+**Setup.** The player leads the **Lu family**: ranked 31st of 34 factions in the Circuit, with one elder at Qi Condensation 8, a handful of younger Qi Practitioners, some Body Constitution guards and two hamlets. They send a convoy to the **Qiao family**, ranked 9th: a Wood-and-Water physician lineage whose patriarch, Qiao Hengyuan, is a Daoist. The convoy offers **Lu Cheng** (19, Qi Condensation 3, **double Fire root**) as a husband for the Qiao heiress, **Qiao Wanning** (Qi Condensation 6, **triple Water root**).
 
 **What the Qiao know about the Lu**, built from their memories, not from the truth:
 
@@ -301,8 +301,8 @@ Player messages never change state directly. The player composes a **structured 
     { "id": 1201, "name": "Qiao Mingzhe", "role": "eldest son", "personality": { "pride": 90, "ruthlessness": 70 }, "voteWeight": 20 }
   ],
   "proposer": { "faction": "Lu", "standing": "31st of 34 in the Circuit; power 18% of the Qiao" },
-  "offer": { "groom": "Lu Cheng, 19, Qi Condensation 7, double Fire root (tested before witnesses)",
-             "bride": "Qiao Wanning, Grain Severance, triple Water root",
+  "offer": { "groom": "Lu Cheng, 19, Qi Condensation 3, double Fire root (tested before witnesses)",
+             "bride": "Qiao Wanning, Qi Condensation 6, triple Water root",
              "residence": "groom's family", "gifts": "3 lesser elixirs, 40 spirit stones" },
   "whatTheyBelieve": [ "Lu Cheng lost to a Qiao disciple in the first round of the Autumn Tournament (witnessed)",
                        "The Lu sheltered the rogue Pale Wu (market rumour, doubtful)",
@@ -415,8 +415,8 @@ Techniques: staggered thinking, dirty flags, incremental projections, typed arra
 
 ## 15. Questions for you
 
-1. **Stack** (§1): confirm TypeScript + Capacitor, subject to the map test on your phone?
-2. **World size:** is one Province of about 3 Circuits (~75 counties) right for v1, or do you want smaller and denser, or larger?
-3. **AI default for players:** should *Full* be on by default, or *Flavour only* with Full as an opt-in?
-4. **Map requirements:** shall I write the §10.1 list up as a requirements document for Map-Generator (written here for you to take there, not committed to that repository)?
-5. **Dashboard timing:** build it at M2.5 as planned, or earlier?
+1. **World size:** is one Province of about 3 Circuits (~75 counties) right for v1, or do you want smaller and denser, or larger?
+2. **AI default for players:** should *Full* be on by default, or *Flavour only* with Full as an opt-in?
+3. **Map requirements:** shall I write the §10.1 list up as a requirements document for Map-Generator (written here for you to take there, not committed to that repository)?
+4. **Dashboard timing:** build it at M2.5 as planned, or earlier?
+5. **Map performance test (§1.1):** which Android phone can you test on? I'll prepare an installable build for it.

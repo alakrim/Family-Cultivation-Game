@@ -3,10 +3,10 @@
   "title": "Breakthroughs (crossing into a new realm)",
   "doc": "docs/01-cultivation-system.md#5-breakthroughs",
   "params": {
-    "difficulty.graincut": { "label": "Difficulty: Qi Condensation 9 -> Grain Severance", "value": 18, "min": 0, "max": 60, "status": "calibrated" },
-    "difficulty.foundation": { "label": "Difficulty: Grain Severance -> Foundation Establishment", "value": 33, "min": 0, "max": 60, "status": "calibrated" },
-    "difficulty.refinement": { "label": "Difficulty: Foundation -> Spirit Refinement", "value": 38, "min": 0, "max": 70, "status": "calibrated" },
-    "difficulty.yangspirit": { "label": "Difficulty: Spirit Refinement -> Yang Spirit", "value": 52, "min": 0, "max": 80, "status": "calibrated" },
+    "difficulty.qicondensation": { "label": "Difficulty: Body Constitution 5 -> Qi Condensation", "value": 18, "min": 0, "max": 60, "status": "calibrated" },
+    "difficulty.foundation": { "label": "Difficulty: Qi Condensation 9 -> Foundation Establishment", "value": 33, "min": 0, "max": 60, "status": "calibrated" },
+    "difficulty.refinement": { "label": "Difficulty: Foundation 5 -> Spirit Refinement", "value": 38, "min": 0, "max": 70, "status": "calibrated" },
+    "difficulty.yangspirit": { "label": "Difficulty: Spirit Refinement 6 -> Yang Spirit", "value": 52, "min": 0, "max": 80, "status": "calibrated" },
     "difficulty.returnvoid": { "label": "Difficulty: Yang Spirit -> Return to the Void", "value": 60, "min": 0, "max": 90, "status": "calibrated" },
 
     "depth.0": { "label": "No root of the method's element (neutral method)", "value": -2, "min": -15, "max": 0, "status": "placeholder" },
@@ -18,8 +18,8 @@
 
     "harmony.generating": { "label": "Per root pair in the generating cycle", "value": 1, "min": -5, "max": 5, "status": "placeholder" },
     "harmony.overcoming": { "label": "Per root pair in the overcoming cycle", "value": -3, "min": -10, "max": 0, "status": "placeholder" },
-    "harmony.yinYangUneven": { "label": "Yin and Yang roots, uneven counts", "value": -4, "min": -15, "max": 0, "status": "placeholder" },
-    "harmony.yinYangBalanced": { "label": "Yin and Yang roots, equal counts (hidden law)", "value": 4, "min": 0, "max": 15, "status": "placeholder", "hidden": true },
+    "harmony.voidLightUneven": { "label": "Void and Light roots, uneven counts", "value": -4, "min": -15, "max": 0, "status": "placeholder" },
+    "harmony.voidLightBalanced": { "label": "Void and Light roots, equal counts (hidden law)", "value": 4, "min": 0, "max": 15, "status": "placeholder", "hidden": true },
 
     "elixir.none": { "label": "Breakthrough elixir: none", "value": -15, "min": -30, "max": 0, "status": "placeholder" },
     "elixir.lesser": { "label": "Breakthrough elixir: lesser", "value": -6, "min": -20, "max": 0, "status": "placeholder" },

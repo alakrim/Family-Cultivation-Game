@@ -6,7 +6,7 @@ import { distribution, resolveBreakthrough, harmony, modifiers, PROFILES } from 
 
 const death = (p, x, intent = 'standard') => distribution({ ...PROFILES[p].candidate, intent }, x).death;
 const between = (v, lo, hi, msg) => assert.ok(v >= lo && v <= hi, `${msg}: ${v.toFixed(1)}% not in [${lo}, ${hi}]`);
-const ORDER = ['graincut', 'foundation', 'refinement', 'yangspirit', 'returnvoid'];
+const ORDER = ['qicondensation', 'foundation', 'refinement', 'yangspirit', 'returnvoid'];
 
 test('same input and dice give the same result', () => {
   const c = PROFILES.hopeful.candidate;
@@ -22,7 +22,8 @@ test('generating-cycle roots help, overcoming-cycle roots hurt', () => {
   assert.ok(harmony({ wood: 1, fire: 1 }) > 0, 'wood feeds fire');
   assert.ok(harmony({ water: 1, fire: 1 }) < 0, 'water quenches fire');
   assert.equal(harmony({ wind: 1, wood: 1 }), 0, 'wind is a Wood variant');
-  assert.ok(harmony({ yin: 2, yang: 2 }) > harmony({ yin: 2, yang: 1 }), 'balanced yin-yang (hidden law)');
+  assert.ok(harmony({ void: 2, light: 2 }) > harmony({ void: 2, light: 1 }), 'balanced void-light (hidden law)');
+  assert.ok(harmony({ void: 1, light: 2 }) < 0, 'uneven void-light clashes');
 });
 
 test('Foundation is the great filter for ordinary people, not for great-sect prodigies', () => {
