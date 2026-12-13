@@ -458,22 +458,22 @@ A simulated world can die in three ways: it **stagnates** (nothing happens), it 
 
 | Measure | Century 1 | Century 2 | Century 3 |
 |---|---|---|---|
-| Factions alive | 7 / 13 / 18 | 5 / 13 / 19 | 8 / 15 / 21 |
-| Of them families | 3 / 7 / 11 | 1 / 6 / 10 | 1 / 4 / 14 |
-| Largest faction's share of counties (%) | 18 / 28 / 33 | 24 / 33 / 44 | 25 / 33 / 50 |
-| Wars declared | 22 / 26 / 32 | 0 / 13 / 27 | 1 / 12 / 26 |
-| Counties changing hands | 34 / 46 / 59 | 0 / 25 / 46 | 1 / 20 / 42 |
-| New factions (schisms, foundings) | 1 / 2 / 6 | 0 / 4 / 8 | 1 / 5 / 9 |
-| Factions ended | 2 / 7 / 11 | 2 / 3 / 7 | 0 / 3 / 6 |
-| People alive | 401 / 533 / 919 | 536 / 912 / 1405 | 708 / 988 / 1970 |
-| Changes of leader | 15 / 31 / 36 | 4 / 16 / 26 | 3 / 14 / 29 |
-| Highest realm alive | 4 / 4 / 5 | 4 / 4 / 5 | 4 / 4 / 5 |
+| Factions alive | 9 / 12 / 16 | 7 / 11 / 25 | 9 / 15 / 22 |
+| Of them families | 4 / 7 / 10 | 2 / 4 / 17 | 1 / 5 / 14 |
+| Largest faction's share of counties (%) | 14 / 22 / 26 | 24 / 33 / 40 | 24 / 40 / 48 |
+| Wars declared | 19 / 25 / 29 | 5 / 17 / 42 | 0 / 23 / 37 |
+| Counties changing hands | 26 / 43 / 63 | 11 / 30 / 78 | 0 / 38 / 76 |
+| New factions (schisms, foundings) | 1 / 5 / 10 | 0 / 7 / 20 | 2 / 11 / 16 |
+| Factions ended | 5 / 10 / 15 | 3 / 7 / 16 | 0 / 6 / 16 |
+| People alive | 388 / 581 / 1033 | 483 / 813 / 1207 | 499 / 849 / 1203 |
+| Changes of leader | 18 / 29 / 42 | 7 / 16 / 38 | 4 / 14 / 40 |
+| Highest realm alive | 4 / 4 / 4 | 4 / 4 / 4 | 4 / 4 / 4 |
 
-**Result:** of the 36 centuries, one stagnated and none collapsed (fewer than 4 factions or 150 people), and none ended under a great power holding 60% of the land; the most any faction held was 50%. The stagnant century is seed "Equilibrium 10", years 100–199: eight powers, each with a Spirit Refinement expert, deterred one another and kept to themselves. Seclusion made it likelier: a council whose expert is withdrawn starts no fight, and its rivals do not know (doc 06 §3.6). Compared with Draft 3 (same script):
-- **More factions.** A median of 15 factions at year 300, against 12. A small house faces only the part of a great sect's strength that can reach it (§6.2).
-- **Families: about as many as in Draft 3.** A median of 4 at year 300, against 3. Fewer than just before provision (6): poor, landless families now fade (§2.2). One seed ended with none.
-- **As much war at first, a little less later, and in the lower world.** Median wars per century 26 / 13 / 12, against 28 / 19 / 15. Experts deter attacks on their homes (§6.1), stay out of border fights, and fight each other over treasures instead (§6.3).
-- **Growth checked.** The median alive at year 300 is 988, against 782 in Draft 3 and 1,118 before provision (§2.2).
+**Result:** of the 36 centuries, none stagnated, none collapsed (fewer than 4 factions or 150 people), and none ended under a great power holding 60% of the land; the most any faction held was 48%. This is with life moving temperament (doc 06 §3.1). Just before it, one century stagnated: seed "Equilibrium 10", years 100–199, where eight powers, each with a Spirit Refinement expert, deterred one another and kept to themselves, made likelier by seclusion (doc 06 §3.6). With temperament moved by life, the later centuries are livelier: a median of 11 new factions in the third century against 5, and more changes of hands. No one reached Yang Spirit within 300 years in any seed, against one seed before. Compared with Draft 3 (same script):
+- **More factions.** A median of 15 factions in the third century, against 12. A small house faces only the part of a great sect's strength that can reach it (§6.2).
+- **Families: about as many as in Draft 3.** A median of 5 in the third century, against 3. Fewer than just before provision (6): poor, landless families now fade (§2.2). One seed ended with none.
+- **About as much war.** Median wars per century 25 / 17 / 23, against 28 / 19 / 15. Experts deter attacks on their homes (§6.1), stay out of border fights, and fight each other over treasures instead (§6.3).
+- **Growth checked.** The median alive in the third century is 849, against 782 in Draft 3 and 1,118 before provision (§2.2).
 
 **How it was tuned.** Deterrence alone (§6.1) first made the world too quiet: wars after the first century fell to a median of 6 and 7, and one century stagnated. Halving the peril, limiting escort pay and letting the unpaid leave (§4) brought wars back to 10 a century. Making land a burden and keeping experts home (§6.2) brought the lower world's wars back to Draft 3's level.
 
@@ -558,6 +558,8 @@ Under hawkish leaders, the same factions in the same worlds declare nearly 4 tim
 | `src/sim/reports.ts` | What a faction's leader has been told, and by whom (§5.6) |
 | `src/sim/power.ts` | What one cultivator counts for: realm, layer, wounds, seat (§6.1) |
 | `src/sim/treasures.ts` | Rare treasures and seats (§6.3) |
+| `src/sim/seclusion.ts` | Who withdraws into seclusion, why and for how long (doc 06 §3.6) |
+| `src/sim/temper.ts` | What life does to temperament: lessons from memories, what befell someone and how they live (doc 06 §3.1) |
 | `src/sim/conflict.ts` | Forces, battles, duels between experts, devastation, raids, conquest |
 | `src/sim/reach.ts` | Travel days between counties |
 | `src/sim/knowledge.ts` | Beliefs and records (doc 03 §6) |

@@ -11,6 +11,7 @@ import { factionYear, factionDecisions } from './factions.ts';
 import { observeOthers } from './intel.ts';
 import { treasureYear } from './treasures.ts';
 import { seclusion } from './seclusion.ts';
+import { temperYear } from './temper.ts';
 
 export const XUN_PER_YEAR = 36;
 
@@ -27,6 +28,7 @@ export function step(w: World, T: Tuning = DEFAULT_SIM_TUNING): void {
   const xun = w.tick % XUN_PER_YEAR;
   if (xun === 0) {
     w.living = w.living.filter((p) => p.died < 0);
+    temperYear(w, T);
     deaths(w, T);
     growUp(w, T);
     births(w, T);

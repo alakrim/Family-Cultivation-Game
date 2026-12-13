@@ -76,6 +76,12 @@ export interface Person {
   arts?: number; // percent added to their strength in a fight, from arts honed in seclusion
   lifespan: number; // years
   personality: Personality;
+  /** The temperament they were born with: a predisposition. Life moves `personality` from it (temper.ts). */
+  nature?: Personality;
+  /** What befell them this year, not tied to another person, taken in at the turn of the year (temper.ts). */
+  lately?: string[];
+  /** How many times each kind of experience has already taught them: the first time teaches most (temper.ts). */
+  taught?: Record<string, number>;
   comprehension: number; // hidden, -3..3
   fortune: number; // hidden, -3..3
   beliefs: { tides: Ledger | null; inheritance: Ledger | null; veins: Record<string, Ledger> };

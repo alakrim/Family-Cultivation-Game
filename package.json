@@ -22,7 +22,8 @@
     "treasures": "node tools/treasures.ts",
     "provision": "node tools/provision.ts",
     "lives": "node tools/lives.ts",
-    "seclusion": "node tools/seclusion.ts"
+    "seclusion": "node tools/seclusion.ts",
+    "temper": "node tools/temper.ts"
   },
   "engines": {
     "node": ">=22.18"

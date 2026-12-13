@@ -1,7 +1,7 @@
 # 06: Cultivators as People
 
-> **Status:** Draft 2. Draft 1 was a proposal; the owner answered questions 1–5 (§8). Seclusion is built (§3.6, `npm run seclusion`); the rest of §3–§6 is not yet. §1 describes and measures what exists. The numbers come from `npm run lives` (6 seeds, 300 years). Read `00-north-star.md` first, especially §2: the world is a mystery to the player.
-> **Code that exists:** `src/sim/people.ts` (temperament), `src/sim/life.ts` (memories), `src/sim/knowledge.ts` (beliefs), `src/sim/reports.ts` (what a leader has been told), `src/sim/seclusion.ts`, `tools/lives.ts`, `tools/seclusion.ts`.
+> **Status:** Draft 3. Draft 1 was a proposal; the owner answered questions 1–5 (§8). Built: temperament moved by experience (§3.1, `npm run temper`) and seclusion (§3.6, `npm run seclusion`). The rest of §3–§6 is not built yet. §1 describes and measures what exists; its numbers come from `npm run lives` (6 seeds, 300 years). Read `00-north-star.md` first, especially §2: the world is a mystery to the player.
+> **Code that exists:** `src/sim/people.ts` (temperament at birth), `src/sim/temper.ts` (what life does to it), `src/sim/life.ts` (memories), `src/sim/knowledge.ts` (beliefs), `src/sim/reports.ts` (what a leader has been told), `src/sim/seclusion.ts`, `tools/lives.ts`, `tools/temper.ts`, `tools/seclusion.ts`.
 
 The owner: "I think we should start focusing on the cultivators, personalities, goals, plans, traits, fears, etc." And: the player hears a rumour of a Spirit Refinement expert roaming two counties away. If they know who it is and are on very good terms with that expert's faction, gifts or an invitation to wine are an opportunity. If the expert is unknown, reaching out is more likely to end in death.
 
@@ -11,7 +11,7 @@ The owner: "I think we should start focusing on the cultivators, personalities, 
 
 | Part | What it is |
 |---|---|
-| Temperament | Eight traits from 0 to 100: ambition, pride, prudence, ruthlessness, loyalty, greed, guile, zeal. A child's lean toward the parents' |
+| Temperament | Eight traits from 0 to 100: ambition, pride, prudence, ruthlessness, loyalty, greed, guile, zeal. Drawn at birth, leaning toward the parents' as they are then; life moves them (§3.1) |
 | Hidden gifts | Comprehension and fortune, from −3 to 3. No one sees them |
 | Body and cultivation | Roots, method, realm, layer, progress, heart demons, dao injuries, wounds, lifespan, a treasure, a seat |
 | Memories | Up to 24 things they remember about others: helped, saved, betrayed, humiliated, killed kin… Each weighs from −100 to 100 |
@@ -36,35 +36,35 @@ The owner: "I think we should start focusing on the cultivators, personalities, 
 
 ### 1.1 Measured: does temperament shape a life?
 
-`npm run lives -- 6 300` follows 7,442 cultivators born in the world who reached Qi Condensation and died before year 300:
+`npm run lives -- 6 300` follows 6,872 cultivators born in the world who reached Qi Condensation and died before year 300 (with life moving temperament, §3.1):
 
 | Of them | |
 |---|---|
-| Died of age | 4% |
-| Died by violence (battle, duel, coup, execution) | 39% |
-| Died in a breakthrough | 15% |
-| Died of illness or accident | 42% |
-| Led a faction at some time | 2% |
-| Died in another faction than the one they grew up in | 20% |
+| Died of age | 6% |
+| Died by violence (battle, duel, coup, execution) | 31% |
+| Died in a breakthrough | 18% |
+| Died of illness or accident | 45% |
+| Led a faction at some time | 3% |
+| Died in another faction than the one they grew up in | 19% |
 | Named in the chronicle beyond birth, marriage and death | 56% |
 | Average realm at death (2 = Qi Condensation) | 2.2 |
 
-The quarter highest in each trait against the quarter lowest:
+The quarter highest in each trait **at birth** against the quarter lowest:
 
 | Trait | Realm at death | Led a faction (%) | Moved faction (%) | Died by violence (%) | Died in a breakthrough (%) | Named in events (%) |
 |---|---|---|---|---|---|---|
-| Ambition | 2.2 / 2.2 | 5 / 1 | 20 / 18 | 41 / 38 | 17 / 14 | 59 / 55 |
-| Pride | 2.2 / 2.2 | 2 / 3 | 18 / 19 | 39 / 39 | 17 / 15 | 58 / 58 |
-| Prudence | 2.2 / 2.2 | 2 / 2 | 17 / 18 | 40 / 40 | 13 / 18 | 59 / 58 |
-| Ruthlessness | 2.2 / 2.2 | 2 / 2 | 15 / 18 | 38 / 39 | 17 / 15 | 57 / 60 |
-| Loyalty | 2.2 / 2.2 | 2 / 3 | 18 / 19 | 40 / 39 | 15 / 16 | 55 / 60 |
-| Greed | 2.2 / 2.2 | 2 / 2 | 18 / 20 | 38 / 41 | 16 / 15 | 59 / 56 |
-| Guile | 2.2 / 2.2 | 2 / 2 | 16 / 18 | 40 / 39 | 17 / 15 | 57 / 58 |
-| Zeal | 2.2 / 2.2 | 2 / 2 | 17 / 18 | 38 / 41 | 16 / 15 | 60 / 58 |
+| Ambition | 2.2 / 2.2 | 4 / 2 | 17 / 16 | 31 / 30 | 19 / 18 | 58 / 57 |
+| Pride | 2.2 / 2.2 | 4 / 3 | 19 / 14 | 31 / 31 | 17 / 19 | 55 / 58 |
+| Prudence | 2.2 / 2.2 | 3 / 4 | 18 / 16 | 30 / 34 | 18 / 20 | 58 / 59 |
+| Ruthlessness | 2.2 / 2.2 | 3 / 4 | 15 / 17 | 32 / 31 | 17 / 18 | 59 / 57 |
+| Loyalty | 2.2 / 2.2 | 3 / 4 | 18 / 14 | 32 / 31 | 17 / 19 | 56 / 61 |
+| Greed | 2.2 / 2.2 | 3 / 3 | 17 / 16 | 30 / 33 | 19 / 18 | 58 / 58 |
+| Guile | 2.2 / 2.2 | 3 / 3 | 14 / 15 | 29 / 31 | 20 / 18 | 56 / 59 |
+| Zeal | 2.2 / 2.2 | 3 / 3 | 17 / 15 | 29 / 32 | 20 / 18 | 58 / 58 |
 
 **What this says:**
-- **Temperament decides what factions do, not what becomes of a person.** Ambitious people lead five times as often (5% against 1%). Prudent people die less in breakthroughs (13% against 18%). Everything else differs by a few points at most.
-- **A life is mostly what happens to you.** Two in five die in battle or by the sword, two in five of illness or accident. One in twenty-five lives out their years.
+- **Temperament decides what factions do, more than what becomes of a person.** Before life moved temperament, those born most ambitious led five times as often as the least (5% against 1%). Now it is twice (4% against 2%): who someone becomes matters more than how they were born. Those born proud or least loyal leave their faction a little more often (19% and 18% against 14%).
+- **A life is mostly what happens to you.** Nearly a third die in battle or by the sword, nearly half of illness or accident. One in sixteen lives out their years.
 - **No one wants anything of their own** beyond the next realm, and no one has a plan that spans years, except plotters.
 
 ## 2. What is missing
@@ -74,7 +74,7 @@ The quarter highest in each trait against the quarter lowest:
 | **Wants of their own** | No one wants a spouse, a master, revenge, a safer home, or a treasure for a child |
 | **Plans** | Nothing spans years except plots |
 | **Fears** | No one is afraid of anyone. Peril exists only in council votes |
-| **Marks of a life** | Temperament changes only after a qi deviation. A betrayal, a near death or a great victory leaves a memory, but does not change who someone is |
+| **Marks of a life** | Built in part: life moves temperament (§3.1). There are no names yet for what someone has become (§3.2) |
 | **Going places** | People stay where they live unless their faction sends them. No one roams |
 | **Meeting people** | People deal with others only through factions: marriages, wars, councils. No one visits, gives a gift, asks a favour or gives offence |
 | **Being seen** | What a person does is in the chronicle, which is the truth. No one in particular sees it, except plots (`05` §5.6) and battles |
@@ -83,17 +83,102 @@ The quarter highest in each trait against the quarter lowest:
 
 Four parts. Each is a general rule over who someone is, what they believe and where they stand. None names a kind of person.
 
-### 3.1 Temperament (exists)
+### 3.1 Temperament (built)
 
-The eight traits stay. **Proposal:** life moves them a little, by rules, with the amounts in tuning and a cap per year.
+The owner: "Maybe predispositions rolled at birth, but individual experiences will do the heavy lifting." The eight traits drawn at birth are kept as a person's **nature**. Their temperament starts there, and what happens to them moves it. Code: `src/sim/temper.ts`. Every number is a placeholder in `data/tuning/sim.json` (`temper.*`).
 
-| What happened to them | It moves |
+**When.** Once a year, first thing, everyone takes in the year before:
+- **Memories they formed** (betrayed, humiliated, kin killed…), counted by how heavy they are. A memory of weight 50 counts as one full lesson; a heavier one counts up to twice.
+- **What befell them:** battles, wounds, breakthroughs, a marriage, a child, the death of someone close, joining a plot. Each kind counts once a year, however often it came.
+- **How they lived:** hard times or plenty in their household (from age 6), ruling, seclusion.
+
+**How much.**
+
+| Rule | Amount |
 |---|---|
-| Betrayed by someone they trusted | Loyalty down, guile up |
-| Nearly killed | Prudence up; if proud, ruthlessness up instead |
-| A victory against the odds | Pride and ambition up |
-| Kin killed | Ruthlessness up |
-| Years of peace and plenty | Prudence and loyalty drift toward the middle |
+| The young change most, the old least | 150% below age 25, 50% from age 150 |
+| A trait moves freely in the middle and resists near its ends | Full step between 25 and 75, falling to nothing at 0 or 100 |
+| The first time teaches most | The n-th time an experience comes, it teaches 2 / (2 + n) as much: 100%, 67%, 50%, 40%… |
+| The proud learn some things differently | From pride 60, the proud lesson replaces the plain one where there is one |
+| Fractions of a point | Kept by chance, so small lessons add up as they should |
+| All of it | `temper.percent`, 100. At 0, people stay as they were born |
+
+**What teaches what** (points, in the middle of the range, at full weight):
+
+| Experience | When | It moves | If proud, instead |
+|---|---|---|---|
+| Humiliated | Lost a challenge for the lead, caught plotting, or attacked at home (more if the attackers won) | prudence +18, pride −23 | ruthlessness +27, ambition +18 |
+| Betrayed | A plot, a breakaway, a coup against them | loyalty −30, guile +23 | |
+| Kin killed | A parent, spouse or child killed | ruthlessness +15, prudence +8 | ruthlessness +30, pride +15 |
+| Turned out | Sent away by the head in hard times, or close kin were | loyalty −30, greed +23 | |
+| Helped | Told of a plot against them | loyalty +23, guile −8 | |
+| Livid at a plot | Learned of a plot against a leader they think the world of (`05` §5.6) | ruthlessness +15, loyalty +12 | |
+| Refused a seat | Asked for a seat and refused (`05` §6.3) | ambition +18, ruthlessness +15 | |
+| Robbed | Lost a treasure contest | greed +23, prudence +15 | ruthlessness +23 |
+| Won a battle | Fought on the winning side and lived | pride +3, ruthlessness +3, prudence −8 | |
+| Lost a battle | Fought on the losing side and lived | prudence +15, pride −12 | ruthlessness +18 |
+| Wounded | Wounded in a duel at the heights | prudence +23 | ruthlessness +23 |
+| Crossed a realm | A breakthrough succeeded | ambition +8, pride +6, zeal +12, prudence −9 | |
+| Failed a breakthrough | Backlash, and lived | prudence +23, zeal −12, pride −6 | |
+| Crippled | A breakthrough crippled them | ambition −38, prudence +30, zeal −23 | ruthlessness +30, ambition −15 |
+| Qi deviation | The mind went astray | ruthlessness +23, prudence −15 | |
+| Bereaved | A parent, spouse or child died, however it came | loyalty +5 | ambition +9 |
+| Married | | loyalty +5, ruthlessness −3 | |
+| Had a child | | prudence +6, ruthlessness −5, ambition −3 | |
+| Plotted | Started or joined a plot | guile +12, loyalty −8 | |
+| Hard times | A year with the household's provision at −50 or worse (`05` §2.2) | greed +3, loyalty −3 | |
+| Plenty | A year at +50 or better | pride +1, loyalty +2, greed −3 | |
+| Ruled | A year leading a faction | pride +2, guile +3 | |
+| In seclusion | A year withdrawn (§3.6) | prudence +6 | |
+
+A child leans toward the temperament their parents have when the child is born (`people.ts`), so a parent hardened by war raises a harder child.
+
+**Measured.** `npm run temper -- 6 300`. Lives: 6,872 cultivators born in the world who reached Qi Condensation and died before year 300; 4,956 of them lived 40 years or more.
+
+| Trait | Spread at birth | Spread at death | Moved on average | Moved 20 or more | Was there at birth | Lived 40+: moved | Lived 40+: was there at birth |
+|---|---|---|---|---|---|---|---|
+| Ambition | 19 | 21 | 9.9 | 15% | 56% | 10.6 | 51% |
+| Pride | 19 | 21 | 8.2 | 10% | 79% | 8.2 | 79% |
+| Prudence | 19 | 20 | 14.0 | 26% | 38% | 15.5 | 38% |
+| Ruthlessness | 19 | 22 | 13.7 | 23% | 37% | 15.3 | 34% |
+| Loyalty | 19 | 20 | 11.5 | 18% | 50% | 12.3 | 47% |
+| Greed | 18 | 20 | 8.0 | 10% | 67% | 8.5 | 66% |
+| Guile | 18 | 19 | 3.0 | 5% | 87% | 3.5 | 86% |
+| Zeal | 19 | 20 | 8.8 | 7% | 73% | 8.5 | 72% |
+
+"Was there at birth" is the share of the spread in temperament at death that the temperament at birth accounts for (r²). The rest is what life did.
+
+| Average among grown people alive | Year 100 | Year 200 | Year 300 |
+|---|---|---|---|
+| Ambition | 52 | 53 | 53 |
+| Pride | 57 | 56 | 56 |
+| Prudence | 57 | 59 | 60 |
+| Ruthlessness | 50 | 47 | 45 |
+| Loyalty | 56 | 52 | 46 |
+| Greed | 47 | 53 | 58 |
+| Guile | 51 | 52 | 55 |
+| Zeal | 55 | 57 | 58 |
+
+At birth every trait averages 50. Run longer (`npm run temper -- 3 600`), the averages settle by year 300 and stay there: loyalty near 43, greed near 60, prudence near 60.
+
+| In 300 years, all seeds | As tuned | People stay as born |
+|---|---|---|
+| Wars declared | 333 | 358 |
+| Counties taken | 443 | 462 |
+| Deaths in battle | 2,734 | 3,348 |
+| Breakaways | 61 | 56 |
+| Coups | 46 | 22 |
+| Plots told to the leader | 12 | 32 |
+| Raids | 4 | 24 |
+
+Most taken in, over all seeds: hard times 164,076; plenty 115,664; a child 78,700; bereaved 38,863; seclusion 33,622; married 33,146; ruled 23,782; battles won 22,471. Rarest: helped 12, robbed 54, wounded 129.
+
+**What this says:**
+- **Experience does the heavy lifting where the world gives people experiences.** For those who lived 40 years, life accounts for about two thirds of the spread in ruthlessness and prudence, and about half in ambition and loyalty.
+- **Pride, greed, zeal and guile are still mostly inborn,** because few things in the world teach them yet. Guile is taught only by plots, betrayal and ruling. Wants, journeys, approaches and being seen (§3.3–§5) will bring more lessons.
+- **Hard times wear loyalty down and greed up.** As the world fills and households run short, loyalty settles in the mid-40s and greed near 60. Coups double (46 against 22), and fewer plots are told to the leader (12 against 32).
+- **Wars and conquests stay about as common** as when people stay as born. A first draft of the lessons made the world far more warlike: experts who crossed realms, won battles and ruled grew proud and ambitious, and experts sit in the councils that vote for war. The lessons for crossing, winning and ruling are now small.
+- **The spread grows a little** (19 to 20–22): people become more different from one another, not all the same.
 
 ### 3.2 Marks (traits)
 
@@ -105,7 +190,7 @@ Two ways to do traits:
 | Who sees it | Everyone who looks | Only those who know the person well enough: their household, those who have dealt with them |
 | Risk | Something true because a label says so (`00` §4, item 1) | Fewer surprises at birth |
 
-**Owner's answer:** "Maybe predispositions rolled at birth, but individual experiences will do the heavy lifting." So: the eight traits drawn at birth are the predispositions; what happens to someone moves them far more over a life than the draw does (§3.1), and the names in B describe what they have become.
+**Owner's answer:** "Maybe predispositions rolled at birth, but individual experiences will do the heavy lifting." So: the eight traits drawn at birth are the predispositions, and what happens to someone moves them (built: §3.1). The names in B, describing what someone has become, are not built yet.
 
 ### 3.3 Wants
 
@@ -234,13 +319,13 @@ What the player does day to day comes from the same rules as everyone: cultivate
 
 ## 7. Build order (proposal)
 
-Seclusion came first, because the owner answered it (§3.6).
+Seclusion came first, because the owner answered it (§3.6). Then temperament moved by life (§3.1), because the owner's answer on traits needs it before wants and fears can read from who someone has become.
 
 1. **Wants and fears**, weighed each year, with no new behaviour yet. A script shows what people want and fear by realm, age and temperament. The choices people already make then read from them.
 2. **Journeys.** Experts travel for their wants: rare, and usually occupied (owner, `05` §6.2).
 3. **Being seen.** Strangers noticed, reports, rumours that spread with doubt.
 4. **Approaches.** Gifts, invitations and requests, answered by the one approached.
-5. **Marks.** Life moves temperament; names for what people are.
+5. **Marks.** Life moves temperament (built, §3.1); names for what people are (not yet).
 
 Each step gets a test, a script, a section here and a commit.
 
@@ -253,4 +338,6 @@ Each step gets a test, a script, a section here and a commit.
 | 3 | Seclusion: how long do experts withdraw, and how often? The Mirror Legacy research found nothing on this (`90` §6) | **Decided:** it depends on what they are going through: to heal wounds, to improve a particular art, for small gains, for a bottleneck. Placeholders now; the owner tunes them later on the dashboard |
 | 4 | What does the player see of their own people's wants and fears? | Only what shows: a want through what someone does, a fear through what they ask for. Those close to them (spouse, the devoted) may tell |
 | 5 | Is the player one person, the head, who cultivates and meditates, or the household as a whole? `02` §9.5 has the player "lead" the family | The head: the player's own cultivation is the small daily thing; the household follows the head's orders, and its people have wants of their own |
-| 6 | 42% of cultivators die of illness or accident, and 4% of age (§1.1). Is that the world you want? | Keep it for now; it is merciless, and it makes the heights rare |
+| 6 | 45% of cultivators die of illness or accident, and 6% of age (§1.1). Is that the world you want? | Keep it for now; it is merciless, and it makes the heights rare |
+| 7 | Are these the lessons you want (§3.1)? For example: a humiliation makes the humble careful and the proud hard; grief makes the proud more ambitious; a child makes a parent gentler and more careful | Keep them as placeholders, and tune them on the dashboard |
+| 8 | Hard times wear loyalty down over the centuries (loyalty settles near 43), and coups double (§3.1). Is that the world you want, or should something else build loyalty: a good leader, gifts, being kept in hard times? | Wait for wants and approaches (§3.3, §5), which bring gifts and favours, then measure again |

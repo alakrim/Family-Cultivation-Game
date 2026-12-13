@@ -137,6 +137,7 @@ export function newPerson(w: World, T: Tuning, f: NewPerson): Person {
     nextAttempt: 0,
   };
   if (w.year - p.born >= 16) p.raisedIn = p.bornInto;
+  p.nature = { ...p.personality }; // the predisposition they were born with; life moves the rest (temper.ts)
   w.people.push(p);
   w.living.push(p);
   if (p.father >= 0) w.people[p.father].children.push(id);

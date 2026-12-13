@@ -2490,6 +2490,496 @@
    "min": 2,
    "max": 7,
    "status": "placeholder"
+  },
+  "temper.percent": {
+   "label": "How much experience moves temperament: percent of every lesson below (0 = people stay as they were born)",
+   "value": 100,
+   "min": 0,
+   "max": 300,
+   "status": "placeholder"
+  },
+  "temper.proudAt": {
+   "label": "Pride at which a person learns the proud lesson of an experience, where there is one",
+   "value": 60,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "temper.youthAge": {
+   "label": "Below this age, experience moves a person more",
+   "value": 25,
+   "min": 0,
+   "max": 200,
+   "status": "placeholder"
+  },
+  "temper.youth": {
+   "label": "How much experience moves the young (percent)",
+   "value": 150,
+   "min": 0,
+   "max": 300,
+   "status": "placeholder"
+  },
+  "temper.oldAge": {
+   "label": "From this age, experience moves a person less",
+   "value": 150,
+   "min": 0,
+   "max": 1000,
+   "status": "placeholder"
+  },
+  "temper.old": {
+   "label": "How much experience moves the old (percent)",
+   "value": 50,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "temper.weightUnit": {
+   "label": "A memory this heavy counts as one full experience; a heavier one counts up to twice",
+   "value": 50,
+   "min": 1,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "temper.hardTimes": {
+   "label": "A household's provision at or below minus this teaches hard times each year; at or above it, plenty",
+   "value": 50,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "temper.habit": {
+   "label": "The first time teaches most: the n-th time an experience comes, it teaches habit / (habit + n) as much (n counts from 0)",
+   "value": 2,
+   "min": 1,
+   "max": 20,
+   "status": "placeholder"
+  },
+  "temper.awareAge": {
+   "label": "From this age, a household's hard times or plenty teach a child",
+   "value": 6,
+   "min": 0,
+   "max": 16,
+   "status": "placeholder"
+  },
+  "temper.humiliated.prudence": {
+   "label": "Humiliated (defeated, cast out, beaten): prudence moves by this much (points, in the middle of the range)",
+   "value": 18,
+   "min": -50,
+   "max": 50,
+   "status": "placeholder"
+  },
+  "temper.humiliated.pride": {
+   "label": "Humiliated (defeated, cast out, beaten): pride moves by this much (points, in the middle of the range)",
+   "value": -23,
+   "min": -50,
+   "max": 50,
+   "status": "placeholder"
+  },
+  "temper.humiliated.proud.ruthlessness": {
+   "label": "Humiliated (defeated, cast out, beaten), as the proud learn it: ruthlessness moves by this much (replaces the plain lesson)",
+   "value": 27,
+   "min": -50,
+   "max": 50,
+   "status": "placeholder"
+  },
+  "temper.humiliated.proud.ambition": {
+   "label": "Humiliated (defeated, cast out, beaten), as the proud learn it: ambition moves by this much (replaces the plain lesson)",
+   "value": 18,
+   "min": -50,
+   "max": 50,
+   "status": "placeholder"
+  },
+  "temper.betrayed.loyalty": {
+   "label": "Betrayed by one of their own: loyalty moves by this much (points, in the middle of the range)",
+   "value": -30,
+   "min": -50,
+   "max": 50,
+   "status": "placeholder"
+  },
+  "temper.betrayed.guile": {
+   "label": "Betrayed by one of their own: guile moves by this much (points, in the middle of the range)",
+   "value": 23,
+   "min": -50,
+   "max": 50,
+   "status": "placeholder"
+  },
+  "temper.killed_kin.ruthlessness": {
+   "label": "Kin killed: ruthlessness moves by this much (points, in the middle of the range)",
+   "value": 15,
+   "min": -50,
+   "max": 50,
+   "status": "placeholder"
+  },
+  "temper.killed_kin.prudence": {
+   "label": "Kin killed: prudence moves by this much (points, in the middle of the range)",
+   "value": 8,
+   "min": -50,
+   "max": 50,
+   "status": "placeholder"
+  },
+  "temper.killed_kin.proud.ruthlessness": {
+   "label": "Kin killed, as the proud learn it: ruthlessness moves by this much (replaces the plain lesson)",
+   "value": 30,
+   "min": -50,
+   "max": 50,
+   "status": "placeholder"
+  },
+  "temper.killed_kin.proud.pride": {
+   "label": "Kin killed, as the proud learn it: pride moves by this much (replaces the plain lesson)",
+   "value": 15,
+   "min": -50,
+   "max": 50,
+   "status": "placeholder"
+  },
+  "temper.turned_out.loyalty": {
+   "label": "Turned out of the household, or close kin turned out: loyalty moves by this much (points, in the middle of the range)",
+   "value": -30,
+   "min": -50,
+   "max": 50,
+   "status": "placeholder"
+  },
+  "temper.turned_out.greed": {
+   "label": "Turned out of the household, or close kin turned out: greed moves by this much (points, in the middle of the range)",
+   "value": 23,
+   "min": -50,
+   "max": 50,
+   "status": "placeholder"
+  },
+  "temper.helped.loyalty": {
+   "label": "Helped by someone (told of a plot): loyalty moves by this much (points, in the middle of the range)",
+   "value": 23,
+   "min": -50,
+   "max": 50,
+   "status": "placeholder"
+  },
+  "temper.conspired.ruthlessness": {
+   "label": "Livid at plotters against their leader: ruthlessness moves by this much (points, in the middle of the range)",
+   "value": 15,
+   "min": -50,
+   "max": 50,
+   "status": "placeholder"
+  },
+  "temper.conspired.loyalty": {
+   "label": "Livid at plotters against their leader: loyalty moves by this much (points, in the middle of the range)",
+   "value": 12,
+   "min": -50,
+   "max": 50,
+   "status": "placeholder"
+  },
+  "temper.refused_seat.ambition": {
+   "label": "Refused a seat by its holder: ambition moves by this much (points, in the middle of the range)",
+   "value": 18,
+   "min": -50,
+   "max": 50,
+   "status": "placeholder"
+  },
+  "temper.refused_seat.ruthlessness": {
+   "label": "Refused a seat by its holder: ruthlessness moves by this much (points, in the middle of the range)",
+   "value": 15,
+   "min": -50,
+   "max": 50,
+   "status": "placeholder"
+  },
+  "temper.robbed.greed": {
+   "label": "Robbed of a treasure: greed moves by this much (points, in the middle of the range)",
+   "value": 23,
+   "min": -50,
+   "max": 50,
+   "status": "placeholder"
+  },
+  "temper.robbed.prudence": {
+   "label": "Robbed of a treasure: prudence moves by this much (points, in the middle of the range)",
+   "value": 15,
+   "min": -50,
+   "max": 50,
+   "status": "placeholder"
+  },
+  "temper.robbed.proud.ruthlessness": {
+   "label": "Robbed of a treasure, as the proud learn it: ruthlessness moves by this much (replaces the plain lesson)",
+   "value": 23,
+   "min": -50,
+   "max": 50,
+   "status": "placeholder"
+  },
+  "temper.battle.won.pride": {
+   "label": "Fought in a battle their side won: pride moves by this much (points, in the middle of the range)",
+   "value": 3,
+   "min": -50,
+   "max": 50,
+   "status": "placeholder"
+  },
+  "temper.battle.won.ruthlessness": {
+   "label": "Fought in a battle their side won: ruthlessness moves by this much (points, in the middle of the range)",
+   "value": 3,
+   "min": -50,
+   "max": 50,
+   "status": "placeholder"
+  },
+  "temper.battle.lost.prudence": {
+   "label": "Fought in a battle their side lost, and lived: prudence moves by this much (points, in the middle of the range)",
+   "value": 15,
+   "min": -50,
+   "max": 50,
+   "status": "placeholder"
+  },
+  "temper.battle.lost.pride": {
+   "label": "Fought in a battle their side lost, and lived: pride moves by this much (points, in the middle of the range)",
+   "value": -12,
+   "min": -50,
+   "max": 50,
+   "status": "placeholder"
+  },
+  "temper.battle.lost.proud.ruthlessness": {
+   "label": "Fought in a battle their side lost, and lived, as the proud learn it: ruthlessness moves by this much (replaces the plain lesson)",
+   "value": 18,
+   "min": -50,
+   "max": 50,
+   "status": "placeholder"
+  },
+  "temper.wounded.prudence": {
+   "label": "Wounded in a duel at the heights: prudence moves by this much (points, in the middle of the range)",
+   "value": 23,
+   "min": -50,
+   "max": 50,
+   "status": "placeholder"
+  },
+  "temper.wounded.proud.ruthlessness": {
+   "label": "Wounded in a duel at the heights, as the proud learn it: ruthlessness moves by this much (replaces the plain lesson)",
+   "value": 23,
+   "min": -50,
+   "max": 50,
+   "status": "placeholder"
+  },
+  "temper.breakthrough.crossed.ambition": {
+   "label": "Crossed into a new realm: ambition moves by this much (points, in the middle of the range)",
+   "value": 8,
+   "min": -50,
+   "max": 50,
+   "status": "placeholder"
+  },
+  "temper.breakthrough.crossed.pride": {
+   "label": "Crossed into a new realm: pride moves by this much (points, in the middle of the range)",
+   "value": 6,
+   "min": -50,
+   "max": 50,
+   "status": "placeholder"
+  },
+  "temper.breakthrough.crossed.zeal": {
+   "label": "Crossed into a new realm: zeal moves by this much (points, in the middle of the range)",
+   "value": 12,
+   "min": -50,
+   "max": 50,
+   "status": "placeholder"
+  },
+  "temper.breakthrough.failed.prudence": {
+   "label": "Failed a breakthrough and lived (backlash): prudence moves by this much (points, in the middle of the range)",
+   "value": 23,
+   "min": -50,
+   "max": 50,
+   "status": "placeholder"
+  },
+  "temper.breakthrough.failed.zeal": {
+   "label": "Failed a breakthrough and lived (backlash): zeal moves by this much (points, in the middle of the range)",
+   "value": -12,
+   "min": -50,
+   "max": 50,
+   "status": "placeholder"
+  },
+  "temper.breakthrough.failed.pride": {
+   "label": "Failed a breakthrough and lived (backlash): pride moves by this much (points, in the middle of the range)",
+   "value": -6,
+   "min": -50,
+   "max": 50,
+   "status": "placeholder"
+  },
+  "temper.breakthrough.crippled.ambition": {
+   "label": "Crippled by a breakthrough: ambition moves by this much (points, in the middle of the range)",
+   "value": -38,
+   "min": -50,
+   "max": 50,
+   "status": "placeholder"
+  },
+  "temper.breakthrough.crippled.prudence": {
+   "label": "Crippled by a breakthrough: prudence moves by this much (points, in the middle of the range)",
+   "value": 30,
+   "min": -50,
+   "max": 50,
+   "status": "placeholder"
+  },
+  "temper.breakthrough.crippled.zeal": {
+   "label": "Crippled by a breakthrough: zeal moves by this much (points, in the middle of the range)",
+   "value": -23,
+   "min": -50,
+   "max": 50,
+   "status": "placeholder"
+  },
+  "temper.breakthrough.crippled.proud.ruthlessness": {
+   "label": "Crippled by a breakthrough, as the proud learn it: ruthlessness moves by this much (replaces the plain lesson)",
+   "value": 30,
+   "min": -50,
+   "max": 50,
+   "status": "placeholder"
+  },
+  "temper.breakthrough.crippled.proud.ambition": {
+   "label": "Crippled by a breakthrough, as the proud learn it: ambition moves by this much (replaces the plain lesson)",
+   "value": -15,
+   "min": -50,
+   "max": 50,
+   "status": "placeholder"
+  },
+  "temper.deviation.ruthlessness": {
+   "label": "Qi deviation: the mind goes astray: ruthlessness moves by this much (points, in the middle of the range)",
+   "value": 23,
+   "min": -50,
+   "max": 50,
+   "status": "placeholder"
+  },
+  "temper.deviation.prudence": {
+   "label": "Qi deviation: the mind goes astray: prudence moves by this much (points, in the middle of the range)",
+   "value": -15,
+   "min": -50,
+   "max": 50,
+   "status": "placeholder"
+  },
+  "temper.hardship.greed": {
+   "label": "A year of hard times in their household: greed moves by this much (points, in the middle of the range)",
+   "value": 3,
+   "min": -50,
+   "max": 50,
+   "status": "placeholder"
+  },
+  "temper.hardship.loyalty": {
+   "label": "A year of hard times in their household: loyalty moves by this much (points, in the middle of the range)",
+   "value": -3,
+   "min": -50,
+   "max": 50,
+   "status": "placeholder"
+  },
+  "temper.plenty.pride": {
+   "label": "A year of plenty in their household: pride moves by this much (points, in the middle of the range)",
+   "value": 1,
+   "min": -50,
+   "max": 50,
+   "status": "placeholder"
+  },
+  "temper.plenty.loyalty": {
+   "label": "A year of plenty in their household: loyalty moves by this much (points, in the middle of the range)",
+   "value": 2,
+   "min": -50,
+   "max": 50,
+   "status": "placeholder"
+  },
+  "temper.rule.pride": {
+   "label": "A year leading a faction: pride moves by this much (points, in the middle of the range)",
+   "value": 2,
+   "min": -50,
+   "max": 50,
+   "status": "placeholder"
+  },
+  "temper.rule.guile": {
+   "label": "A year leading a faction: guile moves by this much (points, in the middle of the range)",
+   "value": 3,
+   "min": -50,
+   "max": 50,
+   "status": "placeholder"
+  },
+  "temper.seclusion.prudence": {
+   "label": "A year in seclusion: prudence moves by this much (points, in the middle of the range)",
+   "value": 6,
+   "min": -50,
+   "max": 50,
+   "status": "placeholder"
+  },
+  "temper.bereaved.loyalty": {
+   "label": "Someone closest to them died (a parent, spouse or child), however it came: loyalty moves by this much (points, in the middle of the range)",
+   "value": 5,
+   "min": -50,
+   "max": 50,
+   "status": "placeholder"
+  },
+  "temper.bereaved.proud.ambition": {
+   "label": "Someone closest to them died (a parent, spouse or child), however it came, as the proud learn it: ambition moves by this much (replaces the plain lesson)",
+   "value": 9,
+   "min": -50,
+   "max": 50,
+   "status": "placeholder"
+  },
+  "temper.wed.loyalty": {
+   "label": "They married: loyalty moves by this much (points, in the middle of the range)",
+   "value": 5,
+   "min": -50,
+   "max": 50,
+   "status": "placeholder"
+  },
+  "temper.wed.ruthlessness": {
+   "label": "They married: ruthlessness moves by this much (points, in the middle of the range)",
+   "value": -3,
+   "min": -50,
+   "max": 50,
+   "status": "placeholder"
+  },
+  "temper.parent.prudence": {
+   "label": "They had a child: prudence moves by this much (points, in the middle of the range)",
+   "value": 6,
+   "min": -50,
+   "max": 50,
+   "status": "placeholder"
+  },
+  "temper.parent.ruthlessness": {
+   "label": "They had a child: ruthlessness moves by this much (points, in the middle of the range)",
+   "value": -5,
+   "min": -50,
+   "max": 50,
+   "status": "placeholder"
+  },
+  "temper.parent.ambition": {
+   "label": "They had a child: ambition moves by this much (points, in the middle of the range)",
+   "value": -3,
+   "min": -50,
+   "max": 50,
+   "status": "placeholder"
+  },
+  "temper.battle.won.prudence": {
+   "label": "Fought in a battle their side won: prudence moves by this much (points, in the middle of the range)",
+   "value": -8,
+   "min": -50,
+   "max": 50,
+   "status": "placeholder"
+  },
+  "temper.breakthrough.crossed.prudence": {
+   "label": "Crossed into a new realm: prudence moves by this much (points, in the middle of the range)",
+   "value": -9,
+   "min": -50,
+   "max": 50,
+   "status": "placeholder"
+  },
+  "temper.plenty.greed": {
+   "label": "A year of plenty in their household: greed moves by this much (points, in the middle of the range)",
+   "value": -3,
+   "min": -50,
+   "max": 50,
+   "status": "placeholder"
+  },
+  "temper.helped.guile": {
+   "label": "Helped by someone (told of a plot): guile moves by this much (points, in the middle of the range)",
+   "value": -8,
+   "min": -50,
+   "max": 50,
+   "status": "placeholder"
+  },
+  "temper.plotted.guile": {
+   "label": "Started or joined a plot against their leader: guile moves by this much (points, in the middle of the range)",
+   "value": 12,
+   "min": -50,
+   "max": 50,
+   "status": "placeholder"
+  },
+  "temper.plotted.loyalty": {
+   "label": "Started or joined a plot against their leader: loyalty moves by this much (points, in the middle of the range)",
+   "value": -8,
+   "min": -50,
+   "max": 50,
+   "status": "placeholder"
   }
  }
 }
