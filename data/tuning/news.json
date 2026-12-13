@@ -1,6 +1,435 @@
 {
  "system": "news",
- "title": "News, impressions and marks",
+ "title": "News, impressions, perception and marks",
  "doc": "docs/08-news-brief.md",
- "params": {}
+ "params": {
+  "perception.dist.0": {
+   "label": "Population with dull perception (tier 0, hidden gift)",
+   "value": 15,
+   "min": 0,
+   "max": 100,
+   "unit": "%",
+   "status": "placeholder",
+   "hidden": true
+  },
+  "perception.dist.1": {
+   "label": "Population with ordinary perception (tier 1, hidden gift)",
+   "value": 55,
+   "min": 0,
+   "max": 100,
+   "unit": "%",
+   "status": "placeholder",
+   "hidden": true
+  },
+  "perception.dist.2": {
+   "label": "Population with sharp perception (tier 2, hidden gift)",
+   "value": 22,
+   "min": 0,
+   "max": 100,
+   "unit": "%",
+   "status": "placeholder",
+   "hidden": true
+  },
+  "perception.dist.3": {
+   "label": "Population with keen perception (tier 3, hidden gift)",
+   "value": 7,
+   "min": 0,
+   "max": 100,
+   "unit": "%",
+   "status": "placeholder",
+   "hidden": true
+  },
+  "perception.dist.4": {
+   "label": "Population with rare perception (tier 4, hidden gift)",
+   "value": 1,
+   "min": 0,
+   "max": 100,
+   "unit": "%",
+   "status": "placeholder",
+   "hidden": true
+  },
+  "perception.learnArt.perTier": {
+   "label": "Extra speed learning and honing arts per perception tier above ordinary",
+   "value": 15,
+   "min": 0,
+   "max": 100,
+   "unit": "%",
+   "status": "placeholder",
+   "hidden": true
+  },
+  "perception.learnMethod.perTier": {
+   "label": "Extra speed learning new methods per perception tier above ordinary",
+   "value": 10,
+   "min": 0,
+   "max": 100,
+   "unit": "%",
+   "status": "placeholder",
+   "hidden": true
+  },
+  "perception.learnPenalty.dull": {
+   "label": "Learning speed penalty for dull perception (tier 0)",
+   "value": 10,
+   "min": 0,
+   "max": 50,
+   "unit": "%",
+   "status": "placeholder",
+   "hidden": true
+  },
+  "perception.realmGap": {
+   "label": "Realms above their own an ordinary observer can read accurately",
+   "value": 1,
+   "min": 0,
+   "max": 3,
+   "status": "placeholder"
+  },
+  "perception.glimpseMinTier": {
+   "label": "Lowest perception tier able to catch glimpses of hidden strength (3 = keen)",
+   "value": 3,
+   "min": 1,
+   "max": 4,
+   "status": "placeholder",
+   "hidden": true
+  },
+  "perception.glimpseBase": {
+   "label": "Base chance a keen perceiver (tier 3) catches a glimpse of hidden strength",
+   "value": 35,
+   "min": 0,
+   "max": 100,
+   "unit": "%",
+   "status": "placeholder",
+   "hidden": true
+  },
+  "perception.glimpseRareBonus": {
+   "label": "Extra chance a rare perceiver (tier 4) catches a glimpse of hidden strength",
+   "value": 40,
+   "min": 0,
+   "max": 100,
+   "unit": "%",
+   "status": "placeholder",
+   "hidden": true
+  },
+  "perception.glimpsePerGap": {
+   "label": "Drop in glimpse chance per realm the target stands above the observer",
+   "value": 10,
+   "min": 0,
+   "max": 50,
+   "unit": "%",
+   "status": "placeholder",
+   "hidden": true
+  },
+  "perception.glimpseMin": {
+   "label": "Lowest chance a gifted perceiver catches a glimpse across large realm gaps",
+   "value": 5,
+   "min": 0,
+   "max": 50,
+   "unit": "%",
+   "status": "placeholder",
+   "hidden": true
+  },
+  "hide.minRealm": {
+   "label": "Lowest realm at which a cultivator can hide their strength (3 = Foundation)",
+   "value": 3,
+   "min": 1,
+   "max": 6,
+   "status": "placeholder"
+  },
+  "hide.threshold": {
+   "label": "Minimum (prudence + guile - pride) score for a cultivator to keep strength hidden",
+   "value": 55,
+   "min": -50,
+   "max": 200,
+   "status": "placeholder"
+  },
+  "hide.layersDown": {
+   "label": "Realms lower a hidden cultivator appears to ordinary observers",
+   "value": 1,
+   "min": 1,
+   "max": 4,
+   "status": "placeholder"
+  },
+  "witness.minAge": {
+   "label": "Youngest age at which a person notices and reports events",
+   "value": 16,
+   "min": 8,
+   "max": 30,
+   "unit": "years",
+   "status": "placeholder"
+  },
+  "witness.localChance": {
+   "label": "Base chance someone in the same county notices a local event (notability 1)",
+   "value": 40,
+   "min": 0,
+   "max": 100,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "witness.regionalChance": {
+   "label": "Base chance someone in the same county notices a regional event (notability 2)",
+   "value": 75,
+   "min": 0,
+   "max": 100,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "witness.greatChance": {
+   "label": "Base chance someone in the same county notices a great event (notability 3)",
+   "value": 95,
+   "min": 0,
+   "max": 100,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "witness.neighbourChance": {
+   "label": "Chance someone in a neighbouring county notices signs of a great event or omen",
+   "value": 40,
+   "min": 0,
+   "max": 100,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "witness.omenRange": {
+   "label": "County hops across which a great event (notability 3) or omen can be seen",
+   "value": 2,
+   "min": 1,
+   "max": 5,
+   "status": "placeholder"
+  },
+  "witness.omenFarChance": {
+   "label": "Chance someone at outer omen range notices signs of a great event",
+   "value": 25,
+   "min": 0,
+   "max": 100,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "witness.perceptionBonus": {
+   "label": "Extra notice chance per perception tier above ordinary",
+   "value": 10,
+   "min": 0,
+   "max": 40,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "witness.secludedPenalty": {
+   "label": "Share of normal notice chance while withdrawn in seclusion",
+   "value": 0,
+   "min": 0,
+   "max": 100,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "witness.maxPerEvent": {
+   "label": "Maximum witnesses recorded per event",
+   "value": 8,
+   "min": 1,
+   "max": 30,
+   "status": "placeholder"
+  },
+  "tell.baseChance": {
+   "label": "Base chance a witness reports an event to their faction leader",
+   "value": 45,
+   "min": 0,
+   "max": 100,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "tell.notabilityBonus": {
+   "label": "Extra chance to report to the leader per level of notability above 1",
+   "value": 20,
+   "min": 0,
+   "max": 50,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "tell.loyaltyWeight": {
+   "label": "Percent of witness loyalty added to telling chance",
+   "value": 35,
+   "min": 0,
+   "max": 100,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "tell.guilePenalty": {
+   "label": "Percent of witness guile subtracted from telling chance",
+   "value": 20,
+   "min": 0,
+   "max": 100,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "tell.opinionWeight": {
+   "label": "Percent of witness opinion of the leader added to telling chance",
+   "value": 25,
+   "min": 0,
+   "max": 100,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "tell.seclusionLeak": {
+   "label": "Chance an outside witness in the county hears of a cultivator's seclusion",
+   "value": 20,
+   "min": 0,
+   "max": 100,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "rumour.years": {
+   "label": "Years a faction remembers a report or rumour before forgetting it",
+   "value": 15,
+   "min": 3,
+   "max": 60,
+   "unit": "years",
+   "status": "placeholder"
+  },
+  "rumour.maxPerFaction": {
+   "label": "Most news items kept per faction at once",
+   "value": 60,
+   "min": 10,
+   "max": 300,
+   "status": "placeholder"
+  },
+  "rumour.spreadWindow": {
+   "label": "Years after hearing news during which a faction may still pass it along",
+   "value": 2,
+   "min": 1,
+   "max": 10,
+   "unit": "years",
+   "status": "placeholder"
+  },
+  "rumour.allySpread": {
+   "label": "Chance per year a faction passes news to an ally or in-law",
+   "value": 65,
+   "min": 0,
+   "max": 100,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "rumour.neighbourSpread": {
+   "label": "Chance per year news crosses to a neighbouring faction",
+   "value": 35,
+   "min": 0,
+   "max": 100,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "rumour.hostilePenalty": {
+   "label": "Share of normal spread chance across factions at war or blood feud",
+   "value": 30,
+   "min": 0,
+   "max": 100,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "rumour.maxHops": {
+   "label": "Most steps a rumour can travel before dying out",
+   "value": 3,
+   "min": 1,
+   "max": 6,
+   "status": "placeholder"
+  },
+  "rumour.certaintyStart": {
+   "label": "Starting certainty of a first-hand witness report",
+   "value": 90,
+   "min": 50,
+   "max": 100,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "rumour.certaintyOmen": {
+   "label": "Starting certainty of distant signs seen from another county",
+   "value": 55,
+   "min": 20,
+   "max": 100,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "rumour.certaintyDrop": {
+   "label": "Certainty lost each time a rumour passes to another faction",
+   "value": 22,
+   "min": 5,
+   "max": 60,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "rumour.certaintyMin": {
+   "label": "Lowest certainty kept; weaker rumours fade away",
+   "value": 15,
+   "min": 0,
+   "max": 80,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "rumour.distortChance": {
+   "label": "Chance a detail shifts (wrong realm, county, or name) at each step of spread",
+   "value": 22,
+   "min": 0,
+   "max": 100,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "rumour.minNotabilitySpread": {
+   "label": "Lowest event notability that spreads between factions (2 = regional and up)",
+   "value": 2,
+   "min": 1,
+   "max": 3,
+   "status": "placeholder"
+  },
+  "mark.minAge": {
+   "label": "Youngest age at which people speak of someone by a mark",
+   "value": 22,
+   "min": 16,
+   "max": 60,
+   "unit": "years",
+   "status": "placeholder"
+  },
+  "mark.highTrait": {
+   "label": "Trait level needed to earn a strong-temperament mark",
+   "value": 75,
+   "min": 50,
+   "max": 95,
+   "status": "placeholder"
+  },
+  "mark.lowTrait": {
+   "label": "Low trait ceiling for contrasting marks such as Humble",
+   "value": 25,
+   "min": 5,
+   "max": 50,
+   "status": "placeholder"
+  },
+  "mark.grudgeWeight": {
+   "label": "Total grievance weight needed with high ruthlessness for Vengeful",
+   "value": 60,
+   "min": 20,
+   "max": 200,
+   "status": "placeholder"
+  },
+  "mark.battles": {
+   "label": "Battles fought needed to earn Battle-hardened",
+   "value": 3,
+   "min": 1,
+   "max": 15,
+   "status": "placeholder"
+  },
+  "mark.seclusions": {
+   "label": "Seclusions entered needed with high prudence for Reclusive",
+   "value": 3,
+   "min": 1,
+   "max": 15,
+   "status": "placeholder"
+  },
+  "mark.renown": {
+   "label": "Leader renown needed to earn Renowned",
+   "value": 6,
+   "min": 3,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "mark.maxPerPerson": {
+   "label": "Most marks held by one person at once",
+   "value": 3,
+   "min": 1,
+   "max": 6,
+   "status": "placeholder"
+  }
+ }
 }

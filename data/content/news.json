@@ -1,0 +1,35 @@
+{
+ "status": "placeholder",
+ "note": "Plain templates for witness reports, rumours, impressions and marks (docs/08-news-brief.md). No invented lore.",
+ "impressions": {
+  "knownRealm": "{who} ({realm})",
+  "farBeyond": "{who}, far beyond me",
+  "glimpse": "{who} (seems {realm}, yet something deeper stirs beneath)",
+  "glimpseBeyond": "{who}, far beyond me (and holding more back)",
+  "stranger": "an unknown cultivator"
+ },
+ "reports": {
+  "witness": "{teller} saw in {county}: {detail}",
+  "witnessSelf": "Seen firsthand in {county}: {detail}",
+  "omen": "{teller} saw signs from {county}: {detail}",
+  "secluded": "{teller} reports that {who} has withdrawn into seclusion in {county}.",
+  "rumour": "Word from {source} ({certainty}% sure): {detail}",
+  "rumourDistortedRealm": "Word from {source} ({certainty}% sure): {who}, said to be {realm}, in {county} ({kind}).",
+  "rumourDistortedCounty": "Word from {source} ({certainty}% sure): {detail} — said to have happened in {county}.",
+  "rumourDistortedPerson": "Word from {source} ({certainty}% sure): {who} in {county} ({kind})."
+ },
+ "marks": {
+  "vengeful": { "label": "Vengeful", "reason": "ruthless and nursing heavy grievances" },
+  "battle_hardened": { "label": "Battle-hardened", "reason": "fought through many battles" },
+  "reclusive": { "label": "Reclusive", "reason": "often withdrawn in seclusion" },
+  "scheming": { "label": "Scheming", "reason": "cunning and given to plots" },
+  "steadfast": { "label": "Steadfast", "reason": "loyal and careful in conduct" },
+  "iron_handed": { "label": "Iron-handed", "reason": "ruled with harshness" },
+  "ambitious": { "label": "Ambitious", "reason": "driven to climb and lead" },
+  "cautious": { "label": "Cautious", "reason": "measured and reluctant to take needless risks" },
+  "proud": { "label": "Proud", "reason": "guarded in pride and standing" },
+  "humble": { "label": "Humble", "reason": "unassuming despite years in the world" },
+  "renowned": { "label": "Renowned", "reason": "spoken of widely for victories and standing" },
+  "scarred": { "label": "Scarred", "reason": "marked by dao injuries or grave wounds" }
+ }
+}
