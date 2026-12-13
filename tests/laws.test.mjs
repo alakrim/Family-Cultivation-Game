@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { rand, str32, cursor } from '../tools/rng.mjs';
-import { LIBRARY, ALMANAC, DEFAULT_TUNING, generateLaws, describeLaw, breakthroughEffects, applyLaws, folkVein } from '../tools/laws.mjs';
+import { LIBRARY, CORE, OPTIONAL, ALMANAC, DEFAULT_TUNING, generateLaws, describeLaw, asTaught, breakthroughEffects, applyLaws, folkVein } from '../tools/laws.mjs';
 import { distribution } from '../tools/breakthrough.mjs';
 
 const SEEDS = Array.from({ length: 300 }, (_, i) => i);
@@ -26,16 +26,28 @@ test('laws: same seed, same world; different seeds, different worlds', () => {
   assert.equal(distinct.size, 50);
 });
 
+test('laws: five core laws, one per great question', () => {
+  assert.deepEqual(CORE, ['tides', 'veins', 'inheritance', 'essence', 'capacity']);
+  assert.equal(OPTIONAL.length, LIBRARY.length - 5);
+});
+
 test('laws: every world meets the constraints', () => {
   const T = DEFAULT_TUNING;
   for (const w of WORLDS) {
-    const core = LIBRARY.filter((l) => l.core).map((l) => l.id);
-    for (const id of core) assert.ok(lawOf(w, id), `${w.seed} lacks ${id}`);
-    const optional = w.laws.length - core.length;
+    for (const id of CORE) assert.ok(lawOf(w, id), `${w.seed} lacks ${id}`);
+    const optional = w.laws.length - CORE.length;
     assert.ok(optional >= T['optional.min'] && optional <= T['optional.max'], `${w.seed}: ${optional} optional laws`);
     assert.ok(w.laws.filter((l) => l.contradictsFolk).length >= T['folk.minContradictions']);
     const early = w.laws.filter((l) => (l.id === 'tides' || l.id === 'veins') && l.contradictsFolk);
     assert.ok(early.length > 0, `${w.seed}: nothing to discover early`);
+  }
+});
+
+test('laws: an optional law, when present, always differs from the common teaching', () => {
+  for (const w of WORLDS) {
+    for (const l of w.laws) if (!l.core && l.folk && !l.folk.startsWith('(') && !['comet', 'bonds'].includes(l.id)) assert.ok(l.contradictsFolk, `${w.seed}: ${l.id}`);
+    // Absent optional laws are listed as "the teaching is true".
+    assert.equal(asTaught(w).length + w.laws.length, LIBRARY.length);
   }
 });
 
@@ -65,7 +77,7 @@ test('laws: parameters are integers or strings only (deterministic on every devi
 test('laws: every law can be described in plain words', () => {
   for (const w of WORLDS.slice(0, 100))
     for (const l of w.laws) {
-      const text = describeLaw(l);
+      const text = describeLaw(l, w);
       assert.ok(text.length > 20 && !/undefined|NaN|\[object/.test(text), `${l.id}: ${text}`);
     }
 });
@@ -87,6 +99,7 @@ test('laws: butterfly isolation, retuning one law leaves the others alone', () =
 function world(overrides = {}) {
   const base = generateLaws(1);
   const laws = base.laws.filter((l) => l.core).map((l) => ({ ...l, params: structuredClone(l.params) }));
+  const teaching = structuredClone(base.teaching);
   const set = (id, params) => {
     const i = laws.findIndex((l) => l.id === id);
     if (i >= 0) laws[i].params = params;
@@ -96,7 +109,7 @@ function world(overrides = {}) {
   set('veins', { flipped: [] });
   set('capacity', { yang: 1, void: 0, scope: 'shared' });
   for (const [id, p] of Object.entries(overrides)) set(id, p);
-  return { seed: 'test', laws };
+  return { seed: 'test', teaching, laws };
 }
 const water = { roots: { water: 2 }, element: 'water', crossing: 'foundation', year: 0 };
 
@@ -120,12 +133,31 @@ test('effects: veins follow the five phases unless the world flips them', () => 
 });
 
 test('effects: a wrong recipe weakens the elixir, the right one does not', () => {
-  const w = world();
-  const right = lawOf(w, 'elixirs').recipes['Foundation Establishment'];
-  assert.equal(breakthroughEffects(w, { ...water, term: 0, recipe: right }).elixirCap, 'superior');
-  const wrongOne = [right[0], right[1], 'Not A Herb'];
-  assert.equal(breakthroughEffects(w, { ...water, term: 0, recipe: wrongOne }).elixirCap, 'lesser');
-  assert.equal(applyLaws(w, { roots: { water: 2 }, method: 'water', elixir: 'superior' }, { crossing: 'foundation', term: 0, recipe: wrongOne }).elixir, 'lesser');
+  const plain = world();
+  const classic = plain.teaching.recipes['Foundation Establishment'];
+  // No elixir law: the classic recipe is right.
+  assert.equal(breakthroughEffects(plain, { ...water, term: 0, recipe: classic }).elixirCap, 'superior');
+  // An elixir law that swaps one herb: the classic recipe now loses potency.
+  const truth = [classic[0], classic[1], 'Ember Pepper' === classic[2] ? 'Thunderroot' : 'Ember Pepper'].sort();
+  const recipes = { ...plain.teaching.recipes, 'Foundation Establishment': truth };
+  const w = world({ elixirs: { recipes } });
+  assert.equal(breakthroughEffects(w, { ...water, term: 0, recipe: truth }).elixirCap, 'superior');
+  assert.equal(breakthroughEffects(w, { ...water, term: 0, recipe: classic }).elixirCap, 'lesser');
+  assert.equal(applyLaws(w, { roots: { water: 2 }, method: 'water', elixir: 'superior' }, { crossing: 'foundation', term: 0, recipe: classic }).elixir, 'lesser');
+});
+
+test('laws: a present elixir law is wrong by exactly one herb, in at least one recipe', () => {
+  for (const w of WORLDS) {
+    const e = lawOf(w, 'elixirs');
+    if (!e) continue;
+    let wrong = 0;
+    for (const [x, truth] of Object.entries(e.recipes)) {
+      const shared = truth.filter((h) => w.teaching.recipes[x].includes(h)).length;
+      assert.ok(shared === 3 || shared === 2, `${w.seed} ${x}`);
+      if (shared === 2) wrong++;
+    }
+    assert.ok(wrong >= 1);
+  }
 });
 
 test('effects: room at the top, and the five-phase exception', () => {
@@ -160,7 +192,7 @@ test('effects: company, sorrow and graves follow the world, not the classics', (
 test('effects: the same textbook attempt has different odds in different worlds', () => {
   const deaths = new Set();
   for (const w of WORLDS.slice(0, 40)) {
-    const s = { crossing: 'foundation', term: 21, year: 0, veinElement: 'metal', recipe: lawOf(w, 'elixirs').folk['Foundation Establishment'] };
+    const s = { crossing: 'foundation', term: 21, year: 0, veinElement: 'metal', recipe: w.teaching.recipes['Foundation Establishment'] };
     deaths.add(Math.round(distribution(applyLaws(w, { roots: { water: 2 }, method: 'water' }, s), 'foundation').death));
   }
   assert.ok(deaths.size >= 5, `only ${[...deaths]}`);

@@ -1,6 +1,6 @@
 # 02: Simulation Architecture
 
-> **Status:** Draft 4 for owner review. Stack **decided: TypeScript + Capacitor** (§1), pending only the map performance test on a real phone (§1.1). Realms as set by the owner. World laws are generated per seed (`03`), and AI is for dialogue (§9).
+> **Status:** Draft 4 for owner review. Stack **decided: TypeScript + Capacitor** (§1), pending only the map performance test on a real phone (§1.1). Realms as set by the owner. World laws are generated per seed and learned by people from evidence (`03`); factions appoint people to jobs (§6.6); AI is for dialogue (§9).
 > **Companions:** `01-cultivation-system.md` defines the rules this architecture runs; `03-world-laws.md` defines the laws that differ per seed.
 
 ---
@@ -68,7 +68,7 @@
 
 **One-way flow:** the UI sends **Commands** (player orders and recorded AI verdicts). The core applies them at the next tick boundary and emits **Events**. Projections turn state and events into what the screens and map show. Nothing above the core mutates state.
 
-**World laws stay hidden.** Projections expose only what the player's faction knows and believes. True laws, true odds and hidden aptitudes never leave the core, except to the developer dashboard (and to the Revelation when a run ends, `03` §6.7).
+**World laws stay hidden.** Projections expose only what the player's faction knows and believes. True laws, true odds and hidden aptitudes never leave the core, except to the developer dashboard. The game never reveals them.
 
 ---
 
@@ -80,14 +80,14 @@
 |---|---|
 | **County** | The map's province unit. Owner, settlements, **spirit veins** (grade, element profile, depletion), mortal cohorts, faction influence. |
 | **Route** | County-to-county links with travel time. Carries armies, convoys, caravans and rumours. |
-| **Faction** | Family, sect, mercenary company, mortal dynasty, or demonic cult. Has a leader, council, laws, treasury, holdings, **library** (methods, techniques, records of breakthroughs), **doctrine**, and ancestral hall (relic bones, heirlooms). |
+| **Faction** | Family, sect, mercenary company, mortal dynasty, or demonic cult. Has a leader, council, laws, treasury, holdings, **library** (methods, techniques, records), **doctrine**, **jobs** (§6.6), and ancestral hall (relic bones, heirlooms). |
 | **Person** | **Notable**: a full agent (§6). **Cohort**: aggregated mortals, Body Constitution trainees and ordinary Qi Practitioners per county, by age band and root count. |
 | **Item** | Methods and techniques (as knowledge), elixirs, treasures, relic bones, spirit stones, herbs and materials. |
 | **Edge** | A typed relationship between two people or two factions (§7.3). |
 | **Memory** | What one notable or faction believes about an event (§7.2). |
 | **Scheme** | A multi-step plan with secrecy (§6.4). |
-| **World laws** | Generated from the seed (`03`) and stored in the save: tides, veins, crowding, inheritance, essence, relics, heart triggers, recipes, capacity, anchors, plus 4–7 optional laws. |
-| **Beliefs** | Per faction: count tables from its archive, adopted doctrines, inherited lore (`03` §7). Ancients' Long Designs. |
+| **World laws** | Generated from the seed (`03`) and stored in the save: five core laws (tides, veins, inheritance, essence, capacity) plus 6–10 optional laws. |
+| **Beliefs** | Evidence ledgers per notable and per faction archive: what they were taught, observed and read (`03` §6.1); adopted doctrines (`03` §7). Ancients' Long Designs. |
 
 **Level of detail**, the key to running on a phone:
 
@@ -161,6 +161,13 @@ A notable holds up to three **Ambitions** (break through to Foundation, secure a
 ### 6.5 Ancients
 
 True Lords and Venerables run **Long Designs** (cultivation doc §9): schemes with century-long steps and hidden progress. They act through descendants, disciples, debts, dreams, planted doctrines and gifted methods, almost never in person. Each Long Design leaves **clues**, deterministic facts in the event log that investigation can uncover.
+
+### 6.6 Jobs
+
+Factions appoint people to **jobs**. Knowledge jobs are the archivist, instructor, clan registrar, herbalist, alchemist, physician, keeper of the ancestral hall, diviner, envoy and spymaster (`03` §6.2). Running a household also needs a steward, a treasurer and a guard captain.
+- **The player appoints people** in their own family as it grows. A new family starts with almost no jobs and only basic records.
+- **NPC factions appoint by utility.**
+- **What a job does:** it decides what the faction produces and what evidence it records. The holder's realm, personality and skill decide how well. A Football Manager-style staff screen is the natural home for this.
 
 ---
 
@@ -416,11 +423,11 @@ Techniques: staggered thinking, dirty flags, incremental projections, typed arra
 | **M0** (this) | Design docs; breakthrough rule with exact odds; tuning file format; seeded RNG; world-law generator with breakthrough effects | `npm test` |
 | **M0.5** Map performance test | ATLAS in a Capacitor shell on your phone (§1.1) | Frame-rate numbers; the stack decision is confirmed |
 | **M1** Core | State store, tick pipeline, events and rules, save/replay, tuning loader, world-run CLI (the RNG already exists) | Golden hashes stable across Node and browsers |
-| **M2** Lives | Demography, root testing and inheritance, realms, breakthroughs, deaths, relic bones, lifespans, all running on the world laws; coarse pre-history | World-run shows a believable realm pyramid over 300 years, and different laws give measurably different worlds |
+| **M2** Lives | Demography, root testing and inheritance, realms, breakthroughs, deaths, relic bones, lifespans, all running on the world laws; knowledge ledgers; coarse pre-history | World-run shows a believable realm pyramid over 300 years, and different laws give measurably different worlds |
 | **M2.5** Dashboard v1 | Tuning pages plus world-run statistics | You can tune lethality and see the pyramid change |
-| **M3** Society | Factions, councils, Face and memory, rumours, relationships, feuds, succession, schisms; archives, NPC learning and doctrines | Emergent cascades appear in world-runs without scripts; factions with true beliefs outlive the others |
+| **M3** Society | Factions, councils, Face and memory, rumours, relationships, feuds, succession, schisms; jobs, archives, NPC learning and doctrines | Emergent cascades appear in world-runs without scripts; factions with true beliefs outlive the others |
 | **M4** Voice | Moments, Decision Frames, plausible set, dialogue, recording, offline templates | The marriage-proposal slice, end to end, with the AI on and off giving the same outcome |
-| **M5** App | Map-first shell, management screens (including the Archive and Hypothesis board), time controls, first animations | Playable on an Android phone |
+| **M5** App | Map-first shell, management screens (people and jobs, the Archive and hypothesis board), time controls, first animations | Playable on an Android phone |
 
 ---
 

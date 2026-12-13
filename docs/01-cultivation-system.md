@@ -1,6 +1,6 @@
 # 01: The Cultivation System
 
-> **Status:** Draft 4 for owner review. Realms as set by the owner; Void and Light replace Yin and Yang. The hidden laws are now **generated per world seed** (`03-world-laws.md`). (Draft 1, the "Vacant Court" cosmology, was rejected.)
+> **Status:** Draft 4 for owner review. Realms as set by the owner; Void and Light replace Yin and Yang. The hidden laws are now **generated per world seed**, and people learn them from evidence according to their situation (`03-world-laws.md`). (Draft 1, the "Vacant Court" cosmology, was rejected.)
 > **Tone:** grim, told with restraint. Sacrifice, purges and executions are real mechanics with real consequences. The chronicle reports them; the screen does not linger on them.
 > **Inspirations:** *The Mirror Legacy* gives realms that feel ancient, families as pieces on someone else's board, and old monsters who scheme for centuries. *Lord of the Mysteries* gives the sense that the true rules are hidden and that knowledge is earned, partial and dangerous.
 
@@ -13,7 +13,7 @@ The world runs on two layers.
 | Layer | Contents | Who sees it |
 |---|---|---|
 | **What is known** | Realms, spiritual roots, methods, techniques, the cultivation arts, elixirs, spirit veins, the usual wisdom about breakthroughs | Everyone, in proportion to their education. Taught by sects, written in family records, shown in the UI. |
-| **What is true** | Each person's hidden aptitudes (§7.2) and **this world's laws** (§7, `03`): the real calendar of heaven and earth, what veins really do, where the dead's power goes, which parent passes on roots, the true recipes, how much room there is at the top, what the ancients really are. **The laws differ in every world seed.** | **Nobody fully.** The simulation runs them. Ancients tend to know the most. Players infer them from evidence over generations. Only the developer balance dashboard shows them whole. |
+| **What is true** | Each person's hidden aptitudes (§7.2) and **this world's laws** (§7, `03`): the real calendar of heaven and earth, what veins really do, where the dead's power goes, which parent passes on roots, the true recipes, how much room there is at the top, what the ancients really are. **The laws differ in every world seed.** | **Nobody fully.** People learn them from evidence: what they were taught, what they observed (more sharply at higher realms), and the records they could read (`03` §6.1). So a sect's inner disciple may know more than a rogue elder. The game never reveals them; only the developer balance dashboard shows them whole. |
 
 **Design rules for the hidden layer**
 1. Every hidden law leaves **traces** in observable events, so careful players and NPC scholars can infer it.
@@ -228,7 +228,7 @@ The UI never shows the table above. Before a breakthrough, the most experienced 
 
 > *Elder Lu Wen estimates **45–70%**. He has witnessed four Foundation attempts. Our records hold eleven.*
 
-The estimate uses only visible inputs, weighted by the estimator's **doctrine** (§6). Its width shrinks with the estimator's realm and with the number of breakthroughs recorded in the family or sect archive. The hidden inputs shift the truth without appearing in it. **Keeping records is therefore a real strategy**: a family that writes down every attempt for two centuries starts to see what nobody told them.
+The estimate uses the visible inputs, weighted by what the estimator believes: their **doctrine** (§6) and what they have **learned from evidence** (`03` §6.1). Its width shrinks with the estimator's realm and with the number of breakthroughs recorded in the family or sect archive. The true laws shift the real chance without appearing in it. **Keeping records is therefore a real strategy.** Records start basic; a family that appoints an archivist and writes down every attempt for two centuries starts to see what nobody told them (`03` §6.2).
 
 ### 5.6 Desperation
 
@@ -262,9 +262,9 @@ A **hidden law** is a rule the simulation applies but never states. Players, and
 A useful comparison is medicine before modern science. Healers knew that willow bark eased pain and that some wounds rotted, but not *why*, and some of what they believed was wrong. Cultivators in this world stand in the same place with breakthroughs.
 
 **How it works in play:**
-1. **Before a breakthrough**, the screen shows an elder's estimate, such as *45–70%*. The estimate uses what people can see and what their doctrine believes. The true laws quietly push the real chance up or down.
+1. **Before a breakthrough**, the screen shows an elder's estimate, such as *45–70%*. The estimate uses what people can see, what they have learned, and what their doctrine believes. The true laws quietly push the real chance up or down.
 2. **After the breakthrough**, the player sees the outcome, never the reason.
-3. **The family archive records what the family witnesses:** who, which roots, which elixir, what date, where, with whom, and the result. The player turns records into hypotheses and doctrine (`03` §6).
+3. **The family archive starts basic:** who attempted which crossing, in which year, and whether they lived. Detail (solar term, place, elixir, company) is recorded only once the player appoints people to jobs, such as an archivist (`03` §6.2). **The game never points out patterns.** The player reads the records, asks people what they believe and why, and decides.
 4. **NPC factions do the same**, with the same arithmetic. Ancients have watched for centuries, so they tend to know the most, and that knowledge is a large part of what makes them dangerous.
 
 **Why have hidden laws at all:**
@@ -284,7 +284,7 @@ Besides roots, every person has three secret qualities, rolled at birth and neve
 
 ### 7.3 World laws: different in every seed
 
-Everything else that is hidden is a **world law**, drawn per seed from a library of 22 templates (`03-world-laws.md`). Ten core laws appear in every world with seeded parameters, and each world adds 4–7 optional laws. Every world contradicts the common teaching in at least three places, and always in at least one place that shows within the first years.
+Everything else that is hidden is a **world law**, drawn per seed from a library of 22 templates (`03-world-laws.md`). Five core laws (tides, veins, inheritance, essence, capacity) appear in every world with seeded parameters. Each world adds 6–10 of 17 optional laws; when an optional law is absent, the common teaching about it is simply true. Every world contradicts the common teaching in at least three places, and always in at least one place that shows within the first years.
 
 The earlier fixed laws are now library entries:
 
@@ -293,10 +293,10 @@ The earlier fixed laws are now library entries:
 | H2 The true calendar | **Tides** | Which elements the almanac gets wrong, and by how much |
 | H3 Room at the top | **Capacity** | How many Yang Spirit and Return-to-the-Void cultivators a region sustains |
 | H4 Nothing is lost | **Essence** and **Relics** | Whether the dead's power flows to the land, the killer, the kin or heaven; what relic bones carry |
-| H5 What the ancients are | **Anchors** | Bloodline, worship, territory, a chosen vessel, or consuming relic bones |
+| H5 What the ancients are | **Anchors** (optional) | Bloodline, worship, territory, a chosen vessel, or consuming relic bones |
 | H6 Roots are not fixed | **Dormant roots** and **Five phases** (optional) | Whether dormant roots exist and what wakes them; the true fate of five-phase roots |
 
-The library adds others: veins, crowding, inheritance, heart triggers, elixir recipes, great tides, comets, hybrid roots, birth season, Void–Light harmony, ghosts, helpful sorrows, company at breakthroughs, the herb almanac and death-soaked ground. The difficulty modes (`03` §10) replace the earlier choice between none, three or six laws.
+The library adds others: veins and inheritance (core), and crowding, heart triggers, elixir recipes, great tides, comets, hybrid roots, birth season, Void–Light harmony, ghosts, helpful sorrows, company at breakthroughs, the herb almanac and death-soaked ground (optional). Hidden is the only mode (`03` §10), which replaces the earlier choice between none, three or six laws.
 
 ## 8. Heart demons, qi deviation and the demonic path
 
@@ -309,7 +309,7 @@ The library adds others: veins, crowding, inheritance, heart triggers, elixir re
 
 ## 9. The ancients: why they are monsters
 
-They are not stronger in the way a bigger sword is stronger. **They know this world's laws better than anyone alive, and they plan in centuries.** Nobody scripted that: in a world's pre-history, the cultivators whose beliefs matched the laws were the ones who survived long enough to become ancients (`03` §8).
+They are not stronger in the way a bigger sword is stronger. **They know this world's laws better than anyone alive, and they plan in centuries.** Nobody scripted that: in a world's pre-history, the cultivators whose beliefs matched the laws were the ones who survived long enough to become ancients (`03` §8). They have also watched the longest, with the sharpest senses (`03` §6.1).
 
 - **They keep room at the top** (capacity) by culling promising rivals of their element long before those rivals can threaten them, usually through other people's hands.
 - **They time** their chosen ones' breakthroughs by the true tides, and they ruin others' timing.
@@ -344,7 +344,8 @@ Each ancient has one to three **Long Designs**: secret goals spanning centuries,
 | Room at the top | Per region per realm (world law) | Breakthrough gate, ancients' culling schemes |
 | Relic bones and vein surges | Items and county changes on death | Economy, heart demons, ancients |
 | Doctrines | Beliefs per faction, learned from records (`03` §7) | Estimates, recruitment, scheduling, marriages |
-| Records | Per-faction archive and count tables | Estimate width, hypotheses, doctrine formation |
+| Records | Per-faction archive and count tables; detail depends on appointed jobs (`03` §6.2) | Estimate width, hypotheses, doctrine formation |
+| Knowledge | Per notable and archive: evidence ledgers (taught, observed, records) about the world laws (`03` §6.1) | Estimates, profiles, NPC decisions, dialogue |
 
 ---
 

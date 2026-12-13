@@ -10,7 +10,7 @@ The project is at the **design stage (M0)**. Nothing here is final; every docume
 |---|---|
 | [`docs/01-cultivation-system.md`](docs/01-cultivation-system.md) | What cultivators know versus what is true; the realms; the ten spiritual roots (depth, mixing, harmony, careers, bloodlines); methods, elixirs and spirit veins; why breakthroughs kill, with exact odds and what the player sees instead; doctrines; the hidden laws; heart demons and qi deviation; the ancients; grotto-heavens |
 | [`docs/02-simulation-architecture.md`](docs/02-simulation-architecture.md) | Stack (TypeScript + Capacitor) for a map-first game with management screens, layers, world model and level of detail, time controls, determinism, agents, social systems (observer-relative Face, rumours, feuds, marriage), events and cascades, the AI voice layer (dialogue only) with a worked marriage-proposal example, what the game needs from the map, saves and testing, the tuning dashboard, the performance budget, the roadmap |
-| [`docs/03-world-laws.md`](docs/03-world-laws.md) | Seeded world laws: what is fixed and what varies, the library of 22 laws, generation and constraints, sample worlds, how the player discovers the laws (archive, experiments, hypothesis board, doctrine), how NPCs learn, pre-history, emergence, difficulty modes |
+| [`docs/03-world-laws.md`](docs/03-world-laws.md) | Seeded world laws: what is fixed and what varies, the library of 22 laws (5 core), generation and constraints, sample worlds, how people learn the laws from their situation (teaching, senses, records), records that grow with appointed jobs, experiments and doctrine, how NPCs learn, pre-history, emergence |
 
 ## Tuning
 
@@ -20,6 +20,7 @@ Every balance number lives in `data/tuning/*.json` with a label, an allowed rang
 npm run calibrate                 # true breakthrough odds for the reference candidates
 npm run laws                      # the laws of three sample worlds, and one attempt in each
 npm run laws -- "Crimson Winter"  # the laws of any seed
+npm run knowledge                 # what people in different situations believe in a sample world
 npm test                          # pins lethality, determinism and the world-law constraints
 ```
 

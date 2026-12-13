@@ -4,6 +4,14 @@
 // of law templates. The simulation's resolvers use these TRUE laws; every
 // character, the player's family included, acts only on what they believe.
 //
+// Five CORE laws exist in every world, one for each question every world must
+// answer: when qi flows (tides), where it pools (veins), how talent passes on
+// (inheritance), where power goes at death (essence), and how many may stand
+// at the top (capacity). Each world adds a varying set of OPTIONAL laws.
+// When an optional law is absent, the common teaching about it is simply true,
+// so an optional law, when present, always differs from that teaching.
+//
+// The world's common teaching (the classic elixir recipes) is seeded too.
 // Each law draws from its own counter-based stream, so laws are independent
 // of one another. Constraints (data/tuning/laws.json) keep every world
 // playable and discoverable; if a draw breaks one, the whole set is redrawn
@@ -42,6 +50,13 @@ export const HERBS = [
   'Wolf-Eye Berry', 'Copper Thistle', 'Mist-Valley Tea', 'Red Cloud Mushroom', 'Bone-Ash Clover', 'Still-Water Duckweed',
 ];
 const CROSSINGS = ['Qi Condensation', 'Foundation Establishment', 'Spirit Refinement', 'Yang Spirit'];
+const FOLK_TRIGGERS = ['breaking an oath', 'killing mortals'];
+
+/** The world's common teaching that is seeded rather than fixed: the classic recipes. */
+export function generateTeaching(seed) {
+  const c = cursor(seed, 'TEACHING', 'recipes');
+  return { recipes: Object.fromEntries(CROSSINGS.map((x) => [x, c.shuffle(HERBS).slice(0, 3).sort()])) };
+}
 
 // signal: how quickly evidence accumulates.
 //   fast   - shows in cultivation speed every season, for everyone
@@ -80,11 +95,11 @@ export const LIBRARY = [
         : 'The five-phase teaching about veins holds.',
   },
   {
-    id: 'crowding', family: 'Places', core: true, signal: 'fast',
-    folk: 'Too many cultivators in one county thin the qi.',
-    generate: (c) => ({ level: c.weighted([['none', 15], ['gentle', 50], ['harsh', 35]]) }),
-    contradicts: (p) => p.level === 'none',
-    describe: (p) => ({ none: 'Crowding does not thin the qi at all.', gentle: 'Crowding thins the qi gently.', harsh: 'Crowding thins the qi harshly: crowded counties cultivate at half speed.' })[p.level],
+    id: 'crowding', family: 'Places', core: false, signal: 'fast',
+    folk: 'Too many cultivators in one county thin the qi a little.',
+    generate: (c) => ({ level: c.weighted([['none', 40], ['harsh', 60]]) }),
+    contradicts: () => true,
+    describe: (p) => ({ none: 'Crowding does not thin the qi at all.', harsh: 'Crowding thins the qi far more than taught: crowded counties cultivate at half speed.' })[p.level],
   },
   {
     id: 'inheritance', family: 'Blood', core: true, signal: 'medium',
@@ -114,44 +129,54 @@ export const LIBRARY = [
       })[p.goesTo],
   },
   {
-    id: 'relics', family: 'Death', core: true, signal: 'medium',
+    id: 'relics', family: 'Death', core: false, signal: 'medium',
     folk: 'Relic bones are pure essence.',
-    generate: (c) => ({ carry: c.pick(['will', 'skill', 'memory', 'pure']) }),
-    contradicts: (p) => p.carry !== 'pure',
+    generate: (c) => ({ carry: c.pick(['will', 'skill', 'memory']) }),
+    contradicts: () => true,
     describe: (p) =>
       ({
         will: "Relic bones carry the dead's will: consuming them raises heart demons and bends personality.",
         skill: "Relic bones carry the dead's skill: consuming them can grant fragments of their techniques.",
         memory: "Relic bones carry the dead's memories: consuming them can reveal their secrets.",
-        pure: 'Relic bones are pure essence, as taught.',
       })[p.carry],
   },
   {
-    id: 'heartTriggers', family: 'Mind', core: true, signal: 'medium',
+    id: 'heartTriggers', family: 'Mind', core: false, signal: 'medium',
     folk: 'Breaking an oath and killing mortals stain the heart.',
     generate(c) {
-      const pool = ['breaking an oath', 'killing mortals', 'eating spirit-beast flesh', 'abandoning a disciple', 'refusing a challenge', 'long idleness'];
-      return { extra: c.shuffle(pool).slice(0, c.range(2, 3)).sort() };
+      const pool = c.shuffle(['breaking an oath', 'killing mortals', 'eating spirit-beast flesh', 'abandoning a disciple', 'refusing a challenge', 'long idleness']);
+      const n = c.range(2, 3);
+      const extra = pool.slice(0, n).sort();
+      // Present means different from the teaching: if the draw matches it, add one more.
+      if (extra.join() === FOLK_TRIGGERS.join()) extra.push(pool[n]);
+      return { extra: extra.sort() };
     },
-    contradicts: (p) => p.extra.join() !== ['breaking an oath', 'killing mortals'].join(),
+    contradicts: () => true,
     describe: (p) => `Besides killing kin and betraying a sworn bond, heart demons rise from: ${p.extra.join(', ')}.`,
   },
   {
-    id: 'elixirs', family: 'Craft', core: true, signal: 'medium',
+    id: 'elixirs', family: 'Craft', core: false, signal: 'medium',
     folk: 'The classic recipes are correct.',
-    generate(c) {
+    generate(c, T, teaching) {
+      // Each classic recipe is wrong by one herb with 50% chance; at least one is wrong.
+      const wrong = CROSSINGS.filter(() => c.chance(50));
+      if (!wrong.length) wrong.push(c.pick(CROSSINGS));
       const recipes = {};
-      const folk = {};
       for (const x of CROSSINGS) {
-        const herbs = c.shuffle(HERBS).slice(0, 4);
-        recipes[x] = herbs.slice(0, 3).sort();
-        folk[x] = c.chance(50) ? [herbs[0], herbs[1], herbs[3]].sort() : recipes[x];
+        const classic = teaching.recipes[x];
+        if (!wrong.includes(x)) recipes[x] = classic;
+        else {
+          const out = c.pick(classic);
+          recipes[x] = [...classic.filter((h) => h !== out), c.pick(HERBS.filter((h) => !classic.includes(h)))].sort();
+        }
       }
-      return { recipes, folk };
+      return { recipes };
     },
-    contradicts: (p) => CROSSINGS.some((x) => p.folk[x].join() !== p.recipes[x].join()),
-    describe: (p) =>
-      `Breakthrough elixirs: ${CROSSINGS.map((x) => `${x}: ${p.recipes[x].join(' + ')}${p.folk[x].join() !== p.recipes[x].join() ? ' (the classic recipe is wrong)' : ''}`).join('; ')}.`,
+    contradicts: () => true,
+    describe: (p, T, teaching) =>
+      `Some classic elixir recipes are wrong: ${CROSSINGS.filter((x) => p.recipes[x].join() !== teaching.recipes[x].join())
+        .map((x) => `${x} needs ${p.recipes[x].join(' + ')}, not ${teaching.recipes[x].join(' + ')}`)
+        .join('; ')}.`,
   },
   {
     id: 'capacity', family: 'The Top', core: true, signal: 'rare',
@@ -166,7 +191,7 @@ export const LIBRARY = [
       `Room at the top: a region sustains ${p.yang} Yang Spirit cultivator${p.yang === 1 ? '' : 's'} and ${p.void || 'no'} Return-to-the-Void cultivator${p.void === 1 ? '' : 's'}${p.scope === 'per element' ? ', for each element' : ', whatever their element'}. With no room, the attempt always kills.`,
   },
   {
-    id: 'anchors', family: 'The Top', core: true, signal: 'rare',
+    id: 'anchors', family: 'The Top', core: false, signal: 'rare',
     folk: '(Nothing is taught.)',
     generate: (c) => ({ anchor: c.pick(['bloodline', 'worship', 'territory', 'vessel', 'relics']) }),
     contradicts: () => false,
@@ -220,11 +245,10 @@ export const LIBRARY = [
   {
     id: 'birthSeason', family: 'Blood', core: false, signal: 'medium',
     folk: "A child born at an element's peak carries its root.",
-    generate: (c) => ({ truth: c.pick(['true', 'false', 'reversed']) }),
-    contradicts: (p) => p.truth !== 'true',
+    generate: (c) => ({ truth: c.pick(['false', 'reversed']) }),
+    contradicts: () => true,
     describe: (p) =>
       ({
-        true: "Children born at an element's peak are more likely to carry its root, as the saying goes.",
         false: 'The season of birth does not matter, whatever the saying.',
         reversed: "Children born at an element's peak are LESS likely to carry its root.",
       })[p.truth],
@@ -242,11 +266,10 @@ export const LIBRARY = [
   {
     id: 'fivePhase', family: 'Blood', core: false, signal: 'rare',
     folk: 'Five-phase roots are worthless.',
-    generate: (c) => ({ fate: c.pick(['worthless', 'unbounded', 'union', 'unshakable']) }),
-    contradicts: (p) => p.fate !== 'worthless',
+    generate: (c) => ({ fate: c.pick(['unbounded', 'union', 'unshakable']) }),
+    contradicts: () => true,
     describe: (p) =>
       ({
-        worthless: 'Five-phase roots really are worthless.',
         unbounded: 'Five-phase cultivators are slow, but room at the top does not apply to them.',
         union: 'Only five-phase cultivators can ever attempt Union with the Dao.',
         unshakable: 'Five-phase cultivators never suffer qi deviation.',
@@ -255,9 +278,9 @@ export const LIBRARY = [
   {
     id: 'voidLight', family: 'Blood', core: false, signal: 'slow',
     folk: 'Void and Light in one body always clash.',
-    generate: (c) => ({ rule: c.pick(['always clash', 'balanced is strong', 'never clash']) }),
-    contradicts: (p) => p.rule !== 'always clash',
-    describe: (p) => ({ 'always clash': 'Void and Light always clash, as taught.', 'balanced is strong': 'Void and Light in equal numbers do not clash; they strengthen each other.', 'never clash': 'Void and Light never clash.' })[p.rule],
+    generate: (c) => ({ rule: c.pick(['balanced is strong', 'never clash']) }),
+    contradicts: () => true,
+    describe: (p) => ({ 'balanced is strong': 'Void and Light in equal numbers do not clash; they strengthen each other.', 'never clash': 'Void and Light never clash.' })[p.rule],
   },
   {
     id: 'ghosts', family: 'Death', core: false, signal: 'medium',
@@ -305,28 +328,39 @@ export const LIBRARY = [
   },
 ];
 
+export const CORE = LIBRARY.filter((l) => l.core).map((l) => l.id);
+export const OPTIONAL = LIBRARY.filter((l) => !l.core).map((l) => l.id);
+const rank = (l) => (l.core ? 0 : 1000) + LIBRARY.indexOf(l);
+
 export function generateLaws(seed, T = DEFAULT_TUNING) {
+  const teaching = generateTeaching(seed);
   const core = LIBRARY.filter((l) => l.core);
   const optional = LIBRARY.filter((l) => !l.core);
   for (let attempt = 0; attempt < 1000; attempt++) {
     const pickC = cursor(seed, 'LAWS/optional', attempt);
     const chosen = pickC.shuffle(optional).slice(0, pickC.range(T['optional.min'], T['optional.max']));
-    const active = [...core, ...chosen].sort((a, b) => LIBRARY.indexOf(a) - LIBRARY.indexOf(b));
+    const active = [...core, ...chosen].sort((a, b) => rank(a) - rank(b));
     const laws = active.map((l) => {
-      const params = l.generate(cursor(seed, 'LAWS', l.id, attempt), T);
+      const params = l.generate(cursor(seed, 'LAWS', l.id, attempt), T, teaching);
       return { id: l.id, family: l.family, core: l.core, signal: l.signal, folk: l.folk, contradictsFolk: l.contradicts(params), params };
     });
     const byId = Object.fromEntries(laws.map((l) => [l.id, l]));
     const contradictions = laws.filter((l) => l.contradictsFolk).length;
     // Something to discover early: the almanac or the vein teaching must be wrong somewhere.
     const earlyDiscovery = byId.tides.contradictsFolk || byId.veins.contradictsFolk;
-    if (contradictions >= T['folk.minContradictions'] && earlyDiscovery) return { seed, attempt, laws };
+    if (contradictions >= T['folk.minContradictions'] && earlyDiscovery) return { seed, attempt, teaching, laws };
   }
   throw new Error(`no valid law set for seed ${seed}`);
 }
 
-export function describeLaw(law, T = DEFAULT_TUNING) {
-  return LIBRARY.find((l) => l.id === law.id).describe(law.params, T);
+export function describeLaw(law, world, T = DEFAULT_TUNING) {
+  return LIBRARY.find((l) => l.id === law.id).describe(law.params, T, world?.teaching);
+}
+
+/** Optional laws this world lacks: for each, the common teaching is true. */
+export function asTaught(world) {
+  const present = new Set(world.laws.map((l) => l.id));
+  return LIBRARY.filter((l) => !l.core && !present.has(l.id)).map((l) => ({ id: l.id, folk: l.folk }));
 }
 
 // ---------------------------------------------------------------------------
@@ -363,6 +397,15 @@ export function folkVein(veinElement, element) {
   return 'neutral';
 }
 
+/** What a vein of one element really does for a cultivator of another, in this world. */
+export function veinRelation(world, veinElement, element) {
+  const folk = folkVein(veinElement, element);
+  if (folk === 'neutral' || veinElement === element) return folk;
+  const flips = world.laws.find((l) => l.id === 'veins').params.flipped;
+  const flipped = flips.some(([v, e]) => v === PHASE[veinElement] && e === PHASE[element]);
+  return flipped ? (folk === 'matching' ? 'opposed' : 'matching') : folk;
+}
+
 export function breakthroughEffects(world, s, T = DEFAULT_TUNING) {
   const law = Object.fromEntries(world.laws.map((l) => [l.id, l.params]));
   const parts = {};
@@ -375,9 +418,7 @@ export function breakthroughEffects(world, s, T = DEFAULT_TUNING) {
   parts.tide = dist <= w ? law.tides.strength : dist >= 12 - w ? -law.tides.strength : 0;
 
   // Veins: the folk relation, unless this world flips it.
-  let vein = folkVein(s.veinElement, s.element);
-  const flipped = law.veins.flipped.some(([v, e]) => v === PHASE[s.veinElement] && e === PHASE[s.element]);
-  if (flipped && vein !== 'neutral' && s.veinElement !== s.element) vein = vein === 'matching' ? 'opposed' : 'matching';
+  const vein = veinRelation(world, s.veinElement, s.element);
 
   if (law.longTide) {
     const q = Math.floor((((law.longTide.year + year) % law.longTide.period) * 4) / law.longTide.period);
@@ -401,7 +442,8 @@ export function breakthroughEffects(world, s, T = DEFAULT_TUNING) {
   let elixirCap = 'superior';
   const name = CROSSING_NAME[s.crossing];
   if (s.recipe && name) {
-    const right = s.recipe.filter((h) => law.elixirs.recipes[name].includes(h)).length;
+    const truth = (law.elixirs ?? world.teaching).recipes[name];
+    const right = s.recipe.filter((h) => truth.includes(h)).length;
     elixirCap = right === 3 ? 'superior' : right === 2 ? 'lesser' : 'none';
   }
 
@@ -440,7 +482,9 @@ if (isMain) {
     console.log(`\n### World seed: "${w.seed}"\n`);
     console.log('| Family | Law | Speed of evidence | Common teaching wrong? |');
     console.log('|---|---|---|---|');
-    for (const l of w.laws) console.log(`| ${l.family} | ${describeLaw(l)} | ${l.signal} | ${l.contradictsFolk ? '**yes**' : ''} |`);
+    for (const l of w.laws) console.log(`| ${l.core ? '**Core** · ' : ''}${l.family} | ${describeLaw(l, w)} | ${l.signal} | ${l.contradictsFolk ? '**yes**' : ''} |`);
+    const taught = asTaught(w).filter((l) => !l.folk.startsWith('('));
+    console.log(`\nNo law, so the teaching is true: ${taught.map((l) => `"${l.folk}"`).join(' ')}`);
   }
 
   // One attempt, done exactly as the classics say, in every world.
@@ -450,8 +494,7 @@ if (isMain) {
   console.log('| World | Law effects | Vein (true) | Elixir (true) | Advance | **Death** |');
   console.log('|---|---|---|---|---:|---:|');
   for (const w of worlds) {
-    const lawOf = Object.fromEntries(w.laws.map((l) => [l.id, l.params]));
-    const s = { crossing: 'foundation', term: 21, year: 0, veinElement: 'metal', recipe: lawOf.elixirs.folk['Foundation Establishment'] };
+    const s = { crossing: 'foundation', term: 21, year: 0, veinElement: 'metal', recipe: w.teaching.recipes['Foundation Establishment'] };
     const e = breakthroughEffects(w, { roots: candidate.roots, element: candidate.method, ...s });
     const c = applyLaws(w, candidate, s);
     const d = distribution(c, 'foundation');

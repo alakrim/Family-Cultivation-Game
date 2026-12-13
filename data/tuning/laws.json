@@ -3,8 +3,8 @@
   "title": "World laws (generated per seed)",
   "doc": "docs/03-world-laws.md",
   "params": {
-    "optional.min": { "label": "Optional laws per world, minimum", "value": 4, "min": 0, "max": 12, "status": "placeholder" },
-    "optional.max": { "label": "Optional laws per world, maximum", "value": 7, "min": 0, "max": 12, "status": "placeholder" },
+    "optional.min": { "label": "Optional laws per world, minimum", "value": 6, "min": 0, "max": 17, "status": "placeholder" },
+    "optional.max": { "label": "Optional laws per world, maximum", "value": 10, "min": 0, "max": 17, "status": "placeholder" },
     "folk.minContradictions": { "label": "Minimum laws that contradict common teaching", "value": 3, "min": 0, "max": 10, "status": "placeholder" },
 
     "tides.shiftedMin": { "label": "Elements the almanac gets wrong, minimum", "value": 0, "min": 0, "max": 10, "status": "placeholder" },

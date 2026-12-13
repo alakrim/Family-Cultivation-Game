@@ -1,0 +1,26 @@
+{
+  "system": "knowledge",
+  "title": "How people learn the world's laws from evidence",
+  "doc": "docs/03-world-laws.md",
+  "params": {
+    "senses.mortal": {"label": "Mortal: noise when perceiving their own cultivation (each of two draws)", "value": 6, "min": 0, "max": 12, "unit": "solar terms", "status": "placeholder"},
+    "senses.body": {"label": "Body Constitution: perception noise", "value": 5, "min": 0, "max": 12, "unit": "solar terms", "status": "placeholder"},
+    "senses.qi": {"label": "Qi Condensation: perception noise", "value": 4, "min": 0, "max": 12, "unit": "solar terms", "status": "placeholder"},
+    "senses.foundation": {"label": "Foundation: perception noise", "value": 3, "min": 0, "max": 12, "unit": "solar terms", "status": "placeholder"},
+    "senses.refinement": {"label": "Spirit Refinement: perception noise", "value": 2, "min": 0, "max": 12, "unit": "solar terms", "status": "placeholder"},
+    "senses.yangspirit": {"label": "Yang Spirit: perception noise", "value": 1, "min": 0, "max": 12, "unit": "solar terms", "status": "placeholder"},
+    "senses.returnvoid": {"label": "Return to the Void: perception noise", "value": 1, "min": 0, "max": 12, "unit": "solar terms", "status": "placeholder"},
+    "senses.union": {"label": "Union with the Dao: perception noise", "value": 1, "min": 0, "max": 12, "unit": "solar terms", "status": "placeholder"},
+
+    "weight.folk": {"label": "Weight of what everyone grows up believing", "value": 100, "min": 0, "max": 1000, "status": "placeholder"},
+    "weight.lecture": {"label": "Weight of a sect's or master's stated answer", "value": 150, "min": 0, "max": 1000, "status": "placeholder"},
+    "weight.observation": {"label": "Weight of one year's own observation", "value": 10, "min": 0, "max": 100, "status": "placeholder"},
+    "weight.birth": {"label": "Weight of one recorded birth, per rule it fits", "value": 10, "min": 0, "max": 100, "status": "placeholder"},
+    "absorb.records": {"label": "Most evidence a reader absorbs from an archive", "value": 600, "min": 0, "max": 5000, "status": "placeholder"},
+    "birth.noise": {"label": "Children whose roots defy any rule", "value": 20, "min": 0, "max": 100, "unit": "%", "status": "placeholder"},
+
+    "feel.hunch": {"label": "Support needed to feel a hunch (50 = torn between two answers)", "value": 55, "min": 0, "max": 100, "unit": "%", "status": "placeholder"},
+    "feel.fairly": {"label": "Support needed to feel fairly sure", "value": 65, "min": 0, "max": 100, "unit": "%", "status": "placeholder"},
+    "feel.convinced": {"label": "Support needed to feel convinced", "value": 80, "min": 0, "max": 100, "unit": "%", "status": "placeholder"}
+  }
+}
