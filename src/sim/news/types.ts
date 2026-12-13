@@ -2,4 +2,107 @@
 // what each faction has heard, impressions of people, marks. Kept under one field,
 // `World.news`, so the rest of the world's state stays out of this lane.
 
-export interface NewsState {}
+export type DistortionKind = 'none' | 'realm' | 'county' | 'person';
+
+/** One year's witness record for a single chronicle event. */
+export interface WitnessRecord {
+  eventIndex: number;
+  year: number;
+  kind: string;
+  notability: number;
+  county: number;
+  directWitnesses: number[];
+  omenWitnesses: number[];
+  toldFactions: number[];
+}
+
+/** One report or rumour currently remembered by a faction. */
+export interface NewsItem {
+  id: number;
+  eventIndex: number;
+  year: number;
+  heardYear: number;
+  kind: string;
+  notability: number;
+  subjectPerson: number; // perceived main person (-1 if unknown/unnamed)
+  subjectFaction: number; // faction linked to the event (-1 if none)
+  perceivedRealm: number; // 0..6, or -1 if unknown / "far beyond me"
+  farBeyond: boolean;
+  glimpsedHidden: boolean;
+  county: number; // perceived county (-1 if unknown)
+  sourceFaction: number; // -1 if own witness, else faction id that passed the rumour
+  teller: number; // witness person id (-1 if received from another faction)
+  hops: number; // 0 = direct witness, 1..maxHops = rumour
+  certainty: number; // 0..100
+  distortion: DistortionKind;
+  text: string;
+}
+
+/** What one observer perceives when sizing up another person. */
+export interface Impression {
+  knownName: boolean;
+  apparentRealm: number; // 0..6, or -1 if farBeyond
+  farBeyond: boolean;
+  glimpsedHidden: boolean;
+  summary: string;
+}
+
+/** Learning bonuses granted by a person's hidden perception gift (for simulation wiring). */
+export interface PerceptionLearningBonus {
+  tier: number; // 0 dull .. 4 rare
+  artSpeedPct: number; // signed percent change to art learning/honing speed
+  methodSpeedPct: number; // signed percent change to method learning speed
+}
+
+/** A name people give to what someone has become, from temperament, memories and history. */
+export interface Mark {
+  id: string;
+  label: string;
+  reason: string;
+}
+
+/** What a faction believes about another faction's greatest cultivator from evidence. */
+export interface ExpertBelief {
+  known: boolean;
+  bestRealm: number; // 0..6, or -1 if only known as "far beyond us"
+  farBeyond: boolean;
+  certainty: number; // 0..100
+  source: 'own' | 'direct' | 'rumour' | 'none';
+  year: number;
+  personId: number; // -1 if unnamed
+}
+
+/** Whether a faction has evidence that a person has withdrawn into seclusion. */
+export interface SeclusionBelief {
+  believed: boolean;
+  certainty: number;
+  year: number;
+  source: 'own' | 'direct' | 'rumour' | 'none';
+}
+
+/** Counters kept inside w.news for measurement scripts (never written to w.stats). */
+export interface NewsStats {
+  eventsProcessed: number;
+  eventsSeen: number;
+  eventsUnseen: number;
+  witnessTotal: number;
+  directReports: number;
+  rumoursSpread: number;
+  rumoursDistorted: number;
+  distortedRealm: number;
+  distortedCounty: number;
+  distortedPerson: number;
+  byKindSeen: Record<string, number>;
+  byKindUnseen: Record<string, number>;
+  byNotabilitySeen: Record<number, number>;
+  byNotabilityUnseen: Record<number, number>;
+  byKindHops: Record<string, number[]>;
+}
+
+export interface NewsState {
+  lastChronicleIndex: number;
+  nextId: number;
+  witnesses: WitnessRecord[];
+  byFaction: Record<number, NewsItem[]>;
+  stats: NewsStats;
+}
