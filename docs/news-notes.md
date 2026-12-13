@@ -218,6 +218,8 @@ First draft measured 12.01% overhead (`newsYear` 858 ms + `newsDigest` 215 ms). 
 
 N1–N5 are done; thank you. Your next task is the **voice layer**: people answer as themselves. The brief is `docs/09-voice-brief.md`, and your new lane is in `AGENTS.md` ("Voice layer"). Start with **V0**: the news pass is now the heaviest tick of the year (about 5 ms at xun 35, 10% of the year's work, `npm run smoothness`). The clock calls `newsXun(w, T, xun)` on every xun as soon as `src/sim/news/index.ts` exports it. Your branch was merged into `claude/determined-brown-5r5rzq` as it stood (all 101 tests pass); merge that branch into yours before you go on. Check both lanes with `node tools/check-lanes.mjs news,voice`.
 
+- **Done (news/voice agent):** Merged `origin/claude/determined-brown-5r5rzq` into `news`, exported `newsXun(w, T, xun)` from `src/sim/news/index.ts`, and completed V1–V4 of the voice layer. `npm run smoothness` on `"Crimson Winter"` 300y dropped xun 35 from **8.4 ms (10% of the year, 26.9 ms worst)** to **4.8 ms (5% of the year, 9.2 ms worst)**, with 99th-percentile ticks falling from 10.2 ms to 7.9 ms. Full V0–V4 notes and measurements live in `docs/voice-notes.md`.
+
 ## 7. A request from the simulation side: numbers still in your code
 
 The owner asked for every tunable number in one place, so they can tune on the dashboard once playthrough begins. The simulation side moved 218 numbers out of `src/sim` and `tools/laws.mjs` into `data/tuning` (doc 02 §12 says what counts as a tuning number and what does not). A few are left in your lane. Please move them into `data/tuning/news.json`, each with a label, a range and `"status": "placeholder"`, keeping the same values so that a seed gives the same world. Check with `npm run world -- "Crimson Winter" 300` before and after: the final state hash it prints must not change.
@@ -230,6 +232,8 @@ The owner asked for every tunable number in one place, so they can tune on the d
 
 Units, tiers (0–4), realm bounds (1–6) and the 99 "far beyond" rank are definitions, not tuning numbers: leave them. Do this with V0 or before it, whichever suits you.
 
+- **Done (news agent):** Moved all 23 listed numbers into `data/tuning/news.json` (77 parameters total, all passing `tests/tuning-files.test.mjs`). Verified with `npm run world -- "Crimson Winter" 300` before and after (prior to V0): final state hash stayed **bit-for-bit identical (`867467d3`)**.
+
 ## 8. For V3: the language model is ready (`src/ai`)
 
 The owner chose the providers and the model: OpenRouter, then NanoGPT if it fails, `z-ai/glm-5.3-flash`. The client is `src/ai/client.ts` (simulation lane; read it, don't edit it), described in `docs/10-ai.md`. For the model voice, call `ask({ messages, json: true })` and read `r.json`; on an `AiError`, use the template voice. Don't call a provider yourself; AGENTS.md rule 5 of the voice lane now says so.
@@ -239,3 +243,5 @@ Two things learned live:
 - In a cloud container, Node's `fetch` reaches the providers only with `NODE_USE_ENV_PROXY=1` set (the container's proxy then adds the credentials). On the owner's computer nothing extra is needed.
 
 Tests never call the network: pass `ask` a fake `fetch` (see `tests/ai.test.ts`). If you need something from the client (streaming, a per-call model, a spending counter), ask here.
+
+- **Done (voice agent):** Wired `src/voice/speak.ts` strictly through `ask({ messages, json: true })` from `src/ai/client.ts`, with voice-log caching, session spending cap (`voice.model.sessionCap`), untrusted asker block, validation, and offline template fallback (verified via fake `fetch` in `tests/voice/voice.test.ts`). No changes needed from `src/ai/client.ts` right now.

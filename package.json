@@ -33,7 +33,9 @@
     "news:marks": "node tools/news/marks.ts",
     "dashboard": "node src/dashboard/cli.mjs",
     "dashboard:check": "node src/dashboard/check-tuning.mjs",
-    "dashboard:export": "node src/dashboard/export-static.mjs"
+    "dashboard:export": "node src/dashboard/export-static.mjs",
+    "voice:candour": "node tools/voice/candour.ts",
+    "voice:ask": "node tools/voice/ask.ts"
   },
   "engines": {
     "node": ">=22.18"
