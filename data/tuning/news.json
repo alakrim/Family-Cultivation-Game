@@ -273,6 +273,13 @@
    "unit": "%",
    "status": "placeholder"
   },
+  "tell.seclusionLoyaltyDiv": {
+   "label": "Divisor applied to witness loyalty when adding to seclusion reporting chance",
+   "value": 3,
+   "min": 1,
+   "max": 20,
+   "status": "placeholder"
+  },
   "rumour.years": {
    "label": "Years a faction remembers a report or rumour before forgetting it",
    "value": 15,
@@ -374,6 +381,21 @@
    "max": 3,
    "status": "placeholder"
   },
+  "rumour.seclusionMinStale": {
+   "label": "Fewest years before a rumoured seclusion is treated as stale",
+   "value": 3,
+   "min": 1,
+   "max": 30,
+   "unit": "years",
+   "status": "placeholder"
+  },
+  "rumour.hopBucketCap": {
+   "label": "Highest hop bucket tracked separately in rumour reach stats",
+   "value": 3,
+   "min": 1,
+   "max": 6,
+   "status": "placeholder"
+  },
   "mark.minAge": {
    "label": "Youngest age at which people speak of someone by a mark",
    "value": 22,
@@ -394,6 +416,57 @@
    "value": 25,
    "min": 5,
    "max": 50,
+   "status": "placeholder"
+  },
+  "mark.prudenceGate": {
+   "label": "Minimum prudence needed alongside other conditions for Reclusive and Steadfast marks",
+   "value": 55,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "mark.schemingLoyaltyMargin": {
+   "label": "Points above lowTrait below which a high-guile person earns Scheming without plotting",
+   "value": 15,
+   "min": 0,
+   "max": 50,
+   "status": "placeholder"
+  },
+  "mark.ironHandedRules": {
+   "label": "Years of rule needed with high ruthlessness for Iron-handed",
+   "value": 2,
+   "min": 1,
+   "max": 20,
+   "unit": "years",
+   "status": "placeholder"
+  },
+  "mark.notableRealm": {
+   "label": "Minimum realm qualifying high ambition or pride for Ambitious and Proud marks",
+   "value": 3,
+   "min": 1,
+   "max": 6,
+   "status": "placeholder"
+  },
+  "mark.cautiousMaxAmbition": {
+   "label": "Highest ambition allowed alongside high prudence for the Cautious mark",
+   "value": 45,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "mark.humbleAgeMargin": {
+   "label": "Extra years above mark.minAge needed to earn the Humble mark",
+   "value": 10,
+   "min": 0,
+   "max": 50,
+   "unit": "years",
+   "status": "placeholder"
+  },
+  "mark.scarredWounds": {
+   "label": "Wounds suffered needed to earn Scarred without a dao injury",
+   "value": 2,
+   "min": 1,
+   "max": 10,
    "status": "placeholder"
   },
   "mark.grudgeWeight": {
@@ -429,6 +502,111 @@
    "value": 3,
    "min": 1,
    "max": 6,
+   "status": "placeholder"
+  },
+  "mark.score.battleBase": {
+   "label": "Base prominence score for the Battle-hardened mark",
+   "value": 60,
+   "min": 0,
+   "max": 200,
+   "status": "placeholder"
+  },
+  "mark.score.battleStep": {
+   "label": "Extra prominence per battle fought for Battle-hardened",
+   "value": 15,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "mark.score.reclusiveBase": {
+   "label": "Base prominence score for the Reclusive mark",
+   "value": 50,
+   "min": 0,
+   "max": 200,
+   "status": "placeholder"
+  },
+  "mark.score.reclusiveStep": {
+   "label": "Extra prominence per seclusion entered for Reclusive",
+   "value": 12,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "mark.score.plotStep": {
+   "label": "Extra prominence per plot joined for the Scheming mark",
+   "value": 25,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "mark.score.ruleStep": {
+   "label": "Extra prominence per year of rule for the Iron-handed mark",
+   "value": 10,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "mark.score.ambitiousRealm": {
+   "label": "Extra prominence per realm for the Ambitious mark",
+   "value": 10,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "mark.score.cautiousBase": {
+   "label": "Ambition baseline subtracted when scoring the Cautious mark",
+   "value": 50,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "mark.score.proudRealm": {
+   "label": "Extra prominence per realm for the Proud mark",
+   "value": 8,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "mark.score.humbleBase": {
+   "label": "Pride baseline subtracted when scoring the Humble mark",
+   "value": 90,
+   "min": 0,
+   "max": 200,
+   "status": "placeholder"
+  },
+  "mark.score.renownedBase": {
+   "label": "Base prominence score for the Renowned mark",
+   "value": 130,
+   "min": 0,
+   "max": 300,
+   "status": "placeholder"
+  },
+  "mark.score.renownedStep": {
+   "label": "Extra prominence per point of leader renown for Renowned",
+   "value": 3,
+   "min": 0,
+   "max": 20,
+   "status": "placeholder"
+  },
+  "mark.score.scarredBase": {
+   "label": "Base prominence score for the Scarred mark",
+   "value": 65,
+   "min": 0,
+   "max": 200,
+   "status": "placeholder"
+  },
+  "mark.score.scarredDao": {
+   "label": "Extra prominence per dao injury for Scarred",
+   "value": 20,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "mark.score.scarredWound": {
+   "label": "Extra prominence per battle/duel wound for Scarred",
+   "value": 10,
+   "min": 0,
+   "max": 100,
    "status": "placeholder"
   }
  }

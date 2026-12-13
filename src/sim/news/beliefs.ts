@@ -218,8 +218,8 @@ export function factionHeardSecluded(
     return { believed: false, certainty: 0, year: -1, source: 'none' };
   }
 
-  // Assume a rumoured seclusion stays plausible for up to `rumour.years / 2` (or at least 3 years).
-  const maxStale = Math.max(3, Math.floor(t(T, 'news.rumour.years') / 2));
+  // Assume a rumoured seclusion stays plausible for up to `rumour.years / 2` (or at least `rumour.seclusionMinStale` years).
+  const maxStale = Math.max(t(T, 'news.rumour.seclusionMinStale'), Math.floor(t(T, 'news.rumour.years') / 2));
   if (w.year - latestSeclusion.year > maxStale) {
     return { believed: false, certainty: 0, year: -1, source: 'none' };
   }

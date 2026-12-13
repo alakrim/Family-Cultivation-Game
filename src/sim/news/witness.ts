@@ -54,9 +54,9 @@ export function ensureNewsState(w: World): NewsState {
   return fresh;
 }
 
-function recordHop(stats: NewsStats, kind: string, hops: number): void {
-  const arr = (stats.byKindHops[kind] ??= [0, 0, 0, 0]);
-  const bucket = Math.min(3, Math.max(0, hops));
+function recordHop(stats: NewsStats, kind: string, hops: number, cap: number): void {
+  const arr = (stats.byKindHops[kind] ??= new Array(cap + 1).fill(0));
+  const bucket = Math.min(cap, Math.max(0, hops));
   arr[bucket]++;
 }
 
@@ -118,6 +118,7 @@ interface TellParams {
   guilePenalty: number;
   opinionWeight: number;
   seclusionLeak: number;
+  seclusionLoyaltyDiv: number;
 }
 
 /** Chance (0..100) a witness chooses to report what they saw to their faction's leader. */
@@ -141,7 +142,7 @@ function tellLeaderChance(
     div(q.loyalty * tp.loyaltyWeight, 100) -
     div(q.guile * tp.guilePenalty, 100) +
     div(op * tp.opinionWeight, 100);
-  if (isSeclusionEvent) chance = Math.min(chance, tp.seclusionLeak + div(q.loyalty, 3));
+  if (isSeclusionEvent) chance = Math.min(chance, tp.seclusionLeak + div(q.loyalty, Math.max(1, tp.seclusionLoyaltyDiv)));
   return clamp(chance, 0, 100);
 }
 
@@ -196,6 +197,7 @@ export function newsStepYear(w: World, T: Tuning): void {
   const maxPerEvent = t(T, 'news.witness.maxPerEvent');
   const percBonus = t(T, 'news.witness.perceptionBonus');
   const secPenalty = t(T, 'news.witness.secludedPenalty');
+  const hopCap = t(T, 'news.rumour.hopBucketCap');
 
   // Hoist perception weights so witness rolls avoid repeated tuning lookups.
   const pw0 = Math.max(0, t(T, 'news.perception.dist.0'));
@@ -228,6 +230,7 @@ export function newsStepYear(w: World, T: Tuning): void {
     guilePenalty: t(T, 'news.tell.guilePenalty'),
     opinionWeight: t(T, 'news.tell.opinionWeight'),
     seclusionLeak: t(T, 'news.tell.seclusionLeak'),
+    seclusionLoyaltyDiv: t(T, 'news.tell.seclusionLoyaltyDiv'),
   };
 
   const startIdx = state.lastChronicleIndex;
@@ -460,7 +463,7 @@ export function newsStepYear(w: World, T: Tuning): void {
         if (addFactionItem(state, f.id, heardIdx, item)) {
           toldFactions.push(f.id);
           state.stats.directReports++;
-          recordHop(state.stats, e.kind, 0);
+          recordHop(state.stats, e.kind, 0, hopCap);
         }
       };
 
@@ -698,7 +701,7 @@ export function newsStepYear(w: World, T: Tuning): void {
     const entry = pending[i];
     if (addFactionItem(state, entry.targetFaction, heardIdx, entry.item)) {
       state.stats.rumoursSpread++;
-      recordHop(state.stats, entry.item.kind, entry.item.hops);
+      recordHop(state.stats, entry.item.kind, entry.item.hops, hopCap);
     }
   }
 

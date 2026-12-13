@@ -26,11 +26,19 @@ function makeMark(id: string): Mark {
  * ordered deterministically by strength and capped at `news.mark.maxPerPerson`.
  */
 export function marksOf(w: World, T: Tuning = DEFAULT_SIM_TUNING, p: Person): Mark[] {
+  const minAge = t(T, 'news.mark.minAge');
   const years = age(w, p);
-  if (years < t(T, 'news.mark.minAge')) return [];
+  if (years < minAge) return [];
 
   const hi = t(T, 'news.mark.highTrait');
   const lo = t(T, 'news.mark.lowTrait');
+  const prudenceGate = t(T, 'news.mark.prudenceGate');
+  const schemingMargin = t(T, 'news.mark.schemingLoyaltyMargin');
+  const ironRules = t(T, 'news.mark.ironHandedRules');
+  const notableRealm = t(T, 'news.mark.notableRealm');
+  const cautiousMaxAmb = t(T, 'news.mark.cautiousMaxAmbition');
+  const humbleAgeMargin = t(T, 'news.mark.humbleAgeMargin');
+  const scarredWounds = t(T, 'news.mark.scarredWounds');
   const grudgeNeed = t(T, 'news.mark.grudgeWeight');
   const battlesNeed = t(T, 'news.mark.battles');
   const seclusionsNeed = t(T, 'news.mark.seclusions');
@@ -52,39 +60,39 @@ export function marksOf(w: World, T: Tuning = DEFAULT_SIM_TUNING, p: Person): Ma
     candidates.push({ id: 'vengeful', score: q.ruthlessness + grudgeTotal });
   }
   if (battles >= battlesNeed) {
-    candidates.push({ id: 'battle_hardened', score: 60 + battles * 15 });
+    candidates.push({ id: 'battle_hardened', score: t(T, 'news.mark.score.battleBase') + battles * t(T, 'news.mark.score.battleStep') });
   }
-  if (seclusions >= seclusionsNeed && q.prudence >= 55) {
-    candidates.push({ id: 'reclusive', score: 50 + seclusions * 12 + q.prudence });
+  if (seclusions >= seclusionsNeed && q.prudence >= prudenceGate) {
+    candidates.push({ id: 'reclusive', score: t(T, 'news.mark.score.reclusiveBase') + seclusions * t(T, 'news.mark.score.reclusiveStep') + q.prudence });
   }
-  if (q.guile >= hi && (plotted > 0 || q.loyalty <= lo + 15)) {
-    candidates.push({ id: 'scheming', score: q.guile + plotted * 25 + (100 - q.loyalty) });
+  if (q.guile >= hi && (plotted > 0 || q.loyalty <= lo + schemingMargin)) {
+    candidates.push({ id: 'scheming', score: q.guile + plotted * t(T, 'news.mark.score.plotStep') + (100 - q.loyalty) });
   }
-  if (rules >= 2 && q.ruthlessness >= hi) {
-    candidates.push({ id: 'iron_handed', score: q.ruthlessness + rules * 10 });
+  if (rules >= ironRules && q.ruthlessness >= hi) {
+    candidates.push({ id: 'iron_handed', score: q.ruthlessness + rules * t(T, 'news.mark.score.ruleStep') });
   }
-  if (q.loyalty >= hi && q.prudence >= 55) {
+  if (q.loyalty >= hi && q.prudence >= prudenceGate) {
     candidates.push({ id: 'steadfast', score: q.loyalty + q.prudence });
   }
-  if (q.ambition >= hi && (rules > 0 || p.realm >= 3)) {
-    candidates.push({ id: 'ambitious', score: q.ambition + p.realm * 10 });
+  if (q.ambition >= hi && (rules > 0 || p.realm >= notableRealm)) {
+    candidates.push({ id: 'ambitious', score: q.ambition + p.realm * t(T, 'news.mark.score.ambitiousRealm') });
   }
-  if (q.prudence >= hi && q.ambition <= 45) {
-    candidates.push({ id: 'cautious', score: q.prudence + (50 - q.ambition) });
+  if (q.prudence >= hi && q.ambition <= cautiousMaxAmb) {
+    candidates.push({ id: 'cautious', score: q.prudence + (t(T, 'news.mark.score.cautiousBase') - q.ambition) });
   }
-  if (q.pride >= hi && ((p.arts ?? 0) > 0 || p.realm >= 3)) {
-    candidates.push({ id: 'proud', score: q.pride + p.realm * 8 });
-  } else if (q.pride <= lo && years >= t(T, 'news.mark.minAge') + 10) {
-    candidates.push({ id: 'humble', score: 90 - q.pride });
+  if (q.pride >= hi && ((p.arts ?? 0) > 0 || p.realm >= notableRealm)) {
+    candidates.push({ id: 'proud', score: q.pride + p.realm * t(T, 'news.mark.score.proudRealm') });
+  } else if (q.pride <= lo && years >= minAge + humbleAgeMargin) {
+    candidates.push({ id: 'humble', score: t(T, 'news.mark.score.humbleBase') - q.pride });
   }
   if (p.faction >= 0) {
     const f = w.factions[p.faction];
     if (f && f.ended < 0 && f.leader === p.id && ((f.tenure?.renown ?? 0) >= renownNeed || f.tenure?.revered)) {
-      candidates.push({ id: 'renowned', score: 130 + (f.tenure?.renown ?? 0) * 3 });
+      candidates.push({ id: 'renowned', score: t(T, 'news.mark.score.renownedBase') + (f.tenure?.renown ?? 0) * t(T, 'news.mark.score.renownedStep') });
     }
   }
-  if (p.daoInjuries > 0 || wounded >= 2) {
-    candidates.push({ id: 'scarred', score: 65 + p.daoInjuries * 20 + wounded * 10 });
+  if (p.daoInjuries > 0 || wounded >= scarredWounds) {
+    candidates.push({ id: 'scarred', score: t(T, 'news.mark.score.scarredBase') + p.daoInjuries * t(T, 'news.mark.score.scarredDao') + wounded * t(T, 'news.mark.score.scarredWound') });
   }
 
   candidates.sort((a, b) => b.score - a.score || a.id.localeCompare(b.id));
