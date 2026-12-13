@@ -2,7 +2,7 @@
 
 **Read `docs/00-north-star.md` before any design or code work, and `AGENTS.md` for your lane.** Several agents work here at once: the simulation agent (this lane: `src/sim`, `src/contracts`, `tools`, `data`, `tests/*`, `docs/00`–`04`) and a map agent (`src/map`, `tests/map`, `demo/map`, `vendor/atlas`, `docs/map-notes.md`). Never edit another lane; answer the map agent's requests in `docs/map-notes.md`.
 
- The goal is a truly simulated world: organizations made of individuals, behaviour that comes from people's personalities, goals, beliefs and situations, and history that emerges from conditions instead of scripts. A faction turns peaceful when a peaceful leader is chosen; a hermit answers as himself; nothing is true because a type says so.
+The goal is a truly simulated world: organizations made of individuals, behaviour that comes from people's personalities, goals, beliefs and situations, and history that emerges from conditions instead of scripts. A faction turns peaceful when a peaceful leader is chosen; a hermit answers as himself; nothing is true because a type says so.
 
 ## Before proposing anything, check
 
@@ -25,7 +25,7 @@
 ## Commands
 
 ```bash
-npm test               # node --test tests/*.test.mjs
+npm test               # every *.test.mjs and *.test.ts under tests/
 npm run calibrate      # breakthrough odds tables (docs/01)
 npm run laws           # sample worlds' laws (docs/03)
 npm run knowledge      # what people believe in a sample world (docs/03 §6.1)

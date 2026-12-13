@@ -25,7 +25,8 @@ if (isMain) {
   const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).trim();
   const base = baseArg ?? git('merge-base', 'HEAD', 'origin/claude/determined-brown-5r5rzq');
   const files = git('diff', '--name-only', `${base}...HEAD`).split('\n').filter(Boolean);
-  const uncommitted = git('status', '--porcelain', '-uall').split('\n').filter(Boolean).map((l) => l.slice(3));
+  const status = execFileSync('git', ['status', '--porcelain', '-uall'], { encoding: 'utf8' });
+  const uncommitted = status.split('\n').filter(Boolean).map((l) => l.slice(3).replace(/^.* -> /, ''));
   const all = [...new Set([...files, ...uncommitted])].sort();
   const bad = outsideLane(lane, all);
   // package.json: the map lane may only add, change or remove scripts named "map:...".
