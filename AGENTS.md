@@ -98,7 +98,7 @@ The news agent also builds the voice layer: people answer as themselves. The sim
 2. **Nothing said changes the world.** Voice code writes no world state, not even under `w.news`. If talking should leave a memory or change an opinion, ask.
 3. **Beliefs, not truth.** A frame holds only what the speaker knows or believes. Never the true world laws, never a hidden fact they have no evidence of.
 4. **No invented lore.** Templates and the style guide use plain words and say only what the world state says. Ask the owner about tone.
-5. **The network only for the model voice, and only once the owner has configured it** (provider, model, key, spending cap). Read keys from the environment; never commit or log them. Tests and measurement scripts never call the network: inject a fake. The template voice is the default and works offline.
+5. **The network only for the model voice, and only through `src/ai/client.ts`** (the simulation agent's client: OpenRouter, then NanoGPT, model `z-ai/glm-5.3-flash`, keys from the environment; `docs/10-ai.md`). Never call a provider yourself, and never commit or log a key. Tests and measurement scripts never call the network: pass `ask` a fake `fetch`. The template voice is the default and works offline; the model voice speaks only when a key is set.
 6. **Same simulation rules** for frames and decisions: integer math, randomness only through `src/sim/util.ts` with stream names starting `VOICE/`, stable ordering, every number in `data/tuning/voice.json`. The model's words are recorded and never fed back into the simulation.
 7. **Nothing in the clock.** The voice layer is called by tools and, later, the game; it adds no work to `step()`.
 8. **No new dependencies** (use Node's built-in `fetch`). **`npm test` must stay green.** Don't edit, skip or loosen anyone else's tests.
@@ -106,7 +106,7 @@ The news agent also builds the voice layer: people answer as themselves. The sim
 ### Simulation agent
 
 The simulation agent owns the simulation, the rules and the world laws.
-- **Lane:** `src/sim/**` except `src/sim/news/**`, `src/contracts/**`, `tools/**` except `tools/news/**` and `tools/voice/**`, `data/**` except `data/tuning/news.json`, `data/content/news.json`, `data/tuning/voice.json` and `data/content/voice.json`, `tests/*`, the numbered docs (`docs/00-…`, `docs/01-…`, …), `README.md`, `CLAUDE.md`, `AGENTS.md`, and `package.json` except `map:`, `dashboard`, `news` and `voice` scripts.
+- **Lane:** `src/sim/**` except `src/sim/news/**`, `src/ai/**` (the language-model client), `src/contracts/**`, `tools/**` except `tools/news/**` and `tools/voice/**`, `data/**` except `data/tuning/news.json`, `data/content/news.json`, `data/tuning/voice.json` and `data/content/voice.json`, `tests/*`, the numbered docs (`docs/00-…`, `docs/01-…`, …), `README.md`, `CLAUDE.md`, `AGENTS.md`, and `package.json` except `map:`, `dashboard`, `news` and `voice` scripts.
 - **It does not touch** the map agent's lane (`src/map/**`, `tests/map/**`, `demo/map/**`, `vendor/atlas/**`, `docs/map-notes.md`), the dashboard agent's (`src/dashboard/**`, `tests/dashboard/**`, `docs/dashboard-notes.md`), the news lane or the voice lane (above).
 - **It answers requests** in `docs/map-notes.md`, `docs/dashboard-notes.md`, `docs/news-notes.md` and `docs/voice-notes.md`, under the request.
 - **It keeps `tools/experiments.json` complete:** every new measurement script goes in it (`tests/experiments.test.mjs` checks).

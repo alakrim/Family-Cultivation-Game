@@ -23,6 +23,7 @@ The project is between design and its first playable core. **The simulation core
 | [`docs/07-dashboard-brief.md`](docs/07-dashboard-brief.md) | **Brief for the tuning dashboard**, for the agent who builds it: the tuning files, running with unsaved numbers, the experiments list, the pages, saving as a clean diff, rules, done-when tests |
 | [`docs/08-news-brief.md`](docs/08-news-brief.md) | **Brief for the news agent**, a second simulation agent: who sees what happens, what they make of it, how word travels, impressions of strength and hiding it, marks; where its work meets the simulation's |
 | [`docs/09-voice-brief.md`](docs/09-voice-brief.md) | **Brief for the voice layer** (the news agent's next task): people answer as themselves. The simulation decides what a person knows and will tell; the model, when the owner switches it on, only words it |
+| [`docs/10-ai.md`](docs/10-ai.md) | **The language model:** OpenRouter and NanoGPT, `z-ai/glm-5.3-flash`. How to set a key, check it works, and what it costs |
 
 ## Working with several agents
 
@@ -54,6 +55,7 @@ npm run temper                    # how far life moves temperament, and what it 
 npm run wants                     # what people want and fear, by realm, age and temperament
 npm run seclusion                 # who withdraws, why, and what it costs their people
 npm run smoothness                # how evenly a year's work is spread over its ticks
+npm run ai:check                  # does the language model answer? (a key in .env; docs/10)
 npm test                          # pins lethality, determinism, world laws and the simulation core
 ```
 

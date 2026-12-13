@@ -229,3 +229,13 @@ The owner asked for every tunable number in one place, so they can tune on the d
 | `src/sim/news/witness.ts` | `div(q.loyalty, 3)`: how much loyalty adds to a seclusion leak; `Math.min(3, …)`: the hop bucket cap |
 
 Units, tiers (0–4), realm bounds (1–6) and the 99 "far beyond" rank are definitions, not tuning numbers: leave them. Do this with V0 or before it, whichever suits you.
+
+## 8. For V3: the language model is ready (`src/ai`)
+
+The owner chose the providers and the model: OpenRouter, then NanoGPT if it fails, `z-ai/glm-5.3-flash`. The client is `src/ai/client.ts` (simulation lane; read it, don't edit it), described in `docs/10-ai.md`. For the model voice, call `ask({ messages, json: true })` and read `r.json`; on an `AiError`, use the template voice. Don't call a provider yourself; AGENTS.md rule 5 of the voice lane now says so.
+
+Two things learned live:
+- GLM 5.3 always thinks first. At the providers' default effort it spent all its tokens thinking and returned an empty line. The client asks for `low` effort and treats an empty reply as a failure, so you don't need to handle this.
+- In a cloud container, Node's `fetch` reaches the providers only with `NODE_USE_ENV_PROXY=1` set (the container's proxy then adds the credentials). On the owner's computer nothing extra is needed.
+
+Tests never call the network: pass `ask` a fake `fetch` (see `tests/ai.test.ts`). If you need something from the client (streaming, a per-call model, a spending counter), ask here.

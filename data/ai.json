@@ -1,0 +1,21 @@
+{
+ "about": "Which language model puts people's words into speech, and through whom (docs/10-ai.md). The simulation never calls it. Keys never go in this file: set OPENROUTER_API_KEY or NANOGPT_API_KEY in the environment, or in a .env file at the top of the repository (git ignores it).",
+ "model": "z-ai/glm-5.3-flash",
+ "order": ["openrouter", "nanogpt"],
+ "providers": {
+  "openrouter": {
+   "name": "OpenRouter",
+   "url": "https://openrouter.ai/api/v1/chat/completions",
+   "keyEnv": "OPENROUTER_API_KEY"
+  },
+  "nanogpt": {
+   "name": "NanoGPT",
+   "url": "https://nano-gpt.com/api/v1/chat/completions",
+   "keyEnv": "NANOGPT_API_KEY"
+  }
+ },
+ "reasoningEffort": "low",
+ "maxTokens": 400,
+ "temperaturePercent": 70,
+ "timeoutSeconds": 30
+}

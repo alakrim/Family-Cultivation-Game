@@ -72,7 +72,7 @@ Also decide a **stance** for the whole answer (warm, guarded, curt, hostile) fro
   - stop at a spending cap in `data/tuning/voice.json`;
   - send the static parts (style guide) as a fixed prefix so they can be cached.
 
-  Use any OpenAI-compatible chat endpoint through Node's built-in `fetch`, configured only by environment variables, for example `VOICE_API_URL`, `VOICE_API_KEY` and `VOICE_MODEL`. Tests inject a fake `fetch`.
+  Call the model only through `ask` in `src/ai/client.ts` (doc 10): OpenRouter first, NanoGPT if it fails, model `z-ai/glm-5.3-flash`, keys from the environment or `.env`. Pass `json: true` and read `r.json`. On an `AiError` (no key, or no provider answered), use the template voice. Tests pass `ask` a fake `fetch`.
 
 **V4. Show it.** `npm run voice:ask -- "<seed>" <years> <speaker id> <asker id> <topic>` runs a world and prints the frame, the decision (told, kept, bent, stance) and the line. It uses the template voice unless the owner has set a key and passes a flag. Add every script to `tools/experiments.json`.
 
@@ -114,7 +114,7 @@ Everything in `AGENTS.md` for the voice lane, and:
 
 | # | Question | Recommendation |
 |---|---|---|
-| 1 | Which provider and model for the model voice, and what spending cap? | An inexpensive model with a JSON mode through an OpenAI-compatible endpoint, a cap per play session, and off until you set it |
+| 1 | ~~Which provider and model for the model voice?~~ **Decided:** OpenRouter and NanoGPT, `z-ai/glm-5.3-flash`, through `src/ai` (doc 10). The spending cap is still open (doc 10 §8) | — |
 | 2 | What tone? Plain modern English, or a period flavour? | Plain, short and in character. If you want a flavour, give a few sample lines and the style guide follows them |
 | 3 | English only for now? | Yes, with every text in `data/content/voice.json` so it can be translated later |
 | 4 | Should talking change the world (being asked about one's master is remembered; a secret told spreads)? | Yes, later, as general rules in the simulation |

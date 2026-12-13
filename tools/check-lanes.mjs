@@ -14,7 +14,7 @@ export const LANES = {
   dashboard: [/^src\/dashboard\//, /^tests\/dashboard\//, /^docs\/dashboard-notes\.md$/, /^package\.json$/],
   news: [/^src\/sim\/news\//, /^tests\/news\//, /^tools\/news\//, /^data\/tuning\/news\.json$/, /^data\/content\/news\.json$/, /^docs\/news-notes\.md$/, /^package\.json$/, /^tools\/experiments\.json$/],
   voice: [/^src\/voice\//, /^tests\/voice\//, /^tools\/voice\//, /^data\/tuning\/voice\.json$/, /^data\/content\/voice\.json$/, /^docs\/voice-notes\.md$/, /^package\.json$/, /^tools\/experiments\.json$/],
-  sim: [/^src\/sim\/(?!news\/)/, /^src\/contracts\//, /^tools\/(?!news\/|voice\/)/, /^data\/(?!tuning\/(news|voice)\.json$|content\/(news|voice)\.json$)/, /^tests\/[^/]+$/, /^docs\/[0-9][0-9]-/, /^README\.md$/, /^CLAUDE\.md$/, /^AGENTS\.md$/, /^package\.json$/, /^package-lock\.json$/, /^\.gitignore$/],
+  sim: [/^src\/sim\/(?!news\/)/, /^src\/ai\//, /^src\/contracts\//, /^tools\/(?!news\/|voice\/)/, /^data\/(?!tuning\/(news|voice)\.json$|content\/(news|voice)\.json$)/, /^tests\/[^/]+$/, /^docs\/[0-9][0-9]-/, /^README\.md$/, /^CLAUDE\.md$/, /^AGENTS\.md$/, /^package\.json$/, /^package-lock\.json$/, /^\.gitignore$/],
 };
 
 /** Files outside `lane`; several lanes may be given joined by commas ("news,voice"). */

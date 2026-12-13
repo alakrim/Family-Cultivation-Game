@@ -26,6 +26,7 @@
     "temper": "node tools/temper.ts",
     "wants": "node tools/wants.ts",
     "smoothness": "node tools/smoothness.ts",
+    "ai:check": "node src/ai/check.ts",
     "news:witnesses": "node tools/news/witnesses.ts",
     "news:rumours": "node tools/news/rumours.ts",
     "news:impressions": "node tools/news/impressions.ts",
