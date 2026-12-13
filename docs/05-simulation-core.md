@@ -1,6 +1,6 @@
 # 05: The Simulation Core
 
-> **Status:** Draft 1 for owner review. This is the first running version of the living world described in `00-north-star.md` and `02-simulation-architecture.md`. It runs 300 years of a 75-county province in about 2.5 seconds on the development machine. Every number is a placeholder in `data/tuning/sim.json`. The numbers in this doc come from `npm run world`, `npm run equilibrium` and `npm run leaders`.
+> **Status:** Draft 2 for owner review. Draft 2 adds beliefs about other factions (§5.3) and stewards who hold the land (§4, §5.2), and re-measures everything. This is the first running version of the living world described in `00-north-star.md` and `02-simulation-architecture.md`. It runs 300 years of a 75-county province in about 2.5 seconds on the development machine. Every number is a placeholder in `data/tuning/sim.json`. The numbers in this doc come from `npm run world`, `npm run equilibrium` and `npm run leaders`.
 > **Code:** `src/sim/` (see §11 for the file map). **Tests:** `tests/sim-*.test.ts`.
 
 ---
@@ -53,7 +53,7 @@ People cultivate on their beliefs and are judged by the true laws (doc 01, doc 0
 | Veins | Stones by grade² |
 | Upkeep | Every cultivator at Qi Condensation or above draws stones; war adds 40% per war. Short factions cultivate slower and turn rogues away |
 | **Reach** | Rule thins with travel time from the seat: beyond 15 days, each day costs 2% of the county's income and adds unrest |
-| **Hands** | A faction needs 3 cultivators per county it holds; with fewer, all its counties grow restless |
+| **Stewards** | Every county beyond the seat needs a member to hold it, chosen by the leader (§5.2) and living there. A steward calms the county by 3 a year; a county no one holds gains 8 unrest a year |
 | **Revolt** | A county at 90 unrest may throw off its ruler (never the seat) |
 
 Keeping to itself for a year calms a faction's lands. So conquest has a cost that falls hardest on those who conquer most.
@@ -79,6 +79,7 @@ Every councillor scores every option from **their own** personality, memories an
 | Take in disciples (sects, companies) | Ambition; too few cultivators | Lack of stones |
 
 - **Strength is a means, not a reason.** Being stronger adds to the wish to fight only up to a cap. Being weaker counts in full. A war needs a prize, a raid needs loot, or someone needs a grudge.
+- **Strength as believed.** Councils weigh others' strength and stones as they believe them (§5.3), never as they are.
 - **The weaker side can buy peace.** It offers the county the other wants most, or a share of its stones. The other council weighs the offer against fighting on.
 - **Coalitions.** Factions at war with the same enemy warm to each other each year, which opens alliances. An ally sends half its strength when a member is attacked.
 
@@ -88,20 +89,33 @@ Every councillor scores every option from **their own** personality, memories an
 |---|---|
 | Succession | Families pass to the head's children, then grandchildren, siblings and nephews, then the strongest member. Sects and companies go to the strongest |
 | Challenge | Where the strongest leads, a member stronger than the leader may challenge them. It takes ambition of at least 60, loyalty below 50 and a poor opinion of the leader. The duel is decided by strength, and 40% are to the death |
-| Dissent | Elders overruled by a wide margin hold it against the leader. Strong members left out of the council grow restless as far as their ambition outruns their loyalty. Dissent fades and resets with a new leader |
-| Schism | An ambitious, strong, discontented member may break away. Followers are those who think more of the rebel than of the leader, plus the rebel's household. The new faction copies the old records and starts with a quarter of the stones and a feud |
+| Stewards | The leader gives each county beyond the seat to the member they trust most: their own opinion of them (kin, like minds, old debts) plus a weight for realm. So leaders favour their kin and friends without a rule saying so |
+| Dissent | Elders overruled by a wide margin hold it against the leader. Strong members left out of the council grow restless as far as their ambition outruns their loyalty; a steward more than 15 days from the seat, twice as fast. Dissent fades and resets with a new leader |
+| Schism | An ambitious, strong, discontented member may break away. Followers are those who think more of the rebel than of the leader, plus the rebel's household. **The rebels take the counties they hold as stewards.** The new faction copies the old records and starts with a quarter of the stones and a feud |
 | Course change | When a new leader's first ten years differ sharply from the last leader's (40% or more of decisions aggressive against 10% or fewer, or the reverse), the chronicle notes it |
 
-A real example, from seed "Equilibrium 2" (`npm run world -- "Equilibrium 2" 20 --level 1`):
+A real example, from seed "Jade River" (`npm run world -- "Jade River" 200 --faction 25 --level 1`):
 
-> **Years 0–1.** The Hou family head, Hou Ningsong (ambition 86, ruthlessness 90), claims two empty counties.
-> **Year 2.** He declares war on the Guan family; 2 of his 4 elders would rather have done something else. He takes Lingshuang Heights and refuses the Guan family's offer of peace.
-> **Year 3.** Lingshuang Heights rises and throws off his rule.
-> **Years 3–7.** He fights on, refusing peace each year.
-> **Year 7.** He falls in battle.
-> **Year 8.** His heir, Hou Yuyun (ambition 33), takes over and keeps to the family's own lands every year after. In year 18 the chronicle notes that under Hou Yuyun the Hou family turned from war to peace.
+> **Year 162.** Gu Xin, captain of Gu's Company (ambition 80, prudence 20), declares war on the Liu family; 2 of his 4 elders would rather have done something else. He refuses the Liu family's offers of peace each year.
+> **Year 166.** Cao Feiling (ruthlessness 75) succeeds him and refuses peace for twelve years running. In year 176 the chronicle notes that under Cao Feiling the company turned from peace to war.
+> **Year 178.** Xu Dan (prudence 42, ruthlessness 41) succeeds. His council still refuses peace that year; in year 179 it accepts the Liu family's offer.
+> **Years 179–196.** Xu Dan keeps to the company's own affairs most years. In year 188 the chronicle notes the turn from war to peace.
+> **Year 197.** Xu Dan declares a new war, on the River Sword Sect. Peaceful is not the same as harmless.
 
-Nothing in the rules says "the Hou family is warlike". Its head was.
+Nothing in the rules says "Gu's Company is warlike" or "peaceful". Its leaders were, each in their own way.
+
+### 5.3 What councils know of others
+
+A council weighs war, raids and peace terms on what its faction **believes** about the others (`intel.ts`). Only the battle itself uses the truth.
+
+| Evidence | Error in judging strength and stones |
+|---|---|
+| A battle with them | None: each side sees what the other really fielded |
+| Their land or people where ours are (watched) | ± 10% |
+| Their land next to ours, or our allies' (known) | ± 30% |
+| Rumour only | ± 60%, and only if we have nothing better from the last 10 years |
+
+Each faction forms its estimates once a year and keeps them until better evidence comes. So they go stale: a quiet neighbour can grow strong without anyone noticing, and a council can start a war it should not have.
 
 ## 6. Conflict
 
@@ -134,25 +148,33 @@ A simulated world can die in three ways: it **stagnates** (nothing happens), it 
 
 | Measure | Century 1 | Century 2 | Century 3 |
 |---|---|---|---|
-| Factions alive | 8 / 11 / 15 | 9 / 13 / 15 | 9 / 13 / 20 |
-| Of them families | 2 / 4 / 10 | 1 / 3 / 9 | 1 / 5 / 11 |
-| Largest faction's share of counties (%) | 20 / 25 / 33 | 21 / 33 / 41 | 22 / 30 / 48 |
-| Wars declared | 20 / 26 / 30 | 2 / 18 / 30 | 6 / 23 / 35 |
-| Counties changing hands | 32 / 52 / 60 | 2 / 55 / 91 | 12 / 53 / 69 |
-| New factions (schisms, foundings) | 1 / 3 / 7 | 1 / 4 / 5 | 1 / 4 / 7 |
-| Factions ended | 5 / 9 / 14 | 0 / 2 / 5 | 1 / 2 / 4 |
-| People alive | 367 / 521 / 964 | 377 / 1142 / 1764 | 635 / 1278 / 1594 |
-| Changes of leader | 18 / 26 / 46 | 8 / 19 / 30 | 10 / 20 / 25 |
+| Factions alive | 7 / 11 / 13 | 9 / 11 / 15 | 9 / 13 / 18 |
+| Of them families | 1 / 4 / 6 | 1 / 4 / 8 | 1 / 3 / 12 |
+| Largest faction's share of counties (%) | 21 / 25 / 38 | 20 / 38 / 44 | 22 / 41 / 65 |
+| Wars declared | 22 / 32 / 36 | 18 / 27 / 35 | 9 / 20 / 28 |
+| Counties changing hands | 36 / 55 / 69 | 38 / 50 / 64 | 15 / 31 / 49 |
+| New factions (schisms, foundings) | 2 / 5 / 8 | 2 / 5 / 7 | 1 / 4 / 9 |
+| Factions ended | 9 / 12 / 13 | 1 / 3 / 7 | 0 / 3 / 6 |
+| People alive | 285 / 430 / 933 | 330 / 735 / 1200 | 434 / 714 / 1935 |
+| Changes of leader | 19 / 36 / 66 | 18 / 27 / 41 | 10 / 21 / 30 |
 | Highest realm alive | 4 / 4 / 5 | 4 / 4 / 5 | 4 / 4 / 5 |
 
-**Result:** of the 36 centuries, none stagnated, none collapsed (fewer than 4 factions or 150 people), and none fell under a hegemon (60% of the land). `tests/sim-equilibrium.test.ts` guards these bounds on 3 seeds.
+**Result:** of the 36 centuries, none stagnated and none collapsed (fewer than 4 factions or 150 people). One ended with a great power holding 65% of the land. That is not a dead world, because it did not last. Followed for 600 years, the two seeds whose largest faction passed 55% go:
 
-**How it got here.** These are measurements, not hopes. The first runs failed both ways:
+| Seed | Largest faction's share of the land at the end of each century (%) |
+|---|---|
+| Equilibrium 3 | 22, 41, **65**, 40, 30, 24 |
+| Equilibrium 6 | 36, 38, **56**, 22, 41, 36 |
+
+Great powers rise and fall. The experiment counts a hegemony that has already lasted a century as a failure; there were none. `tests/sim-equilibrium.test.ts` guards these bounds on 3 seeds.
+
+**How it got here.** These are measurements, not hopes. The first runs failed both ways, and a third way appeared once councils judged each other on beliefs:
 - **Too warlike.** Strength alone made war attractive. One sect took 56 of 75 counties, wars never ended (178 refused peace offers in 50 years) and every family died out.
 - **Too quiet.** Capping strength too hard made the world peaceful. Factions then multiplied by schism to 63 and the population grew without limit.
+- **An empire that never fell.** With beliefs, one seed grew a power to 84% of the land by year 600. Its counties were held by no one, so nothing could break off. Stewards fixed it.
 
 General rules fixed both, each tested on several seeds:
-- reach and manpower;
+- reach, and stewards who hold the land and can take it with them;
 - loot and prizes weighed against the chance of winning;
 - peace with terms;
 - coalitions;
@@ -170,19 +192,19 @@ Nothing else changes: not the elders, not the land, not the rules. The table cou
 
 | Event | Hawkish leaders | As rolled | Dovish leaders |
 |---|---|---|---|
-| Wars declared | 81 | 55 | 18 |
-| Counties taken in war | 159 | 85 | 24 |
-| Empty counties claimed | 129 | 97 | 37 |
-| Raids that succeeded | 12 | 12 | 1 |
-| Peace bought with a county | 9 | 8 | 3 |
-| Peace bought with tribute | 14 | 22 | 15 |
-| Alliances | 4 | 0 | 1 |
-| Revolts | 95 | 15 | 7 |
-| Schisms | 2 | 4 | 7 |
-| Deaths in battle | 1044 | 584 | 235 |
+| Wars declared | 83 | 69 | 21 |
+| Counties taken in war | 158 | 99 | 37 |
+| Empty counties claimed | 121 | 99 | 35 |
+| Raids that succeeded | 8 | 7 | 3 |
+| Peace bought with a county | 13 | 17 | 3 |
+| Peace bought with tribute | 20 | 21 | 20 |
+| Alliances | 5 | 3 | 1 |
+| Revolts | 17 | 6 | 3 |
+| Schisms | 6 | 8 | 9 |
+| Deaths in battle | 1016 | 640 | 247 |
 
-Under hawkish leaders, the same factions in the same worlds declare 4.5 times as many wars as under dovish ones. Nobody wrote the consequences:
-- **Conquerors overextend:** six times as many revolts.
+Under hawkish leaders, the same factions in the same worlds declare 4 times as many wars as under dovish ones. Nobody wrote the consequences:
+- **Conquerors overextend:** more than five times as many revolts.
 - **Gentle leaders keep fewer of the ambitious in line:** more schisms.
 
 `tests/sim-world.test.ts` guards this: hawks must fight more than twice as often as doves.
@@ -191,7 +213,7 @@ Under hawkish leaders, the same factions in the same worlds declare 4.5 times as
 
 | Limit | What it means | Next step |
 |---|---|---|
-| Councils read some truths | Factions know each other's true strength and treasury when they weigh war and raids. Doc 03 §6 says knowledge should come from evidence | Give factions beliefs about others' strength, from battles, envoys and rumour |
+| Beliefs about others are thin | Factions believe things about each other's strength and stones only. They have no beliefs about intentions, allies do not share what they know, and nobody spies or lies | Envoys, spies and shared reports, all as evidence |
 | No movement | Battles happen at once. Armies, envoys and travellers do not cross the map, so the map has no movers yet | Movement along edges using `days` |
 | The player does not act yet | The player's faction is skipped in decisions; there is no intent system yet | Player intents through the same council (§12 Q5) |
 | Mortals are numbers | Commoners are counts per county, not people | Fine for now; settlements later |
@@ -209,11 +231,12 @@ Under hawkish leaders, the same factions in the same worlds declare 4.5 times as
 | `src/sim/life.ts` | Death, births, roots, growing up, marriage, rogues, founding families, memories |
 | `src/sim/cultivation.ts` | Cultivation speed, breakthroughs on beliefs |
 | `src/sim/economy.ts` | Harvest, veins, reach, unrest, revolt, upkeep |
-| `src/sim/factions.ts` | Councils, decisions, peace terms, succession, challenges, dissent, schisms, coalitions |
+| `src/sim/factions.ts` | Councils, decisions, peace terms, succession, challenges, stewards, dissent, schisms, coalitions |
 | `src/sim/conflict.ts` | Power, battles, raids, conquest |
 | `src/sim/reach.ts` | Travel days between counties |
 | `src/sim/knowledge.ts` | Beliefs and records (doc 03 §6) |
 | `src/sim/projection.ts` | What a faction knows of the map |
+| `src/sim/intel.ts` | What a faction believes about other factions' strength and stones |
 | `src/sim/chronicle.ts` | The chronicle; texts come from `data/content/chronicle.json` |
 | `tools/world.ts` | `npm run world` |
 | `tools/equilibrium.ts` | `npm run equilibrium` |
@@ -227,7 +250,7 @@ Under hawkish leaders, the same factions in the same worlds declare 4.5 times as
 - Peace can be bought with a county or tribute.
 
 **Questions:**
-1. **Great powers.** Today the largest faction holds 20–48% of the land. Should a hegemon sometimes rise and fall, or should the province always stay divided?
+1. **Great powers.** Today the largest faction usually holds 20–45% of the land. Now and then one passes 60% and later falls apart (§8). Is that the history you want, or should the province always stay divided?
 2. **Mortal kin.** A family keeps up to 8 grown mortals per county it holds; the rest move out. Mirror Legacy-style clans can be much larger. Should families be bigger, at some cost in speed?
 3. **Sect leadership.** Should every sect be led by its strongest, with challenges, or should some choose by council or by a master's chosen heir? If so, what decides which: the founder's temperament, or a doctrine that can change?
 4. **The pace of the heights.** In 300 years nobody passes Yang Spirit, and Yang Spirit itself is rare. Is that the right pace, or should the great realms appear within a playthrough?
