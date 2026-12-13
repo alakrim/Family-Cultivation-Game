@@ -34,6 +34,7 @@ npm run world -- "Crimson Winter" 300 [--why]   # run a world and read its histo
 npm run equilibrium    # stagnation, collapse, hegemony over many seeds (docs/05 §8)
 npm run leaders        # same factions, different leaders (docs/05 §9)
 npm run succession     # who comes to lead: blood, heirs, elections (docs/05 §5.4–5.5)
+npm run mercy          # what mortal kin cost a family, kept or turned out (docs/05 §2.1)
 npm run lanes -- sim   # files changed outside the simulation lane
 ```
 

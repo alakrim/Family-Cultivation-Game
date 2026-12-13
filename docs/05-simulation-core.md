@@ -1,6 +1,6 @@
 # 05: The Simulation Core
 
-> **Status:** Draft 3 for owner review. Draft 3 adds, from the owner's answers, blood and roof in families (§5.4) and customs of succession in sects (§5.5), and re-measures everything. Draft 2 added beliefs about other factions (§5.3) and stewards who hold the land (§4, §5.2). This is the first running version of the living world described in `00-north-star.md` and `02-simulation-architecture.md`. It runs 300 years of a 75-county province in about 2.5 seconds on the development machine. Every number is a placeholder in `data/tuning/sim.json`. The numbers in this doc come from `npm run world`, `npm run equilibrium`, `npm run leaders` and `npm run succession`.
+> **Status:** Draft 3 for owner review. Draft 3 adds, from the owner's answers, blood and roof in families (§5.4), customs of succession in sects (§5.5) and the price of mortal kin (§2.1), and re-measures everything. Draft 2 added beliefs about other factions (§5.3) and stewards who hold the land (§4, §5.2). This is the first running version of the living world described in `00-north-star.md` and `02-simulation-architecture.md`. It runs 300 years of a 75-county province in about 2.5 seconds on the development machine. Every number is a placeholder in `data/tuning/sim.json`. The numbers in this doc come from `npm run world`, `npm run equilibrium`, `npm run leaders`, `npm run succession` and `npm run mercy`.
 > **Code:** `src/sim/` (see §11 for the file map). **Tests:** `tests/sim-*.test.ts`.
 
 ---
@@ -32,10 +32,44 @@ One tick is one *xun* (ten days); 36 make a year (doc 02 §4). Yearly work is sp
 ## 2. People
 
 - **Birth.** Children's roots follow the world's **true** inheritance law (doc 03). Families arrange marriages on what they **believe** that law is.
-- **Rootless children.** A family keeps its rootless children as mortal kin, because they carry the bloodline: their children may be rooted. A family feeds only so many grown mortals (8 per county it holds). The rest, furthest from the head's line, move out among the commoners. In sects and companies a rootless child grows up among the commoners, counted but not followed.
+- **Rootless children.** A family keeps its rootless children as mortal kin, because they carry the bloodline: their children may be rooted. How many grown mortal kin it keeps is the head's choice, and each costs the household's stores (§2.1). The rest, furthest from the head's line, move out among the commoners. In sects and companies a rootless child grows up among the commoners, counted but not followed.
 - **Marriage.** Each faction's head judges matches by roots, realm, standing with the other side and their own pride. The couple's household follows each family's doctrine on inheritance. If the two sides cannot agree, there is no match. A leader never marries out of the faction they lead.
 - **Death.** People die of age, illness, failed breakthroughs, battle and duels.
 - **Memory.** Kin remember who killed their own. Children inherit grievances at half strength. Every memory fades by 2 a year.
+
+### 2.1 What mercy costs
+
+The owner's answer: keeping many mortal kin is the head's choice, and a merciful head pays for it.
+
+| Rule | What it does |
+|---|---|
+| The head's choice | Each year the head decides how many grown mortal kin to keep per county held: up to 16, times their mercy, which is 100 − (ruthlessness + greed) ÷ 2. A head of mercy 50 keeps 8 |
+| The stores run short | Then a head keeps fewer, as far as they are prudent. A head who cannot see the cost keeps feeding everyone |
+| The price of mercy | Each grown mortal kin costs 6 spirit stones a year, five times a Qi Condensation cultivator's needs. A household short of stones cultivates at 55% speed and buys lesser elixirs or none |
+| The price of hardness | Whoever is turned out, and their close kin who stay, hold it against the head (−25 opinion, fading by 2 a year). Fewer mortal kin also means fewer children, and so fewer rooted ones |
+| The player | Sets the number outright, as a standing choice. No adjustment for shortage: the player decides |
+
+`npm run mercy` takes 8 worlds at year 30, sets every family head to one choice, and counts the next 60 years for the families alive at year 30:
+
+| | Keep none | As their temperament has it | Keep the most (16 a county) |
+|---|---|---|---|
+| Families surviving | 29 of 56 | 28 of 56 | 28 of 56 |
+| Stones per surviving family | 2712 | 1492 | 1509 |
+| Cultivators (Qi and up) | 127 | 236 | 253 |
+| Grown mortal kin | 4 | 281 | 526 |
+| Rooted children born | 73 | 169 | 175 |
+| Mortal kin turned out | 75 | 145 | 48 |
+| Members holding it against the head that kin were turned out | 31 | 151 | 59 |
+| Family-years short of stones | 773 | 1104 | 1190 |
+
+Each choice has a price:
+- **Hard heads** end richest, with almost twice the stones, but have half the cultivators: their bloodline thins.
+- **Merciful heads** have the most cultivators and rooted children, but are short of stones more often than anyone.
+- **Heads who follow their temperament** trim kin when the stores run short, and are resented most for it.
+
+Survival hardly differs over 60 years.
+
+One more thing this shows: about a third of all family-years are short of stones, while the rich hold thousands with nothing to spend them on. Scarcity is real for the poor and absent for the rich. That is the owner's point 1 (§12).
 
 ## 3. Cultivation
 
@@ -51,7 +85,7 @@ People cultivate on their beliefs and are judged by the true laws (doc 01, doc 0
 | Mortals | Grow toward the county's carrying capacity; raids cut them |
 | Tax | Grain from mortals, sold for stones |
 | Veins | Stones by grade² |
-| Upkeep | Every cultivator at Qi Condensation or above draws stones; war adds 40% per war. Short factions cultivate slower and turn rogues away |
+| Upkeep | Every cultivator at Qi Condensation or above draws stones, and so does every grown mortal kin a family keeps (§2.1); war adds 40% per war. Short factions cultivate slower and turn rogues away |
 | **Reach** | Rule thins with travel time from the seat: beyond 15 days, each day costs 2% of the county's income and adds unrest |
 | **Stewards** | Every county beyond the seat needs a member to hold it, chosen by the leader (§5.2) and living there. A steward calms the county by 3 a year; a county no one holds gains 8 unrest a year |
 | **Revolt** | A county at 90 unrest may throw off its ruler (never the seat) |
@@ -201,18 +235,18 @@ A simulated world can die in three ways: it **stagnates** (nothing happens), it 
 
 | Measure | Century 1 | Century 2 | Century 3 |
 |---|---|---|---|
-| Factions alive | 8 / 10 / 14 | 7 / 12 / 13 | 8 / 12 / 17 |
-| Of them families | 1 / 4 / 8 | 1 / 3 / 11 | 1 / 3 / 11 |
-| Largest faction's share of counties (%) | 18 / 24 / 32 | 22 / 36 / 46 | 25 / 34 / 54 |
-| Wars declared | 28 / 33 / 37 | 12 / 26 / 39 | 11 / 26 / 37 |
-| Counties changing hands | 44 / 58 / 73 | 23 / 49 / 65 | 11 / 49 / 74 |
-| New factions (schisms, foundings) | 1 / 5 / 7 | 2 / 5 / 6 | 2 / 4 / 10 |
-| Factions ended | 6 / 11 / 14 | 1 / 5 / 7 | 1 / 3 / 6 |
-| People alive | 278 / 396 / 956 | 282 / 612 / 1739 | 317 / 848 / 1953 |
-| Changes of leader | 21 / 30 / 36 | 15 / 23 / 46 | 15 / 29 / 39 |
-| Highest realm alive | 4 / 4 / 5 | 4 / 4 / 5 | 4 / 4 / 5 |
+| Factions alive | 8 / 10 / 16 | 8 / 11 / 16 | 8 / 12 / 17 |
+| Of them families | 1 / 4 / 8 | 0 / 2 / 10 | 0 / 2 / 10 |
+| Largest faction's share of counties (%) | 16 / 25 / 40 | 22 / 32 / 48 | 25 / 34 / 52 |
+| Wars declared | 21 / 30 / 36 | 9 / 28 / 33 | 11 / 21 / 33 |
+| Counties changing hands | 31 / 58 / 65 | 14 / 48 / 66 | 13 / 42 / 59 |
+| New factions (schisms, foundings) | 2 / 4 / 8 | 1 / 6 / 8 | 2 / 4 / 12 |
+| Factions ended | 8 / 11 / 13 | 2 / 4 / 7 | 1 / 4 / 7 |
+| People alive | 251 / 376 / 774 | 326 / 535 / 1334 | 260 / 681 / 1826 |
+| Changes of leader | 17 / 33 / 44 | 12 / 29 / 39 | 10 / 26 / 62 |
+| Highest realm alive | 4 / 4 / 5 | 4 / 4 / 5 | 4 / 4 / 4 |
 
-**Result:** of the 36 centuries, none stagnated and none collapsed (fewer than 4 factions or 150 people), and none ended under a great power holding 60% of the land; the most any faction held was 54%. Families are the most fragile kind of faction: some seeds are down to one (§10).
+**Result:** of the 36 centuries, none stagnated and none collapsed (fewer than 4 factions or 150 people), and none ended under a great power holding 60% of the land; the most any faction held was 52%. Families are the most fragile kind of faction: in some seeds none is left by year 200 (§10).
 
 In Draft 2, one century did end with a great power holding 65%. It did not last. Followed for 600 years (Draft 2 rules), the two seeds whose largest faction passed 55% went:
 
@@ -247,19 +281,19 @@ Nothing else changes: not the elders, not the land, not the rules. The table cou
 
 | Event | Hawkish leaders | As rolled | Dovish leaders |
 |---|---|---|---|
-| Wars declared | 86 | 67 | 25 |
-| Counties taken in war | 148 | 106 | 29 |
-| Empty counties claimed | 111 | 90 | 46 |
-| Raids that succeeded | 13 | 12 | 1 |
-| Peace bought with a county | 13 | 24 | 8 |
-| Peace bought with tribute | 18 | 20 | 18 |
-| Alliances | 3 | 4 | 1 |
-| Revolts | 31 | 7 | 2 |
-| Schisms | 4 | 10 | 10 |
-| Deaths in battle | 910 | 715 | 259 |
+| Wars declared | 93 | 61 | 22 |
+| Counties taken in war | 163 | 86 | 28 |
+| Empty counties claimed | 120 | 116 | 38 |
+| Raids that succeeded | 11 | 6 | 1 |
+| Peace bought with a county | 14 | 22 | 5 |
+| Peace bought with tribute | 16 | 15 | 11 |
+| Alliances | 3 | 3 | 1 |
+| Revolts | 25 | 9 | 0 |
+| Schisms | 6 | 8 | 9 |
+| Deaths in battle | 1003 | 658 | 236 |
 
-Under hawkish leaders, the same factions in the same worlds declare more than 3 times as many wars as under dovish ones. Nobody wrote the consequences:
-- **Conquerors overextend:** fifteen times as many revolts.
+Under hawkish leaders, the same factions in the same worlds declare more than 4 times as many wars as under dovish ones. Nobody wrote the consequences:
+- **Conquerors overextend:** 25 revolts against none.
 - **Gentle leaders keep fewer of the ambitious in line:** more schisms.
 
 `tests/sim-world.test.ts` guards this: hawks must fight more than twice as often as doves.
@@ -275,7 +309,7 @@ Under hawkish leaders, the same factions in the same worlds declare more than 3 
 | No hermits yet | People outside factions are only rogues who join or found factions. A hermit who answers as himself (doc 00) needs individual goals and the dialogue layer | Personal goals for unaffiliated cultivators |
 | Few reach high realms | In 300 years the highest realm alive is Spirit Refinement, sometimes Yang Spirit; nobody reaches Return to the Void | Owner's call (§12 Q4) |
 | Names don't change | A family keeps its founder's name even when in-laws lead it | Owner's call |
-| Families are fragile | In some seeds only one family is left by year 200. Families depend on births and marriages; sects recruit | Watch it as the owner's answers land (§12) |
+| Families are fragile | In some seeds no family is left by year 200, with or without the price of mortal kin (measured both ways). Families depend on births and marriages; sects recruit | Find out why before the player depends on it |
 | Speed | About 2.5 s for 300 years of a whole province on the development machine; unmeasured on a phone | Measure on a phone with the map |
 
 ## 11. Files
@@ -299,6 +333,7 @@ Under hawkish leaders, the same factions in the same worlds declare more than 3 
 | `tools/equilibrium.ts` | `npm run equilibrium` |
 | `tools/leaders.ts` | `npm run leaders` |
 | `tools/succession.ts` | `npm run succession` |
+| `tools/mercy.ts` | `npm run mercy` |
 
 ## 12. Decisions and questions for the owner
 
@@ -311,7 +346,7 @@ Under hawkish leaders, the same factions in the same worlds declare more than 3 
 | # | Question | Answer | Status |
 |---|---|---|---|
 | 1 | Great powers | Make scarcity and consequences real. Battles past Foundation are very serious. A Spirit Refinement expert deters even a faction with a stronger one, because the gaps inside that realm are small. A fight between two of them lays waste to the land around it and wounds the winner unless one clearly outclasses the other. High cultivation is not about land: Spirit Refinement and above need specific things land does not give, and more land is a burden (more to manage, feed and defend) | Next. Needs the owner's word on what those "specific things" are |
-| 2 | Mortal kin | The player's choice. A merciful head who keeps many mortal kin pays for it | Next |
+| 2 | Mortal kin | The player's choice. A merciful head who keeps many mortal kin pays for it | **Done (§2.1)**. Mercy pays off in cultivators over 60 years but leaves the household short of stones most often. Is that the trade you want, or should mercy be a plainer loss? |
 | 3 | Sect leadership | Usually the strongest, but doctrine plays a role. A few sects are led by a chosen heir or another arrangement | **Done (§5.5)** |
 | 4 | The pace of the heights | Leave it as it is for now | Done |
 | 5 | The player's council | Yes, but not as numbers on a screen. Victories and a rising name make the young look up to the leader, almost to worship. Defeats and little affection with the elders can end in betrayal with very little warning. A family's elders are usually of its blood, so they start closer | Next |

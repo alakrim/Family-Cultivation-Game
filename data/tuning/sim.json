@@ -1525,13 +1525,6 @@
    "max": 50,
    "status": "placeholder"
   },
-  "family.mortalsPerCounty": {
-   "label": "Grown mortal kin a family household feeds per county it holds",
-   "value": 8,
-   "min": 1,
-   "max": 100,
-   "status": "placeholder"
-  },
   "knowledge.battleYears": {
    "label": "Years a battlefield stays known to those who fought there",
    "value": 5,
@@ -1614,6 +1607,27 @@
    "value": 40,
    "min": 0,
    "max": 200,
+   "status": "placeholder"
+  },
+  "family.mortalsPerCountyMax": {
+   "label": "Grown mortal kin per county held that the most merciful head keeps (mercy 100); others keep a share by their mercy (100 - (ruthlessness + greed) / 2)",
+   "value": 16,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "family.turnedOutGrudge": {
+   "label": "How much one turned out of the household, and their close kin who stay, hold it against the head",
+   "value": 25,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "upkeep.mortalKin": {
+   "label": "Spirit stones a year to keep one grown mortal kin in a family household",
+   "value": 6,
+   "min": 0,
+   "max": 20,
    "status": "placeholder"
   }
  }

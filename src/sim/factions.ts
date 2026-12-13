@@ -13,7 +13,7 @@ import { relation, foundFamily, remember, die } from './life.ts';
 import { force, battle } from './conflict.ts';
 import { believed } from './intel.ts';
 import { hasSteward } from './economy.ts';
-import { isBlood, legitimacy, kinIn } from './lineage.ts';
+import { isBlood, legitimacy, kinIn, closeKin } from './lineage.ts';
 import { distanceToSeat } from './reach.ts';
 import { appointArchivist, factionInheritance, raiseBeliefs, upbringing } from './knowledge.ts';
 import { surname, sectName } from './names.ts';
@@ -560,22 +560,45 @@ function challenge(w: World, T: Tuning, f: Faction, people: Person[]): void {
 }
 
 /**
- * A household feeds only so many mortal kin. When there are more grown mortals
- * than its land supports, those furthest from the head's line move out to live
- * among the commoners; their own children are no longer followed.
+ * How many grown mortal kin the head keeps in the household, per county held: their own
+ * choice. A merciful head (little ruthlessness, little greed) keeps many and pays their
+ * upkeep; a hard one keeps few and turns the rest out. When the stores run short, a
+ * prudent head keeps fewer. A standing policy (the player's) overrides all of that.
+ */
+export function mortalRoom(w: World, T: Tuning, f: Faction): number {
+  const set = f.policy?.mortalsPerCounty;
+  if (set !== undefined) return set;
+  const head = w.people[f.leader];
+  const mercy = div(200 - head.personality.ruthlessness - head.personality.greed, 2);
+  const room = div(t(T, 'family.mortalsPerCountyMax') * mercy, 100);
+  // Short of stones, a prudent head feeds fewer: they see the cost.
+  return f.shortage ? div(room * (100 - head.personality.prudence), 100) : room;
+}
+
+/**
+ * A household keeps only the mortal kin its head chooses to feed. Those furthest
+ * from the head's line move out to live among the commoners; their own children
+ * are no longer followed. Their close kin who stay remember it against the head.
  */
 function movesOut(w: World, T: Tuning, f: Faction, people: Person[]): void {
-  const room = t(T, 'family.mortalsPerCounty') * Math.max(1, ownCounties(w, f.id).length);
+  const room = mortalRoom(w, T, f) * Math.max(1, ownCounties(w, f.id).length);
   const grown = people.filter((p) => p.realm === 0 && age(w, p) >= 16 && p.id !== f.leader);
   if (grown.length <= room) return;
   const head = w.people[f.leader];
   const close = new Set<number>([head.spouse, head.father, head.mother, ...head.children]);
   const distance = (p: Person) => (close.has(p.id) ? 0 : close.has(p.father) || close.has(p.mother) ? 1 : 2);
   const order = grown.sort((a, b) => distance(b) - distance(a) || a.born - b.born || a.id - b.id);
-  for (const p of order.slice(0, grown.length - room)) {
-    p.faction = -1;
-    if (p.spouse >= 0 && w.people[p.spouse].faction === f.id && w.people[p.spouse].realm === 0) w.people[p.spouse].faction = -1;
+  const out = order.slice(0, grown.length - room);
+  for (const p of out) {
+    const leaving = [p];
+    if (p.spouse >= 0 && w.people[p.spouse].faction === f.id && w.people[p.spouse].realm === 0) leaving.push(w.people[p.spouse]);
+    for (const q of leaving) q.faction = -1;
+    for (const q of leaving) remember(q, { year: w.year, kind: 'turned_out', person: head.id, faction: f.id, weight: -t(T, 'family.turnedOutGrudge') });
+    for (const kin of closeKin(w, p)) {
+      if (kin.faction === f.id && kin.id !== head.id) remember(kin, { year: w.year, kind: 'turned_out', person: head.id, faction: f.id, weight: -t(T, 'family.turnedOutGrudge') });
+    }
   }
+  if (out.length >= 3) record(w, 'turned.out', { people: [head.id], factions: [f.id], x: `${out.length}`, notability: 1 });
 }
 
 /**

@@ -35,7 +35,7 @@ export interface Ledger {
 /** Something a person remembers about someone else. Kept small (docs/02 §7.2). */
 export interface Memory {
   year: number;
-  kind: 'killed_kin' | 'killed_me_nearly' | 'saved' | 'betrayed' | 'wed_into' | 'overruled' | 'humiliated' | 'helped';
+  kind: 'killed_kin' | 'killed_me_nearly' | 'saved' | 'betrayed' | 'wed_into' | 'overruled' | 'humiliated' | 'helped' | 'turned_out';
   person: number; // who it is about (-1 if a faction)
   faction: number; // the faction they belonged to then (-1 if none)
   weight: number; // -100..100, negative is a grievance
@@ -106,6 +106,8 @@ export interface Faction {
   succession: Succession;
   /** Under the 'heir' custom: whom the leader has named, or -1. */
   heir?: number;
+  /** Standing choices of the leader that override their temperament (a player's, or an experiment's). */
+  policy?: { mortalsPerCounty?: number };
   seat: number; // county id, -1 if landless
   stones: number; // spirit stones
   grain: number;

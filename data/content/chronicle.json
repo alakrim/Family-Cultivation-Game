@@ -25,6 +25,7 @@
     "succession.heir": "{p0} succeeded {p1} as master of {f0}, as {p1} had named.",
     "succession.elected": "The elders of {f0} chose {p0} to succeed {p1}, {x} voting for them.",
     "heir.named": "{p1} named {p0} heir to {f0}.",
+    "turned.out": "{p0} turned {x} mortal kin out of the household of {f0}.",
     "succession.none": "{f0} has no one left to lead it.",
     "schism": "{p0} broke away from {f1} with {x} and founded {f0}.",
     "founded": "{p0}, a rogue cultivator, founded {f0} in {c}.",

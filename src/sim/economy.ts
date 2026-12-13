@@ -59,6 +59,8 @@ export function economy(w: World, T: Tuning): void {
   for (const p of w.living) {
     if (!alive(p) || p.faction < 0) continue;
     if (p.realm >= 2) upkeep.set(p.faction, (upkeep.get(p.faction) ?? 0) + t(T, `upkeep.${REALM_KEYS[Math.min(p.realm, 6)]}`));
+    // A household's grown mortal kin are fed and kept from its stores: mercy has a price.
+    else if (p.realm === 0 && w.year - p.born >= 16 && w.factions[p.faction].kind === 'family') upkeep.set(p.faction, (upkeep.get(p.faction) ?? 0) + t(T, 'upkeep.mortalKin'));
     band.set(p.faction, (band.get(p.faction) ?? 0) + 1);
   }
   for (const f of w.factions) {

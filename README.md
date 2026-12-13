@@ -39,6 +39,7 @@ npm run world -- "Crimson Winter" 300 --why   # ...and how each council voted
 npm run equilibrium               # do worlds stay alive? (stagnation, collapse, hegemony)
 npm run leaders                   # same factions, different leaders: does behaviour follow?
 npm run succession                # who comes to lead: blood, heirs, elections
+npm run mercy                     # what keeping mortal kin costs a family, and what turning them out costs
 npm test                          # pins lethality, determinism, world laws and the simulation core
 ```
 
