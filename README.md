@@ -40,6 +40,7 @@ npm run equilibrium               # do worlds stay alive? (stagnation, collapse,
 npm run leaders                   # same factions, different leaders: does behaviour follow?
 npm run succession                # who comes to lead: blood, heirs, elections
 npm run mercy                     # what keeping mortal kin costs a family, and what turning them out costs
+npm run standing                  # what victories and defeats do to a leader's own people
 npm test                          # pins lethality, determinism, world laws and the simulation core
 ```
 

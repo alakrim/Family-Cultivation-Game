@@ -122,13 +122,24 @@ export interface Faction {
   /** Not enough spirit stones for everyone's cultivation this year. */
   shortage?: boolean;
   /** The current leader's record, to notice when a new leader changes the faction's course. */
-  tenure?: { leader: number; since: number; aggressive: number; decisions: number; before: number | null; legitimacy?: number };
+  tenure?: { leader: number; since: number; aggressive: number; decisions: number; before: number | null; legitimacy?: number; renown?: number; revered?: boolean; regentFor?: number };
+  /** Plots against the leader. Hidden: only those in them know, until they come to light or strike. */
+  plots?: Plot[];
   /** The doctrine on inheritance last announced, to notice when the records change it. */
   doctrine?: string;
   /** The year each of its people fell in battle, the last ten years only. */
   fallen?: number[];
   /** What it believes about other factions' strength and stones, from evidence (intel.ts). */
   intel?: Record<number, { power: number; stones: number; year: number }>;
+}
+
+/** A plot against a leader: who leads it, whom they have won over, and what they mean to do. */
+export interface Plot {
+  by: number;
+  against: number; // the leader it targets; it lapses if they no longer lead
+  since: number;
+  members: number[]; // the plotter first
+  aim: 'coup' | 'breakaway';
 }
 
 export interface Vein {

@@ -1285,7 +1285,7 @@
    "status": "placeholder"
   },
   "schism.chance": {
-   "label": "Chance per year an eligible elder breaks away",
+   "label": "Chance per year an eligible member starts a plot (ambitious, strong, restless, not devoted)",
    "value": 25,
    "min": 0,
    "max": 100,
@@ -1628,6 +1628,195 @@
    "value": 6,
    "min": 0,
    "max": 20,
+   "status": "placeholder"
+  },
+  "renown.win": {
+   "label": "Renown a leader gains for a battle won at even odds (less for a likelier win, more for an unlikelier one)",
+   "value": 6,
+   "min": 0,
+   "max": 50,
+   "status": "placeholder"
+  },
+  "renown.loss": {
+   "label": "Renown a leader loses for a battle lost at even odds (more if they were favoured, less if not)",
+   "value": 8,
+   "min": 0,
+   "max": 50,
+   "status": "placeholder"
+  },
+  "renown.perDeath": {
+   "label": "Renown a leader loses for each of their own people killed in a battle",
+   "value": 2,
+   "min": 0,
+   "max": 20,
+   "status": "placeholder"
+  },
+  "renown.raidPercent": {
+   "label": "How much a raid counts toward renown, against a battle in war (percent)",
+   "value": 50,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "renown.county": {
+   "label": "Renown for a county taken in war (and lost by the other side)",
+   "value": 5,
+   "min": 0,
+   "max": 50,
+   "status": "placeholder"
+  },
+  "renown.peaceGained": {
+   "label": "Renown for peace bought from you with a county or tribute",
+   "value": 5,
+   "min": 0,
+   "max": 50,
+   "status": "placeholder"
+  },
+  "renown.peacePaid": {
+   "label": "Renown lost for buying peace with a county or tribute",
+   "value": 8,
+   "min": 0,
+   "max": 50,
+   "status": "placeholder"
+  },
+  "renown.revolt": {
+   "label": "Renown lost when a county throws off your rule",
+   "value": 6,
+   "min": 0,
+   "max": 50,
+   "status": "placeholder"
+  },
+  "renown.fade": {
+   "label": "Renown fading toward nothing each year",
+   "value": 2,
+   "min": 0,
+   "max": 20,
+   "status": "placeholder"
+  },
+  "renown.max": {
+   "label": "Renown cap, both ways",
+   "value": 100,
+   "min": 10,
+   "max": 500,
+   "status": "placeholder"
+  },
+  "admire.base": {
+   "label": "How strongly any member feels the leader's renown in their opinion (percent)",
+   "value": 40,
+   "min": 0,
+   "max": 200,
+   "status": "placeholder"
+  },
+  "admire.youthAge": {
+   "label": "The young feel renown more: one point of percent per year they are under this age",
+   "value": 60,
+   "min": 0,
+   "max": 200,
+   "status": "placeholder"
+  },
+  "admire.zealPercent": {
+   "label": "The zealous feel renown more: this share of their zeal, in percent",
+   "value": 50,
+   "min": 0,
+   "max": 200,
+   "status": "placeholder"
+  },
+  "devotion.threshold": {
+   "label": "Opinion of the leader at which a member is devoted: never plots, tells of plots",
+   "value": 100,
+   "min": 20,
+   "max": 300,
+   "status": "placeholder"
+  },
+  "family.bloodBond": {
+   "label": "How much better members of a family's blood think of each other for being of one blood",
+   "value": 15,
+   "min": 0,
+   "max": 60,
+   "status": "placeholder"
+  },
+  "plot.approaches": {
+   "label": "Members a plotter sounds out each year",
+   "value": 2,
+   "min": 1,
+   "max": 10,
+   "status": "placeholder"
+  },
+  "plot.whisperPercent": {
+   "label": "Chance each recruit leaves a whisper in the chronicle (the only clue)",
+   "value": 25,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "plot.noticePer": {
+   "label": "Chance the leader notices a plot, per point of guile per member, in hundredths of a percent",
+   "value": 2,
+   "min": 0,
+   "max": 50,
+   "status": "placeholder"
+  },
+  "plot.executeRuthlessness": {
+   "label": "A leader this ruthless puts an exposed plotter to death; a gentler one casts them out",
+   "value": 60,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "plot.coupRuthlessness": {
+   "label": "A plotter this ruthless, who could lead in the leader's place, means to kill and replace them",
+   "value": 50,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "plot.coupRatio": {
+   "label": "A coup strikes early when the plotters' strength reaches this share of the leader and the devoted (percent); otherwise when patience runs out",
+   "value": 100,
+   "min": 10,
+   "max": 400,
+   "status": "placeholder"
+  },
+  "plot.patience": {
+   "label": "Years a coup plot waits for strength before it strikes anyway",
+   "value": 4,
+   "min": 1,
+   "max": 50,
+   "status": "placeholder"
+  },
+  "plot.minMembers": {
+   "label": "Plotters (the plotter included) a plot needs before it strikes or goes",
+   "value": 2,
+   "min": 1,
+   "max": 20,
+   "status": "placeholder"
+  },
+  "plot.tellPercent": {
+   "label": "A member who refuses a plotter tells the leader with this share of their loyalty as a chance (percent); the devoted always tell",
+   "value": 50,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "plot.breakawayDelay": {
+   "label": "Years a breakaway plot gathers followers in secret before it goes",
+   "value": 1,
+   "min": 0,
+   "max": 20,
+   "status": "placeholder"
+  },
+  "dissent.contempt": {
+   "label": "Dissent a year for a member who thinks poorly of the leader, per 100 points of their low opinion (before dissent)",
+   "value": 20,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "legitimacy.regent": {
+   "label": "How much worse a family's blood think of one who married in and holds the family as regent for a child of the blood",
+   "value": 10,
+   "min": 0,
+   "max": 100,
    "status": "placeholder"
   }
  }

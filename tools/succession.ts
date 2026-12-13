@@ -32,7 +32,7 @@ export function measure(seed: string, years: number) {
     }
   }
   for (const f of w.factions) if (f.kind !== 'family') row(f.succession).factions++;
-  const family = { changes: 0, inlaw: 0, annexation: 0, outsider: 0, handedBack: 0 };
+  const family = { changes: 0, inlaw: 0, annexation: 0, regent: 0, refused: 0, outsider: 0, handedBack: 0 };
   for (const e of w.chronicle) {
     const f = w.factions[e.factions[0]];
     if (!f) continue;
@@ -41,6 +41,8 @@ export function measure(seed: string, years: number) {
       if (e.kind === 'succession.inlaw') family.inlaw++;
       if (e.kind === 'succession.annexation') family.annexation++;
       if (e.kind === 'succession.outsider') family.outsider++;
+      if (e.kind === 'succession.regent') family.regent++;
+      if (e.kind === 'regent.refused') family.refused++;
       if (e.kind === 'succession.yield') family.handedBack++;
       continue;
     }
@@ -56,7 +58,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const years = Number(process.argv[3] ?? 300);
   const seeds = Array.from({ length: n }, (_, i) => `Equilibrium ${i + 1}`);
   const custom: ReturnType<typeof measure>['custom'] = {};
-  const fam = { changes: 0, inlaw: 0, annexation: 0, outsider: 0, handedBack: 0 };
+  const fam = { changes: 0, inlaw: 0, annexation: 0, regent: 0, refused: 0, outsider: 0, handedBack: 0 };
   for (const seed of seeds) {
     const r = measure(seed, years);
     for (const [k, v] of Object.entries(r.custom)) {
@@ -67,9 +69,9 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   }
   console.log(`${n} seeds, ${years} years.\n`);
   console.log('Families');
-  console.log('| Changes of head | To one who married in | …of them from another faction | To blood raised elsewhere | Handed back to the blood |');
-  console.log('|---|---|---|---|---|');
-  console.log(`| ${fam.changes} | ${fam.inlaw + fam.annexation} | ${fam.annexation} | ${fam.outsider} | ${fam.handedBack} |`);
+  console.log('| Changes of head | To a regent who married in, for a child of the blood | Regents who would not hand over | To one who married in, with no child of the blood at home | …of them from another faction | To blood raised elsewhere | Handed back to the blood |');
+  console.log('|---|---|---|---|---|---|---|');
+  console.log(`| ${fam.changes} | ${fam.regent} | ${fam.refused} | ${fam.inlaw + fam.annexation} | ${fam.annexation} | ${fam.outsider} | ${fam.handedBack} |`);
   console.log('\nSects and companies, by custom');
   console.log('| Custom | Factions | Changes of leader | New leader not the strongest | Challenges | Schisms from them | Heirs named |');
   console.log('|---|---|---|---|---|---|---|');

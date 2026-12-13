@@ -2,6 +2,7 @@
 // Scarcity is a condition, not a script: a faction short of stones cultivates
 // slower, and its people feel it.
 
+import { acclaim } from './standing.ts';
 import type { World } from './types.ts';
 import { REALM_KEYS } from './types.ts';
 import { div, clamp, rand } from './util.ts';
@@ -39,6 +40,7 @@ export function economy(w: World, T: Tuning): void {
       c.owner = -1;
       c.unrest = div(c.unrest, 2);
       record(w, 'revolt', { factions: [f.id], county: c.id, notability: 2 });
+      acclaim(T, f, -t(T, 'renown.revolt'));
       continue;
     }
     const harvest = div(c.mortals * g.fertility, 1000);

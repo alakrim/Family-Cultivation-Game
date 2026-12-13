@@ -17,6 +17,8 @@ import { isBlood, legitimacy, kinIn, closeKin } from './lineage.ts';
 import { distanceToSeat } from './reach.ts';
 import { appointArchivist, factionInheritance, raiseBeliefs, upbringing } from './knowledge.ts';
 import { surname, sectName } from './names.ts';
+import { acclaim, fadeRenown, renownRegard } from './standing.ts';
+import type { Plot } from './types.ts';
 
 const living = (w: World, f: number) => w.living.filter((p) => p.faction === f && alive(p));
 const ownCounties = (w: World, f: number) => w.counties.filter((c) => c.owner === f).map((c) => c.id);
@@ -36,12 +38,16 @@ export function opinion(w: World, a: Person, b: Person): number {
   o += 20 - div(diff, 20);
   for (const m of a.memories) if (m.person === b.id) o += m.weight;
   const f = a.faction >= 0 ? w.factions[a.faction] : null;
+  // Of one blood: a family's own think better of each other from the start.
+  if (f && f.kind === 'family' && b.faction === f.id && isBlood(w, a, f) && isBlood(w, b, f)) o += t(T0, 'family.bloodBond');
   if (f && f.leader === b.id) {
     o -= a.dissent;
+    // The leader's record: victories and a rising name, or defeats and the dead.
+    o += renownRegard(w, T0, a, f);
     // A family's own blood think less of a head who is not of it, or was not raised under its roof.
     if (f.kind === 'family' && isBlood(w, a, f)) {
       const legit = f.tenure?.legitimacy ?? 2;
-      if (legit === 0) o -= t(T0, 'legitimacy.marriedIn');
+      if (legit === 0) o -= (f.tenure?.regentFor ?? -1) >= 0 ? t(T0, 'legitimacy.regent') : t(T0, 'legitimacy.marriedIn');
       else if (legit === 1) o -= t(T0, 'legitimacy.raisedElsewhere');
     }
   }
@@ -357,6 +363,10 @@ export function act(w: World, T: Tuning, f: Faction, d: Decision): void {
           r.truceUntil = w.year + t(T, 'relation.truceYears');
           r.value = clamp(r.value + t(T, 'relation.peace'), -100, 100);
         }
+        if (terms.county >= 0 || terms.tribute > 0) {
+          acclaim(T, f, -t(T, 'renown.peacePaid'));
+          acclaim(T, g, t(T, 'renown.peaceGained'));
+        }
         if (terms.county >= 0) {
           w.counties[terms.county].owner = g.id;
           record(w, 'peace.county', { factions: [f.id, g.id], county: terms.county, why: reason, notability: 2 });
@@ -525,7 +535,12 @@ function succession(w: World, T: Tuning, f: Faction, people: Person[]): void {
   }
   // Rule by one who married in is taboo: the family's blood read it as their birth family swallowing them.
   const legit = f.tenure!.legitimacy;
-  if (legit === 0) {
+  // A child of the blood at home: the one who married in holds the family for them, as regent.
+  const ward = legit === 0 ? people.filter((p) => p.id !== next.id && age(w, p) < 16 && legitimacy(w, p, f) === 2).sort((a, b) => a.born - b.born || a.id - b.id)[0] : undefined;
+  if (ward) {
+    f.tenure!.regentFor = ward.id;
+    record(w, 'succession.regent', { people: [next.id, ward.id], factions: [f.id], notability: 2 });
+  } else if (legit === 0) {
     const from = next.bornInto >= 0 && w.factions[next.bornInto].ended < 0 && next.bornInto !== f.id ? next.bornInto : -1;
     record(w, from >= 0 ? 'succession.annexation' : 'succession.inlaw', { people: [next.id], factions: [f.id, from], notability: 3 });
   } else if (legit === 1) record(w, 'succession.outsider', { people: [next.id], factions: [f.id], notability: 2 });
@@ -647,13 +662,134 @@ function commonEnemies(w: World, T: Tuning): void {
   }
 }
 
-function schism(w: World, T: Tuning, f: Faction, people: Person[]): void {
+/** Devoted: thinks so well of the leader that they will not betray them, and tell them of anyone who would. */
+export const devoted = (w: World, q: Person, f: Faction): boolean => f.leader >= 0 && q.id !== f.leader && opinion(w, q, w.people[f.leader]) >= t(T0, 'devotion.threshold');
+
+const strength = (T: Tuning, list: Person[]) => list.reduce((s, p) => s + t(T, `power.${REALM_KEYS[p.realm]}`), 0);
+
+/**
+ * Plots (owner's answer, docs/05 §5.6). Discontent does not break out at once: an
+ * ambitious, restless member starts a plot and wins others over in secret, by what
+ * each of them thinks of the plotter and of the leader. The devoted refuse and tell;
+ * the loyal may tell. The leader may notice, as far as they are cunning. Only faint
+ * whispers reach the chronicle until the plot comes to light or strikes.
+ */
+function plots(w: World, T: Tuning, f: Faction, people: Person[]): void {
   const leader = w.people[f.leader];
+  const here = (id: number) => alive(w.people[id]) && w.people[id].faction === f.id;
+  f.plots = (f.plots ?? []).filter((pl) => pl.against === f.leader && here(pl.by));
+  const inPlot = new Set<number>();
+  for (const pl of f.plots) {
+    pl.members = pl.members.filter(here);
+    for (const id of pl.members) inPlot.add(id);
+  }
+  // A new plot, at most one a year.
   for (const p of people) {
-    if (p.id === f.leader || p.dissent < t(T, 'schism.dissent') || p.personality.ambition < t(T, 'schism.ambition') || p.realm < t(T, 'schism.minRealm')) continue;
-    if (rand(w.seed, 'SCHISM', w.year, p.id) % 100 >= t(T, 'schism.chance')) continue;
-    // Followers: those who think more of the rebel than of the leader, and the rebel's own household.
-    const followers = people.filter((q) => q.id !== p.id && q.id !== f.leader && (opinion(w, q, p) > opinion(w, q, leader) || q.spouse === p.id || q.father === p.id || q.mother === p.id));
+    if (p.id === f.leader || inPlot.has(p.id) || p.dissent < t(T, 'schism.dissent') || p.personality.ambition < t(T, 'schism.ambition') || p.realm < t(T, 'schism.minRealm')) continue;
+    if (rand(w.seed, 'PLOT', w.year, p.id) % 100 >= t(T, 'schism.chance') || devoted(w, p, f)) continue;
+    // One who could lead in the leader's place means to take it; one who could not means to leave with followers.
+    const couldLead = f.kind !== 'family' || legitimacy(w, p, f) === 2;
+    f.plots.push({ by: p.id, against: f.leader, since: w.year, members: [p.id], aim: couldLead && p.personality.ruthlessness >= t(T, 'plot.coupRuthlessness') ? 'coup' : 'breakaway' });
+    inPlot.add(p.id);
+    break;
+  }
+  for (const pl of [...f.plots]) {
+    const by = w.people[pl.by];
+    // Win others over, one quiet word at a time. The plotter sounds out only those they judge
+    // to favour them, and judges as well as they are cunning: the less guile, the wider the error.
+    const lean = (q: Person) => opinion(w, q, by) - opinion(w, q, leader);
+    const err = 100 - by.personality.guile;
+    const judged = (q: Person, l: number) => l + (rand(w.seed, 'PLOT/judge', pl.by, q.id, w.year) % (2 * err + 1)) - err;
+    const asked = people
+      .filter((q) => q.id !== f.leader && !inPlot.has(q.id) && q.realm >= 1 && age(w, q) >= 16)
+      .map((q) => {
+        const l = lean(q);
+        return { q, l, guess: judged(q, l) };
+      })
+      .filter((x) => x.guess > 0)
+      .sort((a, b) => b.guess - a.guess || a.q.id - b.q.id)
+      .slice(0, t(T, 'plot.approaches'));
+    let teller: Person | null = null;
+    for (const { q, l } of asked) {
+      const faithful = devoted(w, q, f);
+      if (l > 0 && !faithful) {
+        pl.members.push(q.id);
+        inPlot.add(q.id);
+        if (rand(w.seed, 'PLOT/whisper', w.year, pl.by, q.id) % 100 < t(T, 'plot.whisperPercent')) record(w, 'plot.whisper', { people: [pl.by, q.id], factions: [f.id], notability: 0 });
+      } else if (faithful || rand(w.seed, 'PLOT/tell', w.year, pl.by, q.id) % 100 < div(q.personality.loyalty * t(T, 'plot.tellPercent'), 100)) {
+        teller = q;
+        break;
+      }
+    }
+    // The leader's own eye: the more who know, the likelier a cunning leader notices.
+    if (!teller && rand(w.seed, 'PLOT/notice', w.year, pl.by) % 100 < div(leader.personality.guile * pl.members.length * t(T, 'plot.noticePer'), 100)) teller = leader;
+    if (teller) {
+      exposePlot(w, T, f, pl, teller);
+      continue;
+    }
+    const waited = w.year - pl.since >= t(T, 'plot.patience');
+    if (pl.aim === 'coup') {
+      // Only the leader and the devoted stand in the way of a blade; the rest wait to see who wins.
+      const guard = strength(T, [leader, ...people.filter((q) => !inPlot.has(q.id) && q.realm >= 1 && devoted(w, q, f))]);
+      const mine = strength(T, pl.members.map((id) => w.people[id]));
+      if (pl.members.length >= t(T, 'plot.minMembers') && (mine * 100 >= guard * t(T, 'plot.coupRatio') || waited)) {
+        coup(w, T, f, pl, people, inPlot);
+        return;
+      }
+      continue;
+    }
+    // A breakaway needs less secrecy: once a few are won over, they go.
+    if (pl.members.length >= t(T, 'plot.minMembers') && w.year - pl.since >= t(T, 'plot.breakawayDelay')) {
+      f.plots = f.plots.filter((x) => x !== pl);
+      // When the banner is raised, those who favour the rebel go too, with the rebel's household.
+      const followers = people.filter((q) => q.id !== by.id && q.id !== f.leader && (pl.members.includes(q.id) || (lean(q) > 0 && !devoted(w, q, f)) || q.spouse === by.id || q.father === by.id || q.mother === by.id));
+      breakAway(w, T, f, by, followers);
+      return; // one break a year is plenty
+    }
+  }
+}
+
+/** A plot comes to light. The leader has the plotter put to death or cast out, as ruthless as they are. */
+function exposePlot(w: World, T: Tuning, f: Faction, pl: Plot, teller: Person): void {
+  const leader = w.people[f.leader];
+  const by = w.people[pl.by];
+  const harsh = leader.personality.ruthlessness >= t(T, 'plot.executeRuthlessness');
+  f.plots = (f.plots ?? []).filter((x) => x !== pl);
+  record(w, teller.id === leader.id ? 'plot.found' : 'plot.told', { people: [by.id, leader.id, teller.id], factions: [f.id], x: harsh ? 'put to death' : 'cast out', y: pl.members.length > 1 ? ` and ${pl.members.length - 1} others` : '', notability: 2 });
+  if (teller.id !== leader.id) remember(leader, { year: w.year, kind: 'helped', person: teller.id, faction: f.id, weight: 30 });
+  remember(leader, { year: w.year, kind: 'betrayed', person: by.id, faction: f.id, weight: -60 });
+  if (harsh) die(w, T, by, 'executed', { killer: leader.id, county: by.county });
+  else {
+    by.faction = -1;
+    remember(by, { year: w.year, kind: 'humiliated', person: leader.id, faction: f.id, weight: -50 });
+  }
+}
+
+/** The plotters strike at the leader. The leader and the devoted fight back; strength decides, with luck. */
+function coup(w: World, T: Tuning, f: Faction, pl: Plot, people: Person[], inPlot: Set<number>): void {
+  const leader = w.people[f.leader];
+  const by = w.people[pl.by];
+  const rebels = pl.members.map((id) => w.people[id]);
+  const guard = [leader, ...people.filter((q) => !inPlot.has(q.id) && q.realm >= 1 && devoted(w, q, f))];
+  const a = Math.max(1, strength(T, rebels));
+  const d = Math.max(1, strength(T, guard));
+  const won = rand(w.seed, 'PLOT/coup', w.year, pl.by) % 1000 < div(a * 1000, a + d);
+  f.plots = [];
+  if (won) {
+    record(w, 'coup', { people: [by.id, leader.id], factions: [f.id], x: rebels.length > 1 ? ` with ${rebels.length - 1} others` : '', notability: 3 });
+    die(w, T, leader, 'coup', { killer: by.id, county: leader.county });
+    setLeader(w, f, by, people);
+  } else {
+    record(w, 'coup.failed', { people: [by.id, leader.id], factions: [f.id], x: rebels.length > 1 ? ` with ${rebels.length - 1} others` : '', notability: 3 });
+    die(w, T, by, 'coup', { killer: leader.id, county: by.county });
+    for (const q of rebels) if (alive(q)) remember(leader, { year: w.year, kind: 'betrayed', person: q.id, faction: f.id, weight: -40 });
+  }
+}
+
+/** The rebel leaves with their followers, the counties they hold, a share of the stones and a copy of the records. */
+function breakAway(w: World, T: Tuning, f: Faction, p: Person, followers: Person[]): void {
+  const leader = w.people[f.leader];
+  {
     // The rebels take the counties they hold as stewards; the rebel's own becomes the new seat.
     const rebels = new Set([p.id, ...followers.map((q) => q.id)]);
     const taken = w.counties.filter((c) => c.owner === f.id && c.id !== f.seat && hasSteward(w, c) && rebels.has(c.steward)).map((c) => c.id);
@@ -684,7 +820,6 @@ function schism(w: World, T: Tuning, f: Faction, people: Person[]): void {
     for (const q of [p, ...followers]) remember(q, { year: w.year, kind: 'betrayed', person: f.leader, faction: f.id, weight: -30 });
     remember(leader, { year: w.year, kind: 'betrayed', person: p.id, faction: g.id, weight: -60 });
     record(w, 'schism', { people: [p.id], factions: [g.id, f.id], county, x: taken.length > 1 ? `${followers.length} followers and ${taken.length} counties` : `${followers.length} followers`, notability: 3 });
-    return; // one schism a year is plenty
   }
 }
 
@@ -710,9 +845,15 @@ export function factionYear(w: World, T: Tuning): void {
       // if their loyalty outweighs their ambition. Otherwise they keep it, and the blood remember.
       const head = w.people[f.leader];
       const heir = chooseSuccessor(w, f, people.filter((p) => p.id !== head.id));
-      if (heir && legitimacy(w, heir, f) > f.tenure.legitimacy && head.personality.loyalty >= head.personality.ambition) {
-        setLeader(w, f, heir, people);
-        record(w, 'succession.yield', { people: [heir.id, head.id], factions: [f.id], notability: 2 });
+      if (heir && legitimacy(w, heir, f) > f.tenure.legitimacy) {
+        if (head.personality.loyalty >= head.personality.ambition) {
+          setLeader(w, f, heir, people);
+          record(w, 'succession.yield', { people: [heir.id, head.id], factions: [f.id], notability: 2 });
+        } else if ((f.tenure.regentFor ?? -1) >= 0) {
+          // A regent who will not hand over is a regent no longer: the full taboo falls on them.
+          record(w, 'regent.refused', { people: [head.id, heir.id], factions: [f.id], notability: 3 });
+          f.tenure.regentFor = -1;
+        }
       }
     }
     const keeper = f.archivist;
@@ -730,8 +871,15 @@ export function factionYear(w: World, T: Tuning): void {
     appointStewards(w, T, f, people);
     const heard = new Set(council(w, T, f, people).map((s) => s.p.id));
     const farAway = new Set(w.counties.filter((c) => c.owner === f.id && hasSteward(w, c) && distanceToSeat(w, c.id) > t(T, 'reach.freeDays')).map((c) => c.steward));
+    const head = w.people[f.leader];
     for (const p of people) {
       if (!heard.has(p.id) && p.realm >= t(T, 'schism.minRealm')) p.dissent += div(Math.max(0, p.personality.ambition - p.personality.loyalty) * t(T, 'dissent.unheard') * (farAway.has(p.id) ? 2 : 1), 100);
+      // Contempt: thinking poorly of the leader (defeats, the dead, old wrongs) breeds restlessness.
+      // Dissent itself is left out of that judgement, so it cannot feed on itself.
+      if (p.id !== head.id) {
+        const regard = opinion(w, p, head) + p.dissent;
+        if (regard < 0) p.dissent += div(-regard * t(T, 'dissent.contempt'), 100);
+      }
       p.dissent = Math.max(0, p.dissent - t(T, 'dissent.decay'));
     }
     nameHeir(w, T, f, people);
@@ -740,7 +888,16 @@ export function factionYear(w: World, T: Tuning): void {
     for (const r of Object.values(f.relations)) {
       if (r.value > t(T, 'relation.feudFloor') && !r.war) r.value += r.value > 0 ? -Math.min(r.value, t(T, 'relation.decay')) : Math.min(-r.value, t(T, 'relation.decay'));
     }
-    schism(w, T, f, people);
+    plots(w, T, f, people);
+    if (f.ended >= 0 || !alive(w.people[f.leader])) continue;
+    fadeRenown(T, f);
+    // When most of the young hold the leader in awe, the chronicle notes it, once a leader.
+    const young = living(w, f.id).filter((p) => p.realm >= 1 && age(w, p) < 40);
+    const rapt = young.filter((p) => devoted(w, p, f)).length;
+    if (!f.tenure.revered && rapt >= 3 && rapt * 2 >= young.length) {
+      f.tenure.revered = true;
+      record(w, 'awe', { people: [f.leader], factions: [f.id], notability: 2 });
+    }
     // Did a new leader change the faction's course?
     const ten = f.tenure;
     if (ten.before !== null && w.year - ten.since >= 10 && ten.decisions >= 5) {

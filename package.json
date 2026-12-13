@@ -15,7 +15,8 @@
     "equilibrium": "node tools/equilibrium.ts",
     "leaders": "node tools/leaders.ts",
     "succession": "node tools/succession.ts",
-    "mercy": "node tools/mercy.ts"
+    "mercy": "node tools/mercy.ts",
+    "standing": "node tools/standing.ts"
   },
   "engines": {
     "node": ">=22.18"

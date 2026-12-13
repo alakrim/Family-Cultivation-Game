@@ -24,15 +24,20 @@ export function die(w: World, T: Tuning, p: Person, cause: string, extra: { kill
   const notability = p.realm >= 4 ? 3 : notable ? 2 : 1;
   if (cause === 'age' || cause === 'illness') record(w, `death.${cause}`, { people: [p.id], county: p.county, x: age(w, p), notability });
   else if (cause === 'breakthrough') record(w, 'death.breakthrough', { people: [p.id], county: p.county, x: extra.crossing ?? 'a breakthrough', notability: Math.max(notability, 2) });
-  else if (cause === 'battle') record(w, 'death.battle', { people: [p.id], factions: [p.faction, extra.enemy ?? -1], county: extra.county ?? p.county, notability });
+  else if (cause === 'executed' || cause === 'coup') {
+    /* recorded by the plot itself */
+  } else if (cause === 'battle') record(w, 'death.battle', { people: [p.id], factions: [p.faction, extra.enemy ?? -1], county: extra.county ?? p.county, notability });
   // Kin remember who killed them, and grievances pass to the children at half strength.
   if (cause === 'battle' && p.faction >= 0) {
     const f = w.factions[p.faction];
     f.fallen = [...(f.fallen ?? []).filter((y) => y > w.year - 10), w.year];
   }
-  if (cause === 'battle' && extra.enemy !== undefined && extra.enemy >= 0) {
-    const kin = [p.father, p.mother, p.spouse, ...p.children].filter((k) => k >= 0 && alive(w.people[k]));
-    for (const k of kin) remember(w.people[k], { year: w.year, kind: 'killed_kin', person: extra.killer ?? -1, faction: extra.enemy, weight: -60 });
+  // Kin remember whoever killed them: an enemy in battle, a rival in a duel, a leader who had them put to death.
+  const killer = extra.killer ?? -1;
+  if ((extra.enemy ?? -1) >= 0 || killer >= 0) {
+    const faction = extra.enemy ?? (killer >= 0 ? w.people[killer].faction : -1);
+    const kin = [p.father, p.mother, p.spouse, ...p.children].filter((k) => k >= 0 && k !== killer && alive(w.people[k]));
+    for (const k of kin) remember(w.people[k], { year: w.year, kind: 'killed_kin', person: killer, faction, weight: -60 });
   }
   for (const c of p.children) {
     const child = w.people[c];
@@ -40,6 +45,9 @@ export function die(w: World, T: Tuning, p: Person, cause: string, extra: { kill
     for (const m of p.memories) if (m.weight <= -20) remember(child, { ...m, weight: div(m.weight, 2) });
   }
 }
+
+/** How much `p` holds against person `q`, from their own memories. */
+export const grievance = (p: Person, q: number): number => p.memories.reduce((s, m) => (m.person === q && m.weight < 0 ? s - m.weight : s), 0);
 
 export function remember(p: Person, m: Person['memories'][number]): void {
   p.memories.push(m);
@@ -364,6 +372,8 @@ export function rogues(w: World, T: Tuning): void {
       const leader = f.leader >= 0 ? w.people[f.leader] : null;
       const want = f.kind === 'mercenary' ? 40 : rootCount(p) * 20 + p.realm * 10;
       const bar = leader ? div(leader.personality.pride, 2) + 10 : 30;
+      // Neither takes in, nor goes to, someone they hold a grudge against.
+      if (leader && (grievance(leader, p.id) > 0 || grievance(p, leader.id) > 20)) continue;
       if (want >= bar) {
         p.faction = f.id;
         if (f.seat >= 0) p.county = f.seat;

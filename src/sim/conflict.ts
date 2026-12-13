@@ -9,6 +9,7 @@ import { age, alive } from './people.ts';
 import { record } from './chronicle.ts';
 import { die, relation, remember } from './life.ts';
 import { learnFromBattle } from './intel.ts';
+import { acclaim, acclaimBattle } from './standing.ts';
 
 export interface Force {
   fighters: Person[];
@@ -69,10 +70,12 @@ export function battle(w: World, T: Tuning, a: Faction, d: Faction, county: numb
   const home = w.counties[county].owner === d.id ? 100 + t(T, 'combat.defence') : 100;
   const attack = Math.max(1, A.total);
   const defend = Math.max(1, div(D.total * home, 100) + allyPower(w, T, d, a.id));
-  const won = rand(w.seed, 'BATTLE/roll', key) % 1000 < div(attack * 1000, attack + defend);
+  const aChance = div(attack * 1000, attack + defend);
+  const won = rand(w.seed, 'BATTLE/roll', key) % 1000 < aChance;
   learnFromBattle(w, a, d, A.total, D.total);
   const attackerDead = casualties(w, T, A, !won, D, d.id, county, key);
   const defenderDead = casualties(w, T, D, won, A, a.id, county, key + 1);
+  acclaimBattle(T, a, d, won, kind, aChance, attackerDead, defenderDead);
   // Each side thinks worse of the other, and worse still for its own dead.
   for (const [x, y, ownDead] of [
     [a, d, attackerDead],
@@ -108,6 +111,8 @@ export function takeCounty(w: World, T: Tuning, a: Faction, d: Faction, county: 
   w.counties[county].unrest = Math.max(w.counties[county].unrest, t(T, 'unrest.conquest'));
   if (a.seat < 0) a.seat = county;
   record(w, 'county.taken', { factions: [a.id, d.id], county, notability: 2 });
+  acclaim(T, a, t(T, 'renown.county'));
+  acclaim(T, d, -t(T, 'renown.county'));
   if (d.seat === county) {
     const rest = w.counties.filter((c) => c.owner === d.id).map((c) => c.id);
     d.seat = rest.length ? rest[0] : -1;
