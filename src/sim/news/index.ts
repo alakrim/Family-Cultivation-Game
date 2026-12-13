@@ -7,9 +7,14 @@
 
 import type { World } from '../types.ts';
 import type { Tuning } from '../tuning.ts';
-import { buildNewsDigest, ensureNewsState, newsStepYear } from './witness.ts';
+import { buildNewsDigest, ensureNewsState, newsStepXun, newsStepYear } from './witness.ts';
 
-/** Once a year, at its end, after everything else that happened in it (src/sim/step.ts). */
+/** Per-xun news pass, called on every xun by `src/sim/step.ts` to keep ticks smooth (docs/09 V0). */
+export function newsXun(w: World, T: Tuning, xun: number): void {
+  newsStepXun(w, T, xun);
+}
+
+/** Full single-shot yearly news pass (kept for direct callers and tests). */
 export function newsYear(w: World, T: Tuning): void {
   newsStepYear(w, T);
 }

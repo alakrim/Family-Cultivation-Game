@@ -1,12 +1,13 @@
-// N1 (Witnesses) and N2 (Telling & Rumour) — docs/08-news-brief.md §3.
+// N1 (Witnesses), N2 (Telling & Rumour), and V0 (per-xun spread for smooth ticks)
+// — docs/08-news-brief.md §3, docs/09-voice-brief.md §3 V0.
 //
-// Reads the year's new chronicle events (the truth) and decides who witnessed each
-// event, what they could tell of the people involved, whether they told their leader,
-// and how word spreads from faction to faction with falling certainty and occasional
-// distortion. Writes strictly to `w.news`, never mutating any other world state.
+// Reads chronicle events (the truth) and decides who witnessed each event, what they
+// could tell of the people involved, whether they told their leader, and how word
+// spreads from faction to faction with falling certainty and occasional distortion.
+// Writes strictly to `w.news`, never mutating any other world state.
 
 import type { ChronicleEvent, Faction, Person, World } from '../types.ts';
-import { REALM_NAMES } from '../types.ts';
+import { REALM_NAMES, XUN_PER_YEAR } from '../types.ts';
 import { below, clamp, div, roll } from '../util.ts';
 import { t, type Tuning } from '../tuning.ts';
 import { age, alive, fullName } from '../people.ts';
@@ -16,6 +17,19 @@ import { renownRegard } from '../standing.ts';
 import { NEWS_CONTENT, fillTemplate } from './templates.ts';
 import { distortRealm, impressionOf } from './perception.ts';
 import type { DistortionKind, NewsItem, NewsState, NewsStats } from './types.ts';
+
+// Quiet xuns (skipping the world passes at 0 lives, 9 marriages, 18 intel, 22 treasures,
+// 27 economy, and 35 year-end stateDigest) so per-faction rumour spreading never stacks
+// onto heavy ticks (docs/09 V0).
+const QUIET_XUNS = [
+  1, 2, 3, 4, 5, 6, 7, 8,
+  10, 11, 12, 13, 14, 15, 16, 17,
+  19, 20, 21,
+  23, 24, 25, 26,
+  28, 29, 30, 31, 32, 33, 34,
+] as const;
+
+const spreadXunOf = (factionId: number): number => QUIET_XUNS[(factionId * 7 + 3) % QUIET_XUNS.length];
 
 function emptyStats(): NewsStats {
   return {
@@ -121,6 +135,18 @@ interface TellParams {
   seclusionLoyaltyDiv: number;
 }
 
+function readTellParams(T: Tuning): TellParams {
+  return {
+    baseChance: t(T, 'news.tell.baseChance'),
+    notabilityBonus: t(T, 'news.tell.notabilityBonus'),
+    loyaltyWeight: t(T, 'news.tell.loyaltyWeight'),
+    guilePenalty: t(T, 'news.tell.guilePenalty'),
+    opinionWeight: t(T, 'news.tell.opinionWeight'),
+    seclusionLeak: t(T, 'news.tell.seclusionLeak'),
+    seclusionLoyaltyDiv: t(T, 'news.tell.seclusionLoyaltyDiv'),
+  };
+}
+
 /** Chance (0..100) a witness chooses to report what they saw to their faction's leader. */
 function tellLeaderChance(
   w: World,
@@ -146,6 +172,15 @@ function tellLeaderChance(
   return clamp(chance, 0, 100);
 }
 
+function buildFactionEventMap(state: NewsState, factionId: number): Map<number, number> {
+  const map = new Map<number, number>();
+  const items = state.byFaction[factionId];
+  if (items) {
+    for (let i = 0; i < items.length; i++) map.set(items[i].eventIndex, i);
+  }
+  return map;
+}
+
 function addFactionItem(
   state: NewsState,
   factionId: number,
@@ -154,7 +189,7 @@ function addFactionItem(
 ): boolean {
   let byEvent = heardIdx[factionId];
   if (!byEvent) {
-    byEvent = new Map();
+    byEvent = buildFactionEventMap(state, factionId);
     heardIdx[factionId] = byEvent;
   }
   const prevIdx = byEvent.get(item.eventIndex);
@@ -183,23 +218,32 @@ function coreDetail(item: NewsItem): string {
   return sep >= 0 ? item.text.slice(sep + 3) : item.text;
 }
 
-/**
- * Once a year, at the end of the year (`src/sim/step.ts`):
- *   1. Determine who witnessed each new chronicle event of this year (N1).
- *   2. Witnesses decide whether to tell their faction's leader (N2).
- *   3. Factions pass recent rumours to allies, in-laws and neighbours, losing
- *      certainty and sometimes distorting a detail (N2).
- *   4. Prune old witnesses and expired/excess news items to stay bounded.
- */
-export function newsStepYear(w: World, T: Tuning): void {
-  const state = ensureNewsState(w);
+/** Process chronicle events `[startIdx, endIdx)` for N1 witnesses and N2a direct reports. */
+function processEvents(
+  w: World,
+  T: Tuning,
+  state: NewsState,
+  heardIdx: (Map<number, number> | undefined)[],
+  startIdx: number,
+  endIdx: number,
+): void {
+  if (startIdx >= endIdx) return;
+
   const minAge = t(T, 'news.witness.minAge');
   const maxPerEvent = t(T, 'news.witness.maxPerEvent');
   const percBonus = t(T, 'news.witness.perceptionBonus');
   const secPenalty = t(T, 'news.witness.secludedPenalty');
   const hopCap = t(T, 'news.rumour.hopBucketCap');
+  const localCh = t(T, 'news.witness.localChance');
+  const regionalCh = t(T, 'news.witness.regionalChance');
+  const greatCh = t(T, 'news.witness.greatChance');
+  const nbCh = t(T, 'news.witness.neighbourChance');
+  const omenRange = t(T, 'news.witness.omenRange');
+  const omenFarCh = t(T, 'news.witness.omenFarChance');
+  const certStart = t(T, 'news.rumour.certaintyStart');
+  const certOmen = t(T, 'news.rumour.certaintyOmen');
+  const tellParams = readTellParams(T);
 
-  // Hoist perception weights so witness rolls avoid repeated tuning lookups.
   const pw0 = Math.max(0, t(T, 'news.perception.dist.0'));
   const pw1 = Math.max(0, t(T, 'news.perception.dist.1'));
   const pw2 = Math.max(0, t(T, 'news.perception.dist.2'));
@@ -223,81 +267,83 @@ export function newsStepYear(w: World, T: Tuning): void {
     return tier;
   };
 
-  const tellParams: TellParams = {
-    baseChance: t(T, 'news.tell.baseChance'),
-    notabilityBonus: t(T, 'news.tell.notabilityBonus'),
-    loyaltyWeight: t(T, 'news.tell.loyaltyWeight'),
-    guilePenalty: t(T, 'news.tell.guilePenalty'),
-    opinionWeight: t(T, 'news.tell.opinionWeight'),
-    seclusionLeak: t(T, 'news.tell.seclusionLeak'),
-    seclusionLoyaltyDiv: t(T, 'news.tell.seclusionLoyaltyDiv'),
-  };
+  // Pre-collect only the counties actually needed for this batch so small per-xun slices stay fast.
+  const countyCount = w.counties.length;
+  const neededCounty = new Uint8Array(countyCount);
+  const rangeCache = new Map<number, { dist1: number[]; distFar: number[] }>();
+  const eventCounties: number[] = new Array(endIdx - startIdx);
+  let hasAnyCounty = false;
 
-  const startIdx = state.lastChronicleIndex;
-  const endIdx = w.chronicle.length;
-  state.lastChronicleIndex = endIdx;
-
-  // Build O(1) index of existing faction news by eventIndex (plain array keyed by faction id).
-  const heardIdx: (Map<number, number> | undefined)[] = new Array(w.factions.length);
-  for (const fidStr in state.byFaction) {
-    const fid = Number(fidStr);
-    const items = state.byFaction[fid];
-    if (!items) continue;
-    const map = new Map<number, number>();
-    for (let i = 0; i < items.length; i++) map.set(items[i].eventIndex, i);
-    heardIdx[fid] = map;
+  for (let ei = startIdx; ei < endIdx; ei++) {
+    const e = w.chronicle[ei];
+    if (e.kind === 'plot.whisper') {
+      eventCounties[ei - startIdx] = -1;
+      continue;
+    }
+    const c = eventCounty(w, e);
+    eventCounties[ei - startIdx] = c;
+    if (c >= 0 && c < countyCount) {
+      neededCounty[c] = 1;
+      hasAnyCounty = true;
+      if (isOmenEvent(e)) {
+        let cached = rangeCache.get(c);
+        if (!cached) {
+          cached = countiesInRange(w, c, omenRange);
+          rangeCache.set(c, cached);
+        }
+        for (let i = 0; i < cached.dist1.length; i++) neededCounty[cached.dist1[i]] = 1;
+        for (let i = 0; i < cached.distFar.length; i++) neededCounty[cached.distFar[i]] = 1;
+      }
+    }
   }
 
-  // ---------------------------------------------------------------- N1 & N2a: Witnesses & direct reports
-  if (startIdx < endIdx) {
-    const countyCount = w.counties.length;
-    const livingByCounty: Person[][] = Array.from({ length: countyCount }, () => []);
+  const livingByCounty: (Person[] | undefined)[] = new Array(countyCount);
+  if (hasAnyCounty) {
     for (let i = 0; i < w.living.length; i++) {
       const p = w.living[i];
+      const c = p.county;
+      if (c < 0 || c >= countyCount || !neededCounty[c]) continue;
       if (!alive(p) || age(w, p) < minAge) continue;
-      if (p.county >= 0 && p.county < countyCount) livingByCounty[p.county].push(p);
+      let list = livingByCounty[c];
+      if (!list) {
+        list = [];
+        livingByCounty[c] = list;
+      }
+      list.push(p);
+    }
+  }
+
+  for (let ei = startIdx; ei < endIdx; ei++) {
+    const e = w.chronicle[ei];
+    // Private plot whispers are already internal two-person reports in reports.ts.
+    if (e.kind === 'plot.whisper') continue;
+
+    state.stats.eventsProcessed++;
+    const county = eventCounties[ei - startIdx];
+    const directWitnesses: number[] = [];
+    const omenWitnesses: number[] = [];
+    const seenIds = new Set<number>();
+
+    // Participants who are alive witnessed what they took part in.
+    for (let pi = 0; pi < e.people.length; pi++) {
+      const pid = e.people[pi];
+      if (pid < 0 || pid >= w.people.length) continue;
+      const p = w.people[pid];
+      if (!alive(p) || seenIds.has(p.id)) continue;
+      seenIds.add(p.id);
+      directWitnesses.push(p.id);
     }
 
-    const rangeCache = new Map<number, { dist1: number[]; distFar: number[] }>();
-    const localCh = t(T, 'news.witness.localChance');
-    const regionalCh = t(T, 'news.witness.regionalChance');
-    const greatCh = t(T, 'news.witness.greatChance');
-    const nbCh = t(T, 'news.witness.neighbourChance');
-    const omenRange = t(T, 'news.witness.omenRange');
-    const omenFarCh = t(T, 'news.witness.omenFarChance');
-    const certStart = t(T, 'news.rumour.certaintyStart');
-    const certOmen = t(T, 'news.rumour.certaintyOmen');
+    // People living in the same county may notice the event.
+    const baseSameCounty = e.notability >= 3 ? greatCh : e.notability === 2 ? regionalCh : localCh;
+    const isSeclusion = e.kind === 'secluded';
+    const subjectId = e.people.length > 0 && e.people[0] >= 0 && e.people[0] < w.people.length ? e.people[0] : -1;
+    const subject = subjectId >= 0 ? w.people[subjectId] : null;
+    const subjectFaction = e.factions.length > 0 && e.factions[0] >= 0 ? e.factions[0] : subject ? subject.faction : -1;
 
-    for (let ei = startIdx; ei < endIdx; ei++) {
-      const e = w.chronicle[ei];
-      // Private plot whispers are already internal two-person reports in reports.ts.
-      if (e.kind === 'plot.whisper') continue;
-
-      state.stats.eventsProcessed++;
-      const county = eventCounty(w, e);
-      const directWitnesses: number[] = [];
-      const omenWitnesses: number[] = [];
-      const seenIds = new Set<number>();
-
-      // Participants who are alive witnessed what they took part in.
-      for (let pi = 0; pi < e.people.length; pi++) {
-        const pid = e.people[pi];
-        if (pid < 0 || pid >= w.people.length) continue;
-        const p = w.people[pid];
-        if (!alive(p) || seenIds.has(p.id)) continue;
-        seenIds.add(p.id);
-        directWitnesses.push(p.id);
-      }
-
-      // People living in the same county may notice the event.
-      const baseSameCounty = e.notability >= 3 ? greatCh : e.notability === 2 ? regionalCh : localCh;
-      const isSeclusion = e.kind === 'secluded';
-      const subjectId = e.people.length > 0 && e.people[0] >= 0 && e.people[0] < w.people.length ? e.people[0] : -1;
-      const subject = subjectId >= 0 ? w.people[subjectId] : null;
-      const subjectFaction = e.factions.length > 0 && e.factions[0] >= 0 ? e.factions[0] : subject ? subject.faction : -1;
-
-      if (county >= 0 && county < countyCount) {
-        const locals = livingByCounty[county];
+    if (county >= 0 && county < countyCount) {
+      const locals = livingByCounty[county];
+      if (locals) {
         for (let li = 0; li < locals.length; li++) {
           if (directWitnesses.length >= maxPerEvent) break;
           const p = locals[li];
@@ -317,15 +363,13 @@ export function newsStepYear(w: World, T: Tuning): void {
           }
         }
       }
-      if (directWitnesses.length > 1) directWitnesses.sort((a, b) => a - b);
+    }
+    if (directWitnesses.length > 1) directWitnesses.sort((a, b) => a - b);
 
-      // Great events (notability 3) and omens can be seen from neighbouring counties.
-      if (county >= 0 && isOmenEvent(e)) {
-        let cached = rangeCache.get(county);
-        if (!cached) {
-          cached = countiesInRange(w, county, omenRange);
-          rangeCache.set(county, cached);
-        }
+    // Great events (notability 3) and omens can be seen from neighbouring counties.
+    if (county >= 0 && isOmenEvent(e)) {
+      const cached = rangeCache.get(county);
+      if (cached) {
         const { dist1, distFar } = cached;
         for (let ci = 0; ci < dist1.length; ci++) {
           if (omenWitnesses.length >= maxPerEvent) break;
@@ -365,154 +409,138 @@ export function newsStepYear(w: World, T: Tuning): void {
             }
           }
         }
-        if (omenWitnesses.length > 1) omenWitnesses.sort((a, b) => a - b);
+      }
+      if (omenWitnesses.length > 1) omenWitnesses.sort((a, b) => a - b);
+    }
+
+    const totalWitnesses = directWitnesses.length + omenWitnesses.length;
+    if (totalWitnesses > 0) {
+      state.stats.eventsSeen++;
+      state.stats.witnessTotal += totalWitnesses;
+      state.stats.byKindSeen[e.kind] = (state.stats.byKindSeen[e.kind] ?? 0) + 1;
+      state.stats.byNotabilitySeen[e.notability] = (state.stats.byNotabilitySeen[e.notability] ?? 0) + 1;
+    } else {
+      state.stats.eventsUnseen++;
+      state.stats.byKindUnseen[e.kind] = (state.stats.byKindUnseen[e.kind] ?? 0) + 1;
+      state.stats.byNotabilityUnseen[e.notability] = (state.stats.byNotabilityUnseen[e.notability] ?? 0) + 1;
+    }
+
+    const toldFactions: number[] = [];
+    const cName = countyName(w, county);
+
+    const processWitness = (pid: number, isOmen: boolean) => {
+      const witness = w.people[pid];
+      if (!witness || witness.faction < 0) return;
+      const f = w.factions[witness.faction];
+      if (!f || f.ended >= 0 || f.leader < 0) return;
+      if (toldFactions.includes(f.id)) return;
+
+      // A household always knows when one of its own enters seclusion.
+      const ownSeclusion = isSeclusion && subjectFaction === f.id;
+      const chance = ownSeclusion ? 100 : tellLeaderChance(w, T, tellParams, witness, f, e.notability, isSeclusion);
+      if (chance <= 0) return;
+      if (chance < 100 && !roll(chance, w.seed, 'NEWS/tell', ei, witness.id, f.id)) return;
+
+      // Determine what this witness perceived of the subject person.
+      let perceivedPerson = -1;
+      let perceivedRealm = -1;
+      let farBeyond = false;
+      let glimpsedHidden = false;
+      let whoLabel = NEWS_CONTENT.impressions.stranger;
+
+      if (subject) {
+        const imp = impressionOf(w, T, witness, subject, ei);
+        perceivedPerson = imp.knownName ? subject.id : -1;
+        perceivedRealm = imp.apparentRealm;
+        farBeyond = imp.farBeyond;
+        glimpsedHidden = imp.glimpsedHidden;
+        whoLabel = imp.summary;
       }
 
-      const totalWitnesses = directWitnesses.length + omenWitnesses.length;
-      if (totalWitnesses > 0) {
-        state.stats.eventsSeen++;
-        state.stats.witnessTotal += totalWitnesses;
-        state.stats.byKindSeen[e.kind] = (state.stats.byKindSeen[e.kind] ?? 0) + 1;
-        state.stats.byNotabilitySeen[e.notability] = (state.stats.byNotabilitySeen[e.notability] ?? 0) + 1;
+      const detail = subject && perceivedPerson < 0 ? `${whoLabel} (${e.kind})` : e.text;
+      let text: string;
+      if (isSeclusion && subject) {
+        text = fillTemplate(NEWS_CONTENT.reports.secluded, {
+          teller: fullName(witness),
+          who: whoLabel,
+          county: cName,
+        });
+      } else if (isOmen) {
+        text = fillTemplate(NEWS_CONTENT.reports.omen, {
+          teller: fullName(witness),
+          county: cName,
+          detail,
+        });
+      } else if (witness.id === f.leader) {
+        text = fillTemplate(NEWS_CONTENT.reports.witnessSelf, {
+          county: cName,
+          detail,
+        });
       } else {
-        state.stats.eventsUnseen++;
-        state.stats.byKindUnseen[e.kind] = (state.stats.byKindUnseen[e.kind] ?? 0) + 1;
-        state.stats.byNotabilityUnseen[e.notability] = (state.stats.byNotabilityUnseen[e.notability] ?? 0) + 1;
+        text = fillTemplate(NEWS_CONTENT.reports.witness, {
+          teller: fullName(witness),
+          county: cName,
+          detail,
+        });
       }
 
-      const toldFactions: number[] = [];
-      const cName = countyName(w, county);
-
-      const processWitness = (pid: number, isOmen: boolean) => {
-        const witness = w.people[pid];
-        if (!witness || witness.faction < 0) return;
-        const f = w.factions[witness.faction];
-        if (!f || f.ended >= 0 || f.leader < 0) return;
-        if (toldFactions.includes(f.id)) return;
-
-        // A household always knows when one of its own enters seclusion.
-        const ownSeclusion = isSeclusion && subjectFaction === f.id;
-        const chance = ownSeclusion ? 100 : tellLeaderChance(w, T, tellParams, witness, f, e.notability, isSeclusion);
-        if (chance <= 0) return;
-        if (chance < 100 && !roll(chance, w.seed, 'NEWS/tell', ei, witness.id, f.id)) return;
-
-        // Determine what this witness perceived of the subject person.
-        let perceivedPerson = -1;
-        let perceivedRealm = -1;
-        let farBeyond = false;
-        let glimpsedHidden = false;
-        let whoLabel = NEWS_CONTENT.impressions.stranger;
-
-        if (subject) {
-          const imp = impressionOf(w, T, witness, subject, ei);
-          perceivedPerson = imp.knownName ? subject.id : -1;
-          perceivedRealm = imp.apparentRealm;
-          farBeyond = imp.farBeyond;
-          glimpsedHidden = imp.glimpsedHidden;
-          whoLabel = imp.summary;
-        }
-
-        const detail = subject && perceivedPerson < 0 ? `${whoLabel} (${e.kind})` : e.text;
-        let text: string;
-        if (isSeclusion && subject) {
-          text = fillTemplate(NEWS_CONTENT.reports.secluded, {
-            teller: fullName(witness),
-            who: whoLabel,
-            county: cName,
-          });
-        } else if (isOmen) {
-          text = fillTemplate(NEWS_CONTENT.reports.omen, {
-            teller: fullName(witness),
-            county: cName,
-            detail,
-          });
-        } else if (witness.id === f.leader) {
-          text = fillTemplate(NEWS_CONTENT.reports.witnessSelf, {
-            county: cName,
-            detail,
-          });
-        } else {
-          text = fillTemplate(NEWS_CONTENT.reports.witness, {
-            teller: fullName(witness),
-            county: cName,
-            detail,
-          });
-        }
-
-        const item: NewsItem = {
-          id: state.nextId++,
-          eventIndex: ei,
-          year: e.year,
-          heardYear: w.year,
-          kind: e.kind,
-          notability: e.notability,
-          subjectPerson: perceivedPerson,
-          subjectFaction,
-          perceivedRealm,
-          farBeyond,
-          glimpsedHidden,
-          county,
-          sourceFaction: -1,
-          teller: witness.id,
-          hops: 0,
-          certainty: isOmen ? certOmen : certStart,
-          distortion: 'none',
-          text,
-        };
-
-        if (addFactionItem(state, f.id, heardIdx, item)) {
-          toldFactions.push(f.id);
-          state.stats.directReports++;
-          recordHop(state.stats, e.kind, 0, hopCap);
-        }
-      };
-
-      for (let i = 0; i < directWitnesses.length; i++) processWitness(directWitnesses[i], false);
-      for (let i = 0; i < omenWitnesses.length; i++) processWitness(omenWitnesses[i], true);
-      if (toldFactions.length > 1) toldFactions.sort((a, b) => a - b);
-
-      state.witnesses.push({
+      const item: NewsItem = {
+        id: state.nextId++,
         eventIndex: ei,
         year: e.year,
+        heardYear: w.year,
         kind: e.kind,
         notability: e.notability,
+        subjectPerson: perceivedPerson,
+        subjectFaction,
+        perceivedRealm,
+        farBeyond,
+        glimpsedHidden,
         county,
-        directWitnesses,
-        omenWitnesses,
-        toldFactions,
-      });
-    }
-  }
+        sourceFaction: -1,
+        teller: witness.id,
+        hops: 0,
+        certainty: isOmen ? certOmen : certStart,
+        distortion: 'none',
+        text,
+      };
 
-  // ---------------------------------------------------------------- N2b: Spreading rumours between factions
-  const aliveFactions: Faction[] = [];
-  const aliveFlag: boolean[] = new Array(w.factions.length).fill(false);
-  for (let i = 0; i < w.factions.length; i++) {
-    const f = w.factions[i];
-    if (f.ended < 0) {
-      aliveFactions.push(f);
-      aliveFlag[f.id] = true;
-    }
-  }
+      if (addFactionItem(state, f.id, heardIdx, item)) {
+        toldFactions.push(f.id);
+        state.stats.directReports++;
+        recordHop(state.stats, e.kind, 0, hopCap);
+      }
+    };
 
-  // Build faction neighbour map from adjacent county ownership in one pass.
-  const neighboursOf: (Set<number> | undefined)[] = new Array(w.factions.length);
-  for (let ci = 0; ci < w.counties.length; ci++) {
-    const owner = w.counties[ci].owner;
-    if (owner < 0 || !aliveFlag[owner]) continue;
-    let set = neighboursOf[owner];
-    if (!set) {
-      set = new Set();
-      neighboursOf[owner] = set;
-    }
-    const adj = w.adjacency[ci];
-    if (!adj) continue;
-    for (let ai = 0; ai < adj.length; ai++) {
-      const other = w.counties[adj[ai]]?.owner ?? -1;
-      if (other >= 0 && other !== owner && aliveFlag[other]) set.add(other);
-    }
-  }
+    for (let i = 0; i < directWitnesses.length; i++) processWitness(directWitnesses[i], false);
+    for (let i = 0; i < omenWitnesses.length; i++) processWitness(omenWitnesses[i], true);
+    if (toldFactions.length > 1) toldFactions.sort((a, b) => a - b);
 
+    state.witnesses.push({
+      eventIndex: ei,
+      year: e.year,
+      kind: e.kind,
+      notability: e.notability,
+      county,
+      directWitnesses,
+      omenWitnesses,
+      toldFactions,
+    });
+  }
+}
+
+/** Spread recent rumours from `senders` to their allies, in-laws and neighbours (N2b). */
+function spreadFromFactions(
+  w: World,
+  T: Tuning,
+  state: NewsState,
+  heardIdx: (Map<number, number> | undefined)[],
+  senders: Faction[],
+  preventSameYearRelay: boolean,
+): void {
+  if (senders.length === 0) return;
+
+  const minAge = t(T, 'news.witness.minAge');
   const maxHops = t(T, 'news.rumour.maxHops');
   const certDrop = t(T, 'news.rumour.certaintyDrop');
   const certMin = t(T, 'news.rumour.certaintyMin');
@@ -523,8 +551,26 @@ export function newsStepYear(w: World, T: Tuning): void {
   const minNotability = t(T, 'news.rumour.minNotabilitySpread');
   const spreadWindow = t(T, 'news.rumour.spreadWindow');
   const feudFloor = t(T, 'relation.feudFloor');
+  const hopCap = t(T, 'news.rumour.hopBucketCap');
 
-  // Lazily indexed only if a 'person' distortion actually triggers this year.
+  const senderSet = new Set(senders.map((f) => f.id));
+  const neighboursOf: (Set<number> | undefined)[] = new Array(w.factions.length);
+  for (let ci = 0; ci < w.counties.length; ci++) {
+    const owner = w.counties[ci].owner;
+    if (owner < 0 || !senderSet.has(owner)) continue;
+    let set = neighboursOf[owner];
+    if (!set) {
+      set = new Set();
+      neighboursOf[owner] = set;
+    }
+    const adj = w.adjacency[ci];
+    if (!adj) continue;
+    for (let ai = 0; ai < adj.length; ai++) {
+      const other = w.counties[adj[ai]]?.owner ?? -1;
+      if (other >= 0 && other !== owner && w.factions[other]?.ended < 0) set.add(other);
+    }
+  }
+
   let livingByFaction: Map<number, Person[]> | null = null;
   const getFactionMembers = (fid: number): Person[] => {
     if (!livingByFaction) {
@@ -543,26 +589,24 @@ export function newsStepYear(w: World, T: Tuning): void {
     return livingByFaction.get(fid) ?? [];
   };
 
-  // Collect new rumours into a buffer first so news travels at most one hop per year.
   const pending: { targetFaction: number; item: NewsItem }[] = [];
 
-  for (let fi = 0; fi < aliveFactions.length; fi++) {
-    const f = aliveFactions[fi];
+  for (let fi = 0; fi < senders.length; fi++) {
+    const f = senders[fi];
+    if (f.ended >= 0) continue;
     const items = state.byFaction[f.id];
     if (!items || items.length === 0) continue;
 
-    // Build deterministic sorted recipient list (allies, in-laws, and county neighbours).
     const recipients = new Set<number>(neighboursOf[f.id] ?? []);
     for (const otherStr in f.relations) {
       const otherId = Number(otherStr);
-      if (!aliveFlag[otherId] || otherId === f.id) continue;
+      if (otherId === f.id || !w.factions[otherId] || w.factions[otherId].ended >= 0) continue;
       const rel = f.relations[otherId];
       if (rel.alliance || rel.marriages > 0) recipients.add(otherId);
     }
     if (recipients.size === 0) continue;
     const sortedRecipients = [...recipients].sort((a, b) => a - b);
 
-    // Pre-compute spread chance per recipient for this sender once.
     const recChances = sortedRecipients.map((gId) => {
       const rel = f.relations[gId];
       const friendly = Boolean(rel && (rel.alliance || rel.marriages > 0));
@@ -576,6 +620,7 @@ export function newsStepYear(w: World, T: Tuning): void {
     for (let ii = 0; ii < items.length; ii++) {
       const item = items[ii];
       if (item.hops >= maxHops) continue;
+      if (preventSameYearRelay && item.hops > 0 && item.heardYear >= w.year) continue;
       if (w.year - item.heardYear > spreadWindow) continue;
       if (item.notability < minNotability && item.kind !== 'secluded') continue;
       const nextCert = item.certainty - certDrop;
@@ -589,7 +634,12 @@ export function newsStepYear(w: World, T: Tuning): void {
         const chance = recChances[ri];
         if (chance <= 0) continue;
         const gId = sortedRecipients[ri];
-        if (heardIdx[gId]?.has(item.eventIndex)) continue;
+        let gMap = heardIdx[gId];
+        if (!gMap) {
+          gMap = buildFactionEventMap(state, gId);
+          heardIdx[gId] = gMap;
+        }
+        if (gMap.has(item.eventIndex)) continue;
         if (!roll(chance, w.seed, 'NEWS/spread', w.year, item.id, gId)) continue;
 
         let nextRealm = item.perceivedRealm;
@@ -704,9 +754,33 @@ export function newsStepYear(w: World, T: Tuning): void {
       recordHop(state.stats, entry.item.kind, entry.item.hops, hopCap);
     }
   }
+}
 
-  // ---------------------------------------------------------------- Prune old state
+function pruneFactionList(state: NewsState, fid: number, keepAfter: number, certMin: number, maxItems: number): void {
+  let list = state.byFaction[fid];
+  if (!list || list.length === 0) return;
+  let hasExpired = false;
+  for (let i = 0; i < list.length; i++) {
+    if (list[i].heardYear <= keepAfter || list[i].certainty < certMin) {
+      hasExpired = true;
+      break;
+    }
+  }
+  if (hasExpired) {
+    list = list.filter((item) => item.heardYear > keepAfter && item.certainty >= certMin);
+  }
+  if (list.length > maxItems) {
+    // Keep the most notable, recent, and certain items in a stable order.
+    list.sort((a, b) => b.notability - a.notability || b.heardYear - a.heardYear || b.certainty - a.certainty || b.id - a.id);
+    list.length = maxItems;
+    list.sort((a, b) => a.id - b.id);
+  }
+  state.byFaction[fid] = list;
+}
+
+function pruneWitnessesAndEnded(w: World, T: Tuning, state: NewsState): void {
   const keepAfter = w.year - t(T, 'news.rumour.years');
+  const certMin = t(T, 'news.rumour.certaintyMin');
   const maxItems = t(T, 'news.rumour.maxPerFaction');
 
   if (state.witnesses.length > 0 && state.witnesses[0].year <= keepAfter) {
@@ -717,28 +791,84 @@ export function newsStepYear(w: World, T: Tuning): void {
 
   for (const fidStr in state.byFaction) {
     const fid = Number(fidStr);
-    if (!aliveFlag[fid]) {
+    const f = w.factions[fid];
+    if (!f || f.ended >= 0) {
       delete state.byFaction[fid];
       continue;
     }
-    let list = state.byFaction[fid];
-    let hasExpired = false;
-    for (let i = 0; i < list.length; i++) {
-      if (list[i].heardYear <= keepAfter || list[i].certainty < certMin) {
-        hasExpired = true;
-        break;
-      }
+    pruneFactionList(state, fid, keepAfter, certMin, maxItems);
+  }
+}
+
+/**
+ * Full single-shot yearly pass (kept for direct callers and tests).
+ * Normal ticks use `newsStepXun` via `newsXun` so no single xun spikes.
+ */
+export function newsStepYear(w: World, T: Tuning): void {
+  const state = ensureNewsState(w);
+  const startIdx = state.lastChronicleIndex;
+  const endIdx = w.chronicle.length;
+  state.lastChronicleIndex = endIdx;
+
+  const heardIdx: (Map<number, number> | undefined)[] = new Array(w.factions.length);
+  processEvents(w, T, state, heardIdx, startIdx, endIdx);
+
+  const aliveFactions = w.factions.filter((f) => f.ended < 0);
+  spreadFromFactions(w, T, state, heardIdx, aliveFactions, false);
+  pruneWitnessesAndEnded(w, T, state);
+}
+
+// Ten evenly spaced quiet xuns for witnessing batches (none on 0, 9, 18, 22, 27, or 35).
+const WITNESS_XUNS = new Set([2, 5, 8, 12, 15, 20, 24, 28, 31, 34]);
+
+/**
+ * Per-xun news pass (docs/09 V0): spreads witnessing, rumour relay, and pruning evenly
+ * across the 36 xuns of the year so no tick carries a large spike while keeping yearly
+ * hashes strictly deterministic.
+ */
+export function newsStepXun(w: World, T: Tuning, xun: number): void {
+  const state = ensureNewsState(w);
+  const heardIdx: (Map<number, number> | undefined)[] = new Array(w.factions.length);
+
+  // 1. Witness chronicle events in small batches on 10 quiet xuns (flushing up to xun 34),
+  //    keeping heavy world passes (0, 9, 18, 22, 27) and year-end digest (35) untouched.
+  if (WITNESS_XUNS.has(xun)) {
+    const startIdx = state.lastChronicleIndex;
+    const totalLen = w.chronicle.length;
+    const pending = totalLen - startIdx;
+    if (pending > 0) {
+      const endIdx = xun === XUN_PER_YEAR - 2 ? totalLen : startIdx + Math.min(pending, Math.max(4, Math.ceil(pending / 2)));
+      state.lastChronicleIndex = endIdx;
+      processEvents(w, T, state, heardIdx, startIdx, endIdx);
     }
-    if (hasExpired) {
-      list = list.filter((item) => item.heardYear > keepAfter && item.certainty >= certMin);
+  }
+
+  // 2. Spread rumours for the faction(s) whose quiet xun this is, at most 1 hop per year.
+  const dueFactions: Faction[] = [];
+  for (let i = 0; i < w.factions.length; i++) {
+    const f = w.factions[i];
+    if (f.ended < 0 && spreadXunOf(f.id) === xun) dueFactions.push(f);
+  }
+  if (dueFactions.length > 0) {
+    spreadFromFactions(w, T, state, heardIdx, dueFactions, true);
+    const keepAfter = w.year - t(T, 'news.rumour.years');
+    const certMin = t(T, 'news.rumour.certaintyMin');
+    const maxItems = t(T, 'news.rumour.maxPerFaction');
+    for (let i = 0; i < dueFactions.length; i++) {
+      pruneFactionList(state, dueFactions[i].id, keepAfter, certMin, maxItems);
     }
-    if (list.length > maxItems) {
-      // Keep the most notable, recent, and certain items in a stable order.
-      list.sort((a, b) => b.notability - a.notability || b.heardYear - a.heardYear || b.certainty - a.certainty || b.id - a.id);
-      list.length = maxItems;
-      list.sort((a, b) => a.id - b.id);
+  }
+
+  // 3. Final lightweight housekeeping on xun 34 (and O(factions) ended cleanup on 35):
+  //    keeps ended factions removed and every list within bounds before the yearly hash.
+  if (xun === XUN_PER_YEAR - 2) {
+    pruneWitnessesAndEnded(w, T, state);
+  } else if (xun === XUN_PER_YEAR - 1) {
+    for (const fidStr in state.byFaction) {
+      const fid = Number(fidStr);
+      const f = w.factions[fid];
+      if (!f || f.ended >= 0) delete state.byFaction[fid];
     }
-    state.byFaction[fid] = list;
   }
 }
 
