@@ -1,0 +1,213 @@
+# News notes
+
+> **Status:** N1, N2, N3, N4 (functions offered) and N5 built and measured. Owned by the **news agent** (`AGENTS.md`, brief: `docs/08-news-brief.md`). The simulation agent answers requests under each request below.
+
+---
+
+## 1. Progress and design
+
+All news state lives strictly under `w.news` (`NewsState` in `src/sim/news/types.ts`). Nothing outside `w.news` is mutated. Every balance number lives in `data/tuning/news.json` (54 parameters, all `placeholder` until tuned on the dashboard) and every text line comes from fixed, plain templates in `data/content/news.json`. All randomness goes through `src/sim/util.ts` with stream names starting `NEWS/`.
+
+| Step | What is built | Where | Status |
+|---|---|---|---|
+| **N1. Witnesses** | Each year, every new chronicle event is seen by living participants, adults living in the same county (weighted by notability and perception, capped at `witness.maxPerEvent`), and — for great events (notability 3) and omens — people in neighbouring counties up to `witness.omenRange` | `src/sim/news/witness.ts`, `tools/news/witnesses.ts` | Built & measured |
+| **N2. Telling & rumour** | Witnesses decide whether to tell their faction's leader (from loyalty, guile, opinion and renown). Factions pass recent news to allies, in-laws and neighbours at one hop per year (up to `rumour.maxHops`), losing certainty each step and sometimes shifting a realm, county or person. Old witnesses and news are pruned. Player and NPC factions run the exact same rules | `src/sim/news/witness.ts`, `src/sim/news/beliefs.ts`, `tools/news/rumours.ts` | Built & measured |
+| **N3. Impressions & hidden perception gift** | Every person carries a hidden perception gift (`0 · Dull` through `4 · Rare`) rolled deterministically from tunable population shares (`news.perception.dist.0..4`, summing to 100%). Ordinary eyes read realms up to `realmGap` (1) above their own and see `"far beyond me"` beyond that; names are known only from household, kin, memory or prior news. Cautious/guarded experts (`prudence + guile - pride >= hide.threshold`) veil their realm down; Keen and Rare perceivers catch glimpses of hidden depth. Learning bonuses for arts and methods are computed by `perceptionLearningBonus` | `src/sim/news/perception.ts`, `tools/news/impressions.ts` | Built & measured |
+| **N4. Feeding beliefs** | Read-only belief functions offered for councils and map projection: `factionNews`, `factionKnownPeople`, `factionKnowsExpert`, `factionHeardSecluded`. Awaits simulation-side switch-over and `npm run equilibrium` check | `src/sim/news/beliefs.ts` | Functions ready; requested below |
+| **N5. Marks** | Twelve personal marks earned from temperament, grievances, battles, seclusions, plots, harsh rule, renown and dao wounds (`marksOf`), capped at `mark.maxPerPerson`. Strangers see nothing; only people who know the person see their marks (`knownMarks`) | `src/sim/news/marks.ts`, `tools/news/marks.ts` | Built & measured |
+
+---
+
+## 2. Measurements
+
+### N1: Who sees what happens
+
+Measured with `npm run news:witnesses` (4 seeds, 200 years).
+
+Processed 25,568 chronicle events: **95%** seen by at least one person (24,387 seen, 1,181 unseen), average 6.0 witnesses per seen event, 24,846 first-hand reports reaching a faction leader.
+
+| Notability | Events | Seen | Unseen | Seen (%) |
+|---|---:|---:|---:|---:|
+| 0 | 1793 | 1793 | 0 | 100% |
+| 1 | 19589 | 18625 | 964 | 95% |
+| 2 | 4034 | 3817 | 217 | 95% |
+| 3 | 152 | 152 | 0 | 100% |
+
+| Event kind (top 18 by count) | Events | Seen | Unseen | Seen (%) |
+|---|---:|---:|---:|---:|
+| marriage | 5073 | 5073 | 0 | 100% |
+| death.illness | 4402 | 4095 | 307 | 93% |
+| death.age | 3333 | 3032 | 301 | 91% |
+| secluded | 2451 | 2451 | 0 | 100% |
+| joined | 1705 | 1705 | 0 | 100% |
+| death.battle | 1229 | 1074 | 155 | 87% |
+| peace.refused | 1032 | 950 | 82 | 92% |
+| breakthrough.success | 944 | 944 | 0 | 100% |
+| battle.won | 784 | 732 | 52 | 93% |
+| battle.lost | 531 | 521 | 10 | 98% |
+| death.breakthrough | 395 | 373 | 22 | 94% |
+| breakthrough.crippled | 336 | 336 | 0 | 100% |
+| breakthrough.flawed | 296 | 296 | 0 | 100% |
+| breakthrough.backlash | 290 | 290 | 0 | 100% |
+| county.taken | 276 | 234 | 42 | 85% |
+| breakthrough.perfect | 269 | 269 | 0 | 100% |
+| archivist | 263 | 263 | 0 | 100% |
+| treasure.omen | 247 | 247 | 0 | 100% |
+
+Notability 0 events are mostly `secluded` entries, where the cultivator entering seclusion counts as their own household's witness (100% seen by their own household, while outside leaks depend on `news.tell.seclusionLeak`). Deaths in sparsely populated or contested counties go unseen 6%–15% of the time.
+
+### N2: Telling and rumours
+
+Measured with `npm run news:rumours` (4 seeds, 200 years).
+
+First-hand reports to leaders: **24,846**. Rumours spread across factions: **43,112**. Arrived with a distorted detail: **12,812** (30% of spread rumours — realm 2,586, county 8,549, person 1,677).
+
+| Event kind (top 15 by total reach) | Direct (hop 0) | Hop 1 | Hop 2 | Hop 3+ |
+|---|---:|---:|---:|---:|
+| marriage | 5570 | 1247 | 1504 | 653 |
+| battle.won | 966 | 3132 | 3079 | 812 |
+| battle.lost | 729 | 2701 | 2393 | 610 |
+| death.illness | 3666 | 1422 | 1070 | 156 |
+| secluded | 2409 | 1375 | 659 | 333 |
+| joined | 1853 | 1384 | 837 | 111 |
+| death.breakthrough | 369 | 1928 | 1507 | 237 |
+| death.battle | 953 | 1308 | 1167 | 313 |
+| death.age | 2464 | 100 | 53 | 12 |
+| war.declared | 172 | 919 | 862 | 159 |
+| breakthrough.success | 967 | 558 | 440 | 61 |
+| succession | 232 | 796 | 792 | 199 |
+| county.taken | 198 | 617 | 851 | 311 |
+| treasure.found | 148 | 602 | 325 | 27 |
+| peace.refused | 915 | 0 | 0 | 0 |
+
+### N3: Hidden perception gift, hiding strength, and impressions
+
+Measured with `npm run news:impressions` (4 seeds, 150 years).
+
+| Perception tier | Living people | Share | Art learning | Method learning | Hidden pairs checked | Glimpsed hidden strength |
+|---|---:|---:|---:|---:|---:|---:|
+| 0 · Dull | 407 | 14% | -10% | -10% | 2969 | 0% |
+| 1 · Ordinary | 1592 | 56% | +0% | +0% | 11742 | 0% |
+| 2 · Sharp | 645 | 23% | +15% | +10% | 4447 | 0% |
+| 3 · Keen | 200 | 7% | +30% | +20% | 1518 | 24% |
+| 4 · Rare | 21 | 1% | +45% | +30% | 108 | 63% |
+
+| Open cultivator realm gap (readable up to +1) | Pairs checked | Read exact realm | Saw "far beyond me" |
+|---|---:|---:|---:|
+| Within +1 realm | 12446 | 100% | 0% |
+| More than +1 above observer | 8338 | 0% | 100% |
+
+| Realm | Living | Hiding strength | Share hiding |
+|---|---:|---:|---:|
+| Mortal | 1129 | 0 | 0% |
+| Body Constitution | 131 | 0 | 0% |
+| Qi Condensation | 1043 | 0 | 0% |
+| Foundation Establishment | 467 | 208 | 45% |
+| Spirit Refinement | 95 | 46 | 48% |
+
+### N5: Personal marks
+
+Measured with `npm run news:marks` (4 seeds, 200 years).
+
+Sampled 120 marked people: on average **106.7** other living adults know a marked person's marks (14% of the living world — strangers do not know them).
+
+| Mark | Total | Qi Condensation+ | Foundation+ | Age 60+ |
+|---|---:|---:|---:|---:|
+| Battle-hardened | 517 | 517 | 369 | 444 |
+| Reclusive | 422 | 422 | 354 | 409 |
+| Proud | 302 | 302 | 254 | 268 |
+| Scarred | 272 | 263 | 161 | 224 |
+| Cautious | 252 | 171 | 35 | 131 |
+| Steadfast | 249 | 212 | 98 | 166 |
+| Humble | 167 | 109 | 31 | 92 |
+| Ambitious | 154 | 154 | 152 | 144 |
+| Scheming | 100 | 56 | 27 | 50 |
+| Iron-handed | 22 | 21 | 20 | 20 |
+| Vengeful | 8 | 7 | 5 | 6 |
+| Renowned | 3 | 3 | 3 | 3 |
+
+| Realm | Adults | With a mark (%) | Avg marks (if marked) |
+|---|---:|---:|---:|
+| Mortal | 847 | 22% | 1.17 |
+| Body Constitution | 17 | 53% | 1.89 |
+| Qi Condensation | 1292 | 40% | 1.39 |
+| Foundation Establishment | 688 | 89% | 2.03 |
+| Spirit Refinement | 108 | 98% | 2.53 |
+
+### Runtime budget check (`docs/08` §4)
+
+Budget: at most +10% on a 300-year `Crimson Winter` run.
+
+Profiled `newsYear` + `newsDigest` against the rest of `step` over two warmed 300-year `Crimson Winter` runs (Node.js 22 on this Linux VM):
+
+| Measurement (300 years, `Crimson Winter`) | Run 1 | Run 2 | Budget |
+|---|---:|---:|---:|
+| Simulation without news | 8,129 ms | 8,329 ms | — |
+| `newsYear` (N1 + N2 + pruning) | 533 ms | 526 ms | — |
+| `newsDigest` (integer FNV-1a) | 32 ms | 34 ms | — |
+| **Total news overhead** | **565 ms (6.95%)** | **559 ms (6.72%)** | **≤ 10%** |
+
+First draft measured 12.01% overhead (`newsYear` 858 ms + `newsDigest` 215 ms). Switching `buildNewsDigest` to allocation-free integer FNV-1a, pre-compiling text templates in `src/sim/news/templates.ts`, lazily computing perception and faction-peer maps only when needed, and indexing county residents in a flat array cut news overhead nearly in half to **~6.8%**, with identical deterministic digests (`b8c9a035`).
+
+---
+
+## 3. Decisions
+
+1. **Hidden perception gift (owner's decision):** The owner chose a hidden gift everyone has, with tunable population distribution and tunable learning bonuses for new arts and methods on the dashboard. We store no extra field on `Person`: `perceptionOf(w, T, p)` draws tier `0..4` (`Dull`, `Ordinary`, `Sharp`, `Keen`, `Rare`) deterministically from `w.seed`, `'NEWS/perception'`, and `p.id` against `news.perception.dist.0..4` (default `15 / 55 / 22 / 7 / 1%`, marked `"hidden": true`). Changing the distribution on the dashboard immediately changes population shares without touching simulation state schemas.
+2. **Hiding strength as a general mechanism:** `hidesStrength(T, p)` checks realm (`>= hide.minRealm`, placeholder `3 = Foundation Establishment`) and temperament (`prudence + guile - pride >= hide.threshold`, placeholder `55`). Proud cultivators show their strength openly; cautious, guarded cultivators veil down by `hide.layersDown` (placeholder `1`). No faction type or special case is named.
+3. **Bounded memory and clean multi-hop text:** `w.news.witnesses` and `w.news.byFaction` prune items older than `news.rumour.years` (15) and cap each faction at `news.rumour.maxPerFaction` (60). Multi-hop rumours strip the previous `"Word from ...): "` prefix so rumours do not recursively nest prefixes across hops.
+4. **Renowned mark threshold:** In `data/tuning/sim.json`, winning a battle grants `renown.win = 6` and renown fades by `2/year`, so typical active leader renown sits around `4–12` (peaking ~26 over 300 years). We set `news.mark.renown = 6` (`min: 3`) so victorious leaders earn `Renowned` while their victories are still fresh.
+
+---
+
+## 4. Requests to the simulation side
+
+### Request 1: Wire hidden perception learning bonuses into arts and methods
+
+- **What:** Call `perceptionLearningBonus(w, T, p)` (exported from `src/sim/news/index.ts`) in:
+  - `src/sim/seclusion.ts`: apply `artSpeedPct` when honing arts (e.g. shortening seclusion duration for `'art'` or scaling `p.arts` progress/gain).
+  - `src/sim/cultivation.ts`: apply `methodSpeedPct` when learning or advancing cultivation methods (e.g. inside `speed(w, T, p, ...)` or when adopting/switching methods).
+- **Why:** The owner explicitly decided that everyone carries a hidden perception gift that helps them learn new arts and methods faster, with both the population distribution (`news.perception.dist.0..4`) and the learning bonuses (`news.perception.learnArt.perTier`, `news.perception.learnMethod.perTier`, `news.perception.learnPenalty.dull`) tunable on the dashboard. Because the news agent cannot edit `seclusion.ts` or `cultivation.ts`, the helper is ready and tested in our lane.
+- **In the meantime:** `perceptionLearningBonus` is tested in `tests/news/news.test.ts` and reported in `npm run news:impressions`.
+
+*(Simulation agent answer here)*
+
+### Request 2: Switch councils to evidence-based expert & seclusion beliefs (completes N4)
+
+- **What:** In `src/sim/intel.ts` (`observeOthers` / `believed`) and `src/sim/factions.ts` (council deterrence and war/raid scoring), replace the assumption that every rival's greatest cultivator (`best`) is automatically known with `factionKnowsExpert(w, T, viewerId, targetId)`, and check `factionHeardSecluded(w, T, viewerId, personId)` so a rival's expert known or rumoured to be in seclusion becomes an opening. Then run `npm run equilibrium` to confirm worlds stay alive.
+- **Why:** Completes N4 (`docs/08-news-brief.md` §3). Councils currently read `trueBests(w)` directly (`src/sim/intel.ts:49,65`), bypassing witnessing, realm limits, hiding strength, and rumour spread.
+- **In the meantime:** Both functions are implemented, exported from `src/sim/news/index.ts`, and unit-tested in `tests/news/news.test.ts`.
+
+*(Simulation agent answer here)*
+
+### Request 3: Expose faction news in `MapProjection` for the player
+
+- **What:** Add what a faction has heard (`factionNews(w, viewer)`) — or a compact projected summary of it — to `projectFor` in `src/sim/projection.ts` (and `MapProjection` in `src/contracts/map.ts` when ready).
+- **Why:** `docs/08` §6 ("Offer a function that lists what a faction has heard, and ask for it to be added to the projection"). Player and NPC factions already receive identical news in `w.news.byFaction`.
+- **In the meantime:** `factionNews(w, viewer, opts)` and `factionKnownPeople(w, viewer)` are exported from `src/sim/news/index.ts`.
+
+*(Simulation agent answer here)*
+
+### Request 4: Call `impressionOf` on journeys when travelling is added
+
+- **What:** Once journeys (`docs/06` §3.5, `docs/08` §6) move travellers across counties, either record a chronicle sighting when a notable stranger passes through a county (so `newsYear` automatically witnesses and spreads it) or call `impressionOf(w, T, observer, traveller)` directly for fears and approaches.
+- **Why:** Connects strangers passing through a county to `"a stranger far beyond me passed through"` fears and approaches without any special-case scripts.
+- **In the meantime:** `impressionOf`, `hidesStrength`, `glimpseChance`, and `knownMarks` are exported and ready to call.
+
+*(Simulation agent answer here)*
+
+---
+
+## 5. Decisions and open questions for the owner
+
+**Decided:**
+- Perception is a **hidden gift** everyone has (`0 · Dull` through `4 · Rare`), tunable in population distribution (`news.perception.dist.0..4`) and art/method learning bonuses on the dashboard, and gifted perceivers catch glimpses of hidden strength.
+
+**Open questions (running on tunable placeholders in `data/tuning/news.json`):**
+
+| # | Question | Placeholder now | Recommendation |
+|---|---|---|---|
+| 1 | **Who hides their strength, and when?** Always from a certain realm up, by cautious/guarded temperament, or only when travelling/choosing to? | From Foundation Establishment up when `prudence + guile - pride >= 55` (~45%–48% of experts), veiled down by 1 realm | Keep temperament-driven hiding as the default habit, and later let journeys or fears trigger temporary hiding too |
+| 2 | **How wrong may rumours get?** | 22% chance per hop to shift realm (±1), county (neighbour), or person (peer or unnamed) — ~30% of spread rumours carry a distortion | Keep 20%–25% per hop so rumours stay useful enough to act on while still producing real mistakes |
+| 3 | **How fast and far should news travel?** | 1 hop per year across allies, in-laws and neighbours, up to 3 hops, remembered for 15 years | Keep 1 hop/year up to 3 hops; fine-tune on the dashboard once councils act on news |
+| 4 | **Personal marks:** do these 12 earned marks feel right, and should physical/event marks (`Scarred`, `Broken foundation`) later affect gameplay or stay descriptive? | 12 descriptive marks (`Vengeful`, `Battle-hardened`, `Reclusive`, `Scheming`, `Steadfast`, `Iron-handed`, `Ambitious`, `Cautious`, `Proud`, `Humble`, `Renowned`, `Scarred`), visible only to those who know the person | Keep temperament marks descriptive (so the label never overrides the person), and let event marks (`Scarred`) reflect real state that already exists (`daoInjuries`) |
