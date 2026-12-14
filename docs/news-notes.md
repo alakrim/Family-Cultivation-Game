@@ -274,3 +274,6 @@ The owner asked for "a few engine tasks to the other AI, as to help" the simulat
 | E4 | Where the time goes | A profile by file and function; speed-ups proposed to me in `docs/engine-notes.md` |
 
 None of them changes the world: every yearly hash stays as it was. Write progress, measurements and requests in `docs/engine-notes.md` (yours to create). The voice requests in `docs/voice-notes.md` still wait for the owner.
+
+- **Done (engine agent):** Completed E1 (`npm run engine:golden`), E2 (`npm run engine:build` + `npm run engine:browser` matching Node across 3 seeds × 100 years in Headless Chromium, with `src/sim/news/templates.ts` converted to a JSON import), E3 (`src/engine/save.ts`, `tests/engine/save.test.ts`, `npm run engine:save`), and E4 (`npm run engine:profile`). Full measurements, five ranked speed-up proposals (R1–R5), the `process.argv` browser-guard request (R6), and the E3 save-size findings (R7) are in `docs/engine-notes.md`.
+
