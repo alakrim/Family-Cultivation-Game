@@ -8,13 +8,25 @@
 // Every number is a placeholder for the owner to tune on the dashboard.
 
 import type { Person, World } from './types.ts';
-import { REALM_KEYS } from './types.ts';
 import { below, clamp, div, rand } from './util.ts';
-import { t, type Tuning } from './tuning.ts';
+import { t, perRealm, knobs, type Tuning } from './tuning.ts';
 import { age, alive } from './people.ts';
 import { heldTreasure } from './treasures.ts';
 import { record } from './chronicle.ts';
 import { perceptionLearningBonus } from './news/index.ts';
+
+// The numbers read most here, once per tuning (engine-notes R3).
+const knob = knobs([
+  'seclusion.wounds.chance',
+  'seclusion.bottleneck.heart',
+  'treasure.minRealm',
+  'seclusion.bottleneck.chance',
+  'seclusion.atWar',
+  'seclusion.art.max',
+  'life.adultAge',
+  'seclusion.wounds.heal',
+  'seclusion.recordRealm',
+]);
 
 export type SeclusionWhy = 'wounds' | 'bottleneck' | 'art' | 'gains';
 
@@ -30,7 +42,9 @@ export function awayYears(w: World, p: Person): number {
   return 0;
 }
 
-const atWall = (T: Tuning, p: Person) => p.layer >= t(T, `layers.${REALM_KEYS[p.realm]}`) && p.progress >= 1000;
+const LAYERS = perRealm('layers');
+const CHANCE = perRealm('seclusion.chance');
+const atWall = (T: Tuning, p: Person) => p.layer >= LAYERS(T)(p.realm) && p.progress >= 1000;
 
 /** Leaders and stewards: those whose people need them at hand. */
 function posts(w: World): Set<number> {
@@ -42,21 +56,22 @@ function posts(w: World): Set<number> {
 
 /** Why `p` would withdraw this year, if they would. */
 function reason(w: World, T: Tuning, p: Person, holdsPost: boolean): SeclusionWhy | null {
+  const K = knob(T);
   const roll = (k: string) => rand(w.seed, 'SECLUSION', k, w.year, p.id) % 100;
   const q = p.personality;
-  if ((p.woundedUntil ?? -1) > w.year && roll('wounds') < t(T, 'seclusion.wounds.chance')) return 'wounds';
+  if ((p.woundedUntil ?? -1) > w.year && roll('wounds') < K['seclusion.wounds.chance']) return 'wounds';
   // At the wall and not ready to cross: the prudent withdraw to prepare.
-  const ready = p.nextAttempt <= w.year && p.heartDemons <= t(T, 'seclusion.bottleneck.heart');
-  const blocked = p.realm >= t(T, 'treasure.minRealm') && !heldTreasure(w, p);
-  if (atWall(T, p) && !ready && !blocked && roll('bottleneck') < div(t(T, 'seclusion.bottleneck.chance') * (50 + div(q.prudence, 2)), 100)) return 'bottleneck';
+  const ready = p.nextAttempt <= w.year && p.heartDemons <= K['seclusion.bottleneck.heart'];
+  const blocked = p.realm >= K['treasure.minRealm'] && !heldTreasure(w, p);
+  if (atWall(T, p) && !ready && !blocked && roll('bottleneck') < div(K['seclusion.bottleneck.chance'] * (50 + div(q.prudence, 2)), 100)) return 'bottleneck';
   if (holdsPost) return null;
   // Otherwise, to grow: the more ambitious and the higher the realm, the likelier; less in war.
-  let chance = div(t(T, `seclusion.chance.${REALM_KEYS[p.realm]}`) * (50 + div(q.ambition, 2)), 100);
+  let chance = div(CHANCE(T)(p.realm) * (50 + div(q.ambition, 2)), 100);
   const f = p.faction >= 0 ? w.factions[p.faction] : null;
-  if (f && Object.values(f.relations).some((r) => r.war)) chance = div(chance * t(T, 'seclusion.atWar'), 100);
+  if (f && Object.values(f.relations).some((r) => r.war)) chance = div(chance * K['seclusion.atWar'], 100);
   if (roll('grow') >= chance) return null;
   // Honing an art draws the proud and the hard; small gains draw the ambitious and the careful.
-  const art = (p.arts ?? 0) < t(T, 'seclusion.art.max') ? q.pride + q.ruthlessness : 0;
+  const art = (p.arts ?? 0) < K['seclusion.art.max'] ? q.pride + q.ruthlessness : 0;
   const gains = q.ambition + q.prudence;
   return rand(w.seed, 'SECLUSION/which', w.year, p.id) % Math.max(1, art + gains) < art ? 'art' : 'gains';
 }
@@ -75,6 +90,7 @@ const PHRASE: Record<SeclusionWhy, string> = { wounds: 'to heal their wounds', b
  * everyone by default.
  */
 export function seclusion(w: World, T: Tuning, who: readonly Person[] = w.living): void {
+  const K = knob(T);
   const held = posts(w);
   for (const p of who) {
     if (!alive(p)) continue;
@@ -82,7 +98,7 @@ export function seclusion(w: World, T: Tuning, who: readonly Person[] = w.living
     if (s) {
       const done = s.until <= w.year || (s.why === 'wounds' && !((p.woundedUntil ?? -1) > w.year)) || (s.why === 'bottleneck' && !atWall(T, p));
       if (done) {
-        if (s.why === 'art' && s.until <= w.year) p.arts = Math.min(t(T, 'seclusion.art.max'), (p.arts ?? 0) + artGain(w, T, p));
+        if (s.why === 'art' && s.until <= w.year) p.arts = Math.min(K['seclusion.art.max'], (p.arts ?? 0) + artGain(w, T, p));
         delete p.secluded;
       } else {
         calm(T, p);
@@ -90,17 +106,17 @@ export function seclusion(w: World, T: Tuning, who: readonly Person[] = w.living
         continue;
       }
     }
-    if (!p.rooted || p.journey || p.realm < 2 || p.realm >= 6 || age(w, p) < t(T, 'life.adultAge')) continue;
+    if (!p.rooted || p.journey || p.realm < 2 || p.realm >= 6 || age(w, p) < K['life.adultAge']) continue;
     const why = reason(w, T, p, held.has(p.id));
     if (!why) continue;
     const until = w.year + years(w, T, p, why);
     p.secluded = { why, since: w.year, until };
     // A wound heals faster in seclusion.
-    if (why === 'wounds') p.woundedUntil = Math.min(p.woundedUntil!, w.year + Math.max(1, div((p.woundedUntil! - w.year) * (100 - t(T, 'seclusion.wounds.heal')), 100)));
+    if (why === 'wounds') p.woundedUntil = Math.min(p.woundedUntil!, w.year + Math.max(1, div((p.woundedUntil! - w.year) * (100 - K['seclusion.wounds.heal']), 100)));
     calm(T, p);
     w.stats[`seclusion.${why}`] = (w.stats[`seclusion.${why}`] ?? 0) + 1;
     w.stats['seclusion.years'] = (w.stats['seclusion.years'] ?? 0) + 1;
-    if (p.realm >= t(T, 'seclusion.recordRealm')) record(w, 'secluded', { people: [p.id], factions: [p.faction], county: p.county, x: PHRASE[why], notability: p.realm >= 4 ? 1 : 0 });
+    if (p.realm >= K['seclusion.recordRealm']) record(w, 'secluded', { people: [p.id], factions: [p.faction], county: p.county, x: PHRASE[why], notability: p.realm >= 4 ? 1 : 0 });
   }
 }
 

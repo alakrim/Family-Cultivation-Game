@@ -6,7 +6,7 @@
 import type { Decision, DecisionOption, Faction, Person, World } from './types.ts';
 import { TRAITS, REALM_KEYS, XUN_PER_YEAR } from './types.ts';
 import { cursor, div, clamp, rand } from './util.ts';
-import { t, type Tuning, DEFAULT_SIM_TUNING } from './tuning.ts';
+import { t, knobs, type Tuning, DEFAULT_SIM_TUNING } from './tuning.ts';
 import { age, alive, members, newPerson, rollRoots, fullName } from './people.ts';
 import { record } from './chronicle.ts';
 import { relation, foundFamily, remember, die, takenInBy, enrol, grievance } from './life.ts';
@@ -24,37 +24,129 @@ import { hear } from './reports.ts';
 import { absent, awayYears } from './seclusion.ts';
 import { undergo } from './temper.ts';
 
+// The numbers the council and the year read most, once per tuning (engine-notes R3).
+const knob = knobs([
+  'council.noise',
+  'decision.edgeCap',
+  'decision.kinInTarget',
+  'duel.minRealm',
+  'decision.peril.away',
+  'decision.peril.outmatched',
+  'decision.peril.duel',
+  'decision.peril.self',
+  'duel.devastation',
+  'decision.peril.doubt',
+  'decision.peril.withdrawn',
+  'decision.consolidate.base',
+  'decision.consolidate.lossPerDeath',
+  'decision.consolidate.unrest',
+  'decision.expand.value',
+  'decision.raid.lootCap',
+  'decision.raid.loot',
+  'decision.raid.base',
+  'decision.raid.edge',
+  'decision.raid.shortage',
+  'decision.acceptRatio',
+  'decision.war.ongoing',
+  'decision.war.prize',
+  'decision.war.base',
+  'decision.war.edge',
+  'decision.peace.base',
+  'decision.peace.shortage',
+  'decision.peace.perYearAtWar',
+  'decision.peace.lossPerDeath',
+  'decision.peace.edge',
+  'decision.ally.base',
+  'decision.ally.threat',
+  'decision.recruit.base',
+  'decision.recruit.understaffed',
+  'recruit.cost',
+  'recruit.youths',
+  'decision.peril.unknown',
+  'decision.peril.prudence',
+  'decision.consolidate.prudence',
+  'decision.expand.ambition',
+  'decision.expand.greed',
+  'decision.expand.prudence',
+  'decision.raid.greed',
+  'decision.raid.ruthlessness',
+  'decision.raid.prudence',
+  'decision.raid.grudge',
+  'decision.raid.relation',
+  'decision.war.ambition',
+  'decision.war.ruthlessness',
+  'decision.war.pride',
+  'decision.war.prudence',
+  'decision.war.grudge',
+  'decision.war.relation',
+  'decision.peace.prudence',
+  'decision.peace.pride',
+  'decision.peace.grudge',
+  'decision.peace.ruthlessness',
+  'decision.ally.prudence',
+  'decision.ally.loyalty',
+  'decision.ally.relation',
+  'decision.ally.pride',
+  'decision.recruit.ambition',
+  'reach.freeDays',
+  'schism.minRealm',
+  'dissent.unheard',
+  'dissent.contempt',
+  'dissent.decay',
+  'relation.feudFloor',
+  'relation.decay',
+  'admire.aweYoungAge',
+  'admire.aweMin',
+  'admire.aweShare',
+  'opinion.spouse',
+  'opinion.parent',
+  'opinion.sibling',
+  'opinion.sameFaction',
+  'opinion.alike',
+  'opinion.unlikeStep',
+  'family.bloodBond',
+  'provision.regard',
+  'legitimacy.regent',
+  'legitimacy.marriedIn',
+  'legitimacy.raisedElsewhere',
+]);
+const veinWorth = knobs(['vein.worth']);
+
 const living = (w: World, f: number) => members(w, f);
 const ownCounties = (w: World, f: number) => w.counties.filter((c) => c.owner === f).map((c) => c.id);
-const countyValue = (w: World, T: Tuning, id: number) => w.geo.counties[id].fertility + w.counties[id].veins.reduce((a, v) => a + v.grade * v.grade * t(T, 'vein.worth'), 0);
+const countyValue = (w: World, T: Tuning, id: number) => {
+  const worth = veinWorth(T)['vein.worth'];
+  return w.geo.counties[id].fertility + w.counties[id].veins.reduce((a, v) => a + v.grade * v.grade * worth, 0);
+};
 
 // ------------------------------------------------------------------ people
 
 /** What one person thinks of another: kinship, likeness of character, and memories. */
 export function opinion(w: World, a: Person, b: Person): number {
+  const K = knob(T0);
   let o = 0;
-  if (a.spouse === b.id) o += t(T0, 'opinion.spouse');
-  if (a.father === b.id || a.mother === b.id || b.father === a.id || b.mother === a.id) o += t(T0, 'opinion.parent');
-  else if ((a.father >= 0 && a.father === b.father) || (a.mother >= 0 && a.mother === b.mother)) o += t(T0, 'opinion.sibling');
-  if (a.faction === b.faction && a.faction >= 0) o += t(T0, 'opinion.sameFaction');
+  if (a.spouse === b.id) o += K['opinion.spouse'];
+  if (a.father === b.id || a.mother === b.id || b.father === a.id || b.mother === a.id) o += K['opinion.parent'];
+  else if ((a.father >= 0 && a.father === b.father) || (a.mother >= 0 && a.mother === b.mother)) o += K['opinion.sibling'];
+  if (a.faction === b.faction && a.faction >= 0) o += K['opinion.sameFaction'];
   let diff = 0;
   for (const k of TRAITS) diff += Math.abs(a.personality[k] - b.personality[k]);
-  o += t(T0, 'opinion.alike') - div(diff, t(T0, 'opinion.unlikeStep'));
+  o += K['opinion.alike'] - div(diff, K['opinion.unlikeStep']);
   for (const m of a.memories) if (m.person === b.id) o += m.weight;
   const f = a.faction >= 0 ? w.factions[a.faction] : null;
   // Of one blood: a family's own think better of each other from the start.
-  if (f && f.kind === 'family' && b.faction === f.id && isBlood(w, a, f) && isBlood(w, b, f)) o += t(T0, 'family.bloodBond');
+  if (f && f.kind === 'family' && b.faction === f.id && isBlood(w, a, f) && isBlood(w, b, f)) o += K['family.bloodBond'];
   if (f && f.leader === b.id) {
     o -= a.dissent;
     // The leader's record: victories and a rising name, or defeats and the dead.
     o += renownRegard(w, T0, a, f);
     // And whether the house provides: plenty makes people content, hunger makes them sour.
-    o += div((f.provision ?? 0) * t(T0, 'provision.regard'), 100);
+    o += div((f.provision ?? 0) * K['provision.regard'], 100);
     // A family's own blood think less of a head who is not of it, or was not raised under its roof.
     if (f.kind === 'family' && isBlood(w, a, f)) {
       const legit = f.tenure?.legitimacy ?? 2;
-      if (legit === 0) o -= (f.tenure?.regentFor ?? -1) >= 0 ? t(T0, 'legitimacy.regent') : t(T0, 'legitimacy.marriedIn');
-      else if (legit === 1) o -= t(T0, 'legitimacy.raisedElsewhere');
+      if (legit === 0) o -= (f.tenure?.regentFor ?? -1) >= 0 ? K['legitimacy.regent'] : K['legitimacy.marriedIn'];
+      else if (legit === 1) o -= K['legitimacy.raisedElsewhere'];
     }
   }
   return o;
@@ -155,17 +247,18 @@ function options(w: World, T: Tuning, f: Faction, people: Person[], near: number
 
 /** One councillor's scores: their personality and memories, the faction's situation. */
 function score(w: World, T: Tuning, f: Faction, p: Person, o: DecisionOption, s: Situation, key: number): number {
+  const K = knob(T);
   const q = p.personality;
-  const pc = (trait: number, id: string) => div(trait * t(T, id), 100);
-  const noise = (rand(w.seed, 'COUNCIL/noise', key, p.id, o.kind, o.target) % (2 * t(T, 'council.noise') + 1)) - t(T, 'council.noise');
+  const pc = (trait: number, id: keyof typeof K) => div(trait * K[id], 100);
+  const noise = (rand(w.seed, 'COUNCIL/noise', key, p.id, o.kind, o.target) % (2 * K['council.noise'] + 1)) - K['council.noise'];
   const theirs = o.target >= 0 && o.kind !== 'expand' ? s.powers.get(o.target) ?? 0 : 0;
   // Strength says whether a fight can be won, not whether it is worth having: its pull is capped, its warning is not.
-  const edge = Math.min(t(T, 'decision.edgeCap'), theirs + s.own > 0 ? div(div(s.own * 1000, s.own + theirs) - 500, 100) : 0);
+  const edge = Math.min(K['decision.edgeCap'], theirs + s.own > 0 ? div(div(s.own * 1000, s.own + theirs) - 500, 100) : 0);
   const share = theirs + s.own > 0 ? div(s.own * 100, s.own + theirs) : 50;
   const rel = o.target >= 0 && o.kind !== 'expand' ? f.relations[o.target]?.value ?? 0 : 0;
   const g = o.target >= 0 && o.kind !== 'expand' ? grudge(T, p, o.target) : 0;
   // No one likes to send swords against their own parents, children, siblings or spouse.
-  const kin = o.target >= 0 && o.kind !== 'expand' && o.kind !== 'consolidate' && o.kind !== 'recruit' ? kinIn(w, p, o.target) * t(T, 'decision.kinInTarget') : 0;
+  const kin = o.target >= 0 && o.kind !== 'expand' && o.kind !== 'consolidate' && o.kind !== 'recruit' ? kinIn(w, p, o.target) * K['decision.kinInTarget'] : 0;
   // Peril at the heights: a rival's greatest cultivator, as far as we have seen or heard of them.
   // Outmatched, we would be cut down; matched, our best must fight theirs, the land fought over is
   // laid waste, and even the winner may be wounded. The one who would have to fight weighs it most.
@@ -178,22 +271,22 @@ function score(w: World, T: Tuning, f: Faction, p: Person, o: DecisionOption, s:
   let ruin = 0;
   const ex = (o.kind === 'raid' || o.kind === 'war') && o.target >= 0 ? s.experts.get(o.target) : undefined;
   if (ex) {
-    const theirBest = ex.beyond ? Math.max(s.best + 1, t(T, 'duel.minRealm')) : ex.realm;
+    const theirBest = ex.beyond ? Math.max(s.best + 1, K['duel.minRealm']) : ex.realm;
     const seat = w.factions[o.target].seat;
     const home = s.fields.get(o.target) === seat;
-    if (theirBest < t(T, 'duel.minRealm') && !s.here.has(seat)) {
+    if (theirBest < K['duel.minRealm'] && !s.here.has(seat)) {
       peril = div(s.prior * pc(q.prudence, 'decision.peril.unknown'), 100);
-      if (!home) peril = div(peril * t(T, 'decision.peril.away'), 100);
-    } else if (theirBest >= t(T, 'duel.minRealm')) {
-      if (s.best < theirBest) peril = t(T, 'decision.peril.outmatched') + pc(q.prudence, 'decision.peril.prudence');
+      if (!home) peril = div(peril * K['decision.peril.away'], 100);
+    } else if (theirBest >= K['duel.minRealm']) {
+      if (s.best < theirBest) peril = K['decision.peril.outmatched'] + pc(q.prudence, 'decision.peril.prudence');
       else if (s.best === theirBest) {
-        peril = t(T, 'decision.peril.duel') + pc(q.prudence, 'decision.peril.prudence') + (p.id === s.champion ? t(T, 'decision.peril.self') : 0);
-        if (home) ruin = t(T, 'duel.devastation');
+        peril = K['decision.peril.duel'] + pc(q.prudence, 'decision.peril.prudence') + (p.id === s.champion ? K['decision.peril.self'] : 0);
+        if (home) ruin = K['duel.devastation'];
       }
-      if (!home) peril = div(peril * t(T, 'decision.peril.away'), 100);
-      const doubt = t(T, 'decision.peril.doubt');
+      if (!home) peril = div(peril * K['decision.peril.away'], 100);
+      const doubt = K['decision.peril.doubt'];
       const sure = doubt + div((100 - doubt) * ex.certainty, 100);
-      const open = 100 - div((100 - t(T, 'decision.peril.withdrawn')) * ex.withdrawn, 100);
+      const open = 100 - div((100 - K['decision.peril.withdrawn']) * ex.withdrawn, 100);
       const weight = div(sure * open, 100);
       peril = div(peril * weight, 100);
       ruin = div(ruin * weight, 100);
@@ -202,33 +295,33 @@ function score(w: World, T: Tuning, f: Faction, p: Person, o: DecisionOption, s:
   let u = -peril;
   switch (o.kind) {
     case 'consolidate':
-      u = t(T, 'decision.consolidate.base') + pc(q.prudence, 'decision.consolidate.prudence') + s.losses * t(T, 'decision.consolidate.lossPerDeath') + div(s.unrest * t(T, 'decision.consolidate.unrest'), 100);
+      u = K['decision.consolidate.base'] + pc(q.prudence, 'decision.consolidate.prudence') + s.losses * K['decision.consolidate.lossPerDeath'] + div(s.unrest * K['decision.consolidate.unrest'], 100);
       break;
     case 'expand':
-      u = pc(q.ambition, 'decision.expand.ambition') + pc(q.greed, 'decision.expand.greed') + pc(q.prudence, 'decision.expand.prudence') + div(countyValue(w, T, o.target), 10) * t(T, 'decision.expand.value');
+      u = pc(q.ambition, 'decision.expand.ambition') + pc(q.greed, 'decision.expand.greed') + pc(q.prudence, 'decision.expand.prudence') + div(countyValue(w, T, o.target), 10) * K['decision.expand.value'];
       break;
     case 'raid':
       // Loot within reach, as far as the raider can guess it, times the chance of getting it.
-      const loot = div(Math.min((s.intel.get(o.target) ?? believed(w, T, f, o.target)).stones, t(T, 'decision.raid.lootCap')) * t(T, 'decision.raid.loot') * share, 100000);
-      u += t(T, 'decision.raid.base') + loot + pc(q.greed, 'decision.raid.greed') + pc(q.ruthlessness, 'decision.raid.ruthlessness') + pc(q.prudence, 'decision.raid.prudence') + pc(g, 'decision.raid.grudge') + edge * t(T, 'decision.raid.edge') + pc(rel, 'decision.raid.relation') + (s.shortage ? t(T, 'decision.raid.shortage') : 0);
-      if (share < t(T, 'decision.acceptRatio')) u -= 1000;
+      const loot = div(Math.min((s.intel.get(o.target) ?? believed(w, T, f, o.target)).stones, K['decision.raid.lootCap']) * K['decision.raid.loot'] * share, 100000);
+      u += K['decision.raid.base'] + loot + pc(q.greed, 'decision.raid.greed') + pc(q.ruthlessness, 'decision.raid.ruthlessness') + pc(q.prudence, 'decision.raid.prudence') + pc(g, 'decision.raid.grudge') + edge * K['decision.raid.edge'] + pc(rel, 'decision.raid.relation') + (s.shortage ? K['decision.raid.shortage'] : 0);
+      if (share < K['decision.acceptRatio']) u -= 1000;
       break;
     case 'war': {
-      const ongoing = f.relations[o.target]?.war ? t(T, 'decision.war.ongoing') : 0;
+      const ongoing = f.relations[o.target]?.war ? K['decision.war.ongoing'] : 0;
       // What could be won, less what a fight between experts would leave of it.
-      const prize = div(div((s.prizes.get(o.target) ?? 0) * (100 - ruin), 100) * t(T, 'decision.war.prize') * share, 1000);
-      u += t(T, 'decision.war.base') + ongoing + prize + pc(q.ambition, 'decision.war.ambition') + pc(q.ruthlessness, 'decision.war.ruthlessness') + pc(q.pride, 'decision.war.pride') + pc(q.prudence, 'decision.war.prudence') + pc(g, 'decision.war.grudge') + edge * t(T, 'decision.war.edge') + pc(rel, 'decision.war.relation');
-      if (share < t(T, 'decision.acceptRatio') && !ongoing) u -= 1000;
+      const prize = div(div((s.prizes.get(o.target) ?? 0) * (100 - ruin), 100) * K['decision.war.prize'] * share, 1000);
+      u += K['decision.war.base'] + ongoing + prize + pc(q.ambition, 'decision.war.ambition') + pc(q.ruthlessness, 'decision.war.ruthlessness') + pc(q.pride, 'decision.war.pride') + pc(q.prudence, 'decision.war.prudence') + pc(g, 'decision.war.grudge') + edge * K['decision.war.edge'] + pc(rel, 'decision.war.relation');
+      if (share < K['decision.acceptRatio'] && !ongoing) u -= 1000;
       break;
     }
     case 'peace':
-      u = t(T, 'decision.peace.base') + (s.shortage ? t(T, 'decision.peace.shortage') : 0) + (w.year - (f.relations[o.target]?.warSince ?? w.year)) * t(T, 'decision.peace.perYearAtWar') + pc(q.prudence, 'decision.peace.prudence') + s.losses * t(T, 'decision.peace.lossPerDeath') + pc(q.pride, 'decision.peace.pride') + pc(g, 'decision.peace.grudge') + pc(q.ruthlessness, 'decision.peace.ruthlessness') + edge * t(T, 'decision.peace.edge');
+      u = K['decision.peace.base'] + (s.shortage ? K['decision.peace.shortage'] : 0) + (w.year - (f.relations[o.target]?.warSince ?? w.year)) * K['decision.peace.perYearAtWar'] + pc(q.prudence, 'decision.peace.prudence') + s.losses * K['decision.peace.lossPerDeath'] + pc(q.pride, 'decision.peace.pride') + pc(g, 'decision.peace.grudge') + pc(q.ruthlessness, 'decision.peace.ruthlessness') + edge * K['decision.peace.edge'];
       break;
     case 'ally':
-      u = t(T, 'decision.ally.base') + pc(q.prudence, 'decision.ally.prudence') + pc(q.loyalty, 'decision.ally.loyalty') + pc(rel, 'decision.ally.relation') + pc(q.pride, 'decision.ally.pride') + s.threat * t(T, 'decision.ally.threat');
+      u = K['decision.ally.base'] + pc(q.prudence, 'decision.ally.prudence') + pc(q.loyalty, 'decision.ally.loyalty') + pc(rel, 'decision.ally.relation') + pc(q.pride, 'decision.ally.pride') + s.threat * K['decision.ally.threat'];
       break;
     case 'recruit': {
-      u = t(T, 'decision.recruit.base') + pc(q.ambition, 'decision.recruit.ambition') + (s.cultivators < 8 ? t(T, 'decision.recruit.understaffed') : 0) + (f.stones >= t(T, 'recruit.cost') * t(T, 'recruit.youths') ? 0 : -200);
+      u = K['decision.recruit.base'] + pc(q.ambition, 'decision.recruit.ambition') + (s.cultivators < 8 ? K['decision.recruit.understaffed'] : 0) + (f.stones >= K['recruit.cost'] * K['recruit.youths'] ? 0 : -200);
       break;
     }
   }
@@ -1078,6 +1171,7 @@ function desert(w: World, T: Tuning, f: Faction, people: Person[]): boolean {
  * of them, after the shared-foe pass that `commonEnemies` does once a year.
  */
 export function factionYear(w: World, T: Tuning, xun?: number): void {
+  const K = knob(T);
   if (xun === undefined) commonEnemies(w, T);
   for (const f of w.factions) {
     if (f.ended >= 0 || (xun !== undefined && decisionXun(f) !== xun)) continue;
@@ -1129,31 +1223,31 @@ export function factionYear(w: World, T: Tuning, xun?: number): void {
     standIn(w, T, f);
     appointStewards(w, T, f, people);
     const heard = new Set(council(w, T, f, people).map((s) => s.p.id));
-    const farAway = new Set(w.counties.filter((c) => c.owner === f.id && hasSteward(w, c) && distanceToSeat(w, c.id) > t(T, 'reach.freeDays')).map((c) => c.steward));
+    const farAway = new Set(w.counties.filter((c) => c.owner === f.id && hasSteward(w, c) && distanceToSeat(w, c.id) > K['reach.freeDays']).map((c) => c.steward));
     const head = w.people[f.leader];
     for (const p of people) {
-      if (!heard.has(p.id) && p.realm >= t(T, 'schism.minRealm')) p.dissent += div(Math.max(0, p.personality.ambition - p.personality.loyalty) * t(T, 'dissent.unheard') * (farAway.has(p.id) ? 2 : 1), 100);
+      if (!heard.has(p.id) && p.realm >= K['schism.minRealm']) p.dissent += div(Math.max(0, p.personality.ambition - p.personality.loyalty) * K['dissent.unheard'] * (farAway.has(p.id) ? 2 : 1), 100);
       // Contempt: thinking poorly of the leader (defeats, the dead, old wrongs) breeds restlessness.
       // Dissent itself is left out of that judgement, so it cannot feed on itself.
       if (p.id !== head.id) {
         const regard = opinion(w, p, head) + p.dissent;
-        if (regard < 0) p.dissent += div(-regard * t(T, 'dissent.contempt'), 100);
+        if (regard < 0) p.dissent += div(-regard * K['dissent.contempt'], 100);
       }
-      p.dissent = Math.max(0, p.dissent - t(T, 'dissent.decay'));
+      p.dissent = Math.max(0, p.dissent - K['dissent.decay']);
     }
     nameHeir(w, T, f, people);
     challenge(w, T, f, people);
     people = living(w, f.id);
     for (const r of Object.values(f.relations)) {
-      if (r.value > t(T, 'relation.feudFloor') && !r.war) r.value += r.value > 0 ? -Math.min(r.value, t(T, 'relation.decay')) : Math.min(-r.value, t(T, 'relation.decay'));
+      if (r.value > K['relation.feudFloor'] && !r.war) r.value += r.value > 0 ? -Math.min(r.value, K['relation.decay']) : Math.min(-r.value, K['relation.decay']);
     }
     plots(w, T, f, people);
     if (f.ended >= 0 || !alive(w.people[f.leader])) continue;
     fadeRenown(T, f);
     // When most of the young hold the leader in awe, the chronicle notes it, once a leader.
-    const young = living(w, f.id).filter((p) => p.realm >= 1 && age(w, p) < t(T, 'admire.aweYoungAge'));
+    const young = living(w, f.id).filter((p) => p.realm >= 1 && age(w, p) < K['admire.aweYoungAge']);
     const rapt = young.filter((p) => devoted(w, p, f)).length;
-    if (!f.tenure.revered && rapt >= t(T, 'admire.aweMin') && rapt * 100 >= young.length * t(T, 'admire.aweShare')) {
+    if (!f.tenure.revered && rapt >= K['admire.aweMin'] && rapt * 100 >= young.length * K['admire.aweShare']) {
       f.tenure.revered = true;
       record(w, 'awe', { people: [f.leader], factions: [f.id], notability: 2 });
     }

@@ -4,7 +4,7 @@
 // faction settles its year and decides on its own xun, and the world's own yearly
 // passes each have a xun of their own.
 
-import type { Person, World } from './types.ts';
+import type { World } from './types.ts';
 import { XUN_PER_YEAR } from './types.ts';
 import { hashString } from './util.ts';
 import { dueOn } from './people.ts';

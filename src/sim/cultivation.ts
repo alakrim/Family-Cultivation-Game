@@ -2,9 +2,9 @@
 // world's true laws (docs/01 §5, docs/03 §6.8).
 
 import type { Element, Person, Realm, Vein, World } from './types.ts';
-import { REALM_KEYS, REALM_NAMES, CROSSING_INTO } from './types.ts';
+import { REALM_NAMES, CROSSING_INTO } from './types.ts';
 import { cursor, div, clamp } from './util.ts';
-import { t, type Tuning } from './tuning.ts';
+import { t, perRealm, knobs, type Tuning } from './tuning.ts';
 import { age, alive, depthIn, lifespanFor } from './people.ts';
 import { record } from './chronicle.ts';
 import { die } from './life.ts';
@@ -19,7 +19,35 @@ import { modifiers, resolveBreakthrough } from '../../tools/breakthrough.mjs';
 // @ts-ignore
 import { odds } from '../../tools/ascent.mjs';
 
-const ROOT_SPEED = (T: Tuning, depth: number) => (depth <= 0 ? t(T, 'roots.speed.neutral') : t(T, `roots.speed.depth${Math.min(depth, 5)}`));
+// The numbers read most here, once per tuning (engine-notes R3).
+const knob = knobs([
+  'cultivation.veinPerGrade',
+  'cultivation.opposedVein',
+  'cultivation.shortage',
+  'seclusion.gains.speed',
+  'journey.cultivation',
+  'cultivation.minSpeed',
+  'cultivation.perComprehension',
+  'treasure.minRealm',
+  'cultivation.qiFromAge',
+  'attempt.retryYears',
+  'attempt.lifeLeftOnCrossing',
+  'attempt.backlash.progress',
+  'attempt.backlash.heartDemons',
+  'attempt.crippled.daoInjuries',
+  'attempt.crippled.layers',
+  'attempt.crippled.retryTimes',
+  'attempt.deviation.heartDemons',
+]);
+
+const rootSpeeds = new WeakMap<Tuning, number[]>();
+const ROOT_SPEED = (T: Tuning, depth: number) => {
+  let v = rootSpeeds.get(T);
+  if (!v) rootSpeeds.set(T, (v = [0, 1, 2, 3, 4, 5].map((d) => t(T, d ? `roots.speed.depth${d}` : 'roots.speed.neutral'))));
+  return v[depth <= 0 ? 0 : Math.min(depth, 5)];
+};
+const LAYERS = perRealm('layers');
+const YEARS_PER_LAYER = perRealm('yearsPerLayer');
 
 /**
  * Time spent ruling, in percent (docs/05 §6.2). A leader rules the seat, more for every county
@@ -76,6 +104,7 @@ export function rulingShare(w: World, T: Tuning, p: Person): number {
 
 /** This year's cultivation speed in percent, from roots, vein, resources, talent and the time left from ruling. */
 export function speed(w: World, T: Tuning, p: Person, vein: Element | null, ruling = 0): number {
+  const K = knob(T);
   if (p.realm < 2) return 100;
   let s = ROOT_SPEED(T, depthIn(p, p.method));
   if (vein && p.method) {
@@ -87,31 +116,31 @@ export function speed(w: World, T: Tuning, p: Person, vein: Element | null, ruli
       if (v) break;
     }
     const rel = veinRelation(w.laws, vein, p.method);
-    if (rel === 'matching' && v) s = div(s * (100 + v.grade * t(T, 'cultivation.veinPerGrade')), 100);
-    else if (rel === 'opposed') s = div(s * t(T, 'cultivation.opposedVein'), 100);
+    if (rel === 'matching' && v) s = div(s * (100 + v.grade * K['cultivation.veinPerGrade']), 100);
+    else if (rel === 'opposed') s = div(s * K['cultivation.opposedVein'], 100);
   }
   const short = p.faction < 0 || w.factions[p.faction].shortage;
-  if (short) s = div(s * t(T, 'cultivation.shortage'), 100);
+  if (short) s = div(s * K['cultivation.shortage'], 100);
   s = div(s * (100 - ruling), 100);
-  if (secluded(w, p) && p.secluded!.why === 'gains') s = div(s * (100 + t(T, 'seclusion.gains.speed')), 100);
-  if (p.journey) s = div(s * t(T, 'journey.cultivation'), 100);
-  return Math.max(t(T, 'cultivation.minSpeed'), div(s * (100 + p.comprehension * t(T, 'cultivation.perComprehension')), 100));
+  if (secluded(w, p) && p.secluded!.why === 'gains') s = div(s * (100 + K['seclusion.gains.speed']), 100);
+  if (p.journey) s = div(s * K['journey.cultivation'], 100);
+  return Math.max(K['cultivation.minSpeed'], div(s * (100 + p.comprehension * K['cultivation.perComprehension']), 100));
 }
 
 /** A year of cultivation, on each person's own xun. `who`: those whose xun it is (docs/02 §4); everyone by default. */
 export function cultivate(w: World, T: Tuning, who: readonly Person[] = w.living): void {
+  const K = knob(T);
   for (const p of who) {
     if (!alive(p) || p.realm < 1 || !p.rooted) continue;
     if (p.realm >= 6) continue;
     const vein = p.realm >= 2 && !p.journey ? chosenVein(w, p) : null; // no vein on the road
     observeYear(w, T, p, vein);
-    const key = REALM_KEYS[p.realm];
-    const layers = t(T, `layers.${key}`);
+    const layers = LAYERS(T)(p.realm);
     if (p.layer >= layers && p.progress >= 1000) continue; // at the wall: waiting to break through
-    p.progress += div(1000 * speed(w, T, p, vein, rulingShare(w, T, p)), 100 * t(T, `yearsPerLayer.${key}`));
+    p.progress += div(1000 * speed(w, T, p, vein, rulingShare(w, T, p)), 100 * YEARS_PER_LAYER(T)(p.realm));
     while (p.progress >= 1000 && p.layer < layers) {
       // From Spirit Refinement up, each layer needs a rare treasure of one's element (docs/05 §6.3).
-      if (p.realm >= t(T, 'treasure.minRealm') && !useTreasure(w, p)) {
+      if (p.realm >= K['treasure.minRealm'] && !useTreasure(w, p)) {
         p.progress = 1000;
         break;
       }
@@ -166,19 +195,20 @@ function wantsToTry(w: World, T: Tuning, p: Person, chance: number): boolean {
 
 /** Those at the wall try to cross, on their own xun, after cultivating. `who`: as for `cultivate`. */
 export function breakthroughs(w: World, T: Tuning, who: readonly Person[] = w.living): void {
+  const K = knob(T);
   for (const p of who) {
     if (!alive(p) || !p.rooted || p.realm < 1 || p.realm >= 6 || p.journey) continue; // no crossing on the road
-    const layers = t(T, `layers.${REALM_KEYS[p.realm]}`);
+    const layers = LAYERS(T)(p.realm);
     if (p.layer < layers || p.progress < 1000 || w.year < p.nextAttempt) continue;
     const target = (p.realm + 1) as Realm;
     const crossing = CROSSING_INTO[target]!;
-    if (target === 2 && age(w, p) < t(T, 'cultivation.qiFromAge')) continue;
+    if (target === 2 && age(w, p) < K['cultivation.qiFromAge']) continue;
     // Above Spirit Refinement, a crossing needs a rare treasure of one's element, and a seat (docs/05 §6.3).
-    const needsItem = p.realm >= t(T, 'treasure.minRealm');
+    const needsItem = p.realm >= K['treasure.minRealm'];
     if (needsItem && !heldTreasure(w, p)) continue;
     const seat = seatGate(w, T, p, target);
     if (seat === null) {
-      p.nextAttempt = w.year + t(T, 'attempt.retryYears');
+      p.nextAttempt = w.year + K['attempt.retryYears'];
       continue;
     }
     const vein = p.realm >= 2 ? chosenVein(w, p) : null;
@@ -211,27 +241,27 @@ export function breakthroughs(w: World, T: Tuning, who: readonly Person[] = w.li
       p.realm = target;
       p.layer = 1;
       p.progress = 0;
-      p.lifespan = Math.max(p.lifespan, age(w, p) + t(T, 'attempt.lifeLeftOnCrossing'), lifespanFor(w, T, target, p.id, 'ascend'));
+      p.lifespan = Math.max(p.lifespan, age(w, p) + K['attempt.lifeLeftOnCrossing'], lifespanFor(w, T, target, p.id, 'ascend'));
       if (r.outcome === 'flawed') p.daoInjuries++;
       if (seat === 'main' || seat === 'lesser') takeSeat(w, p, seat);
       undergo(p, 'breakthrough.crossed');
       if (notability) record(w, r.outcome === 'flawed' ? 'breakthrough.flawed' : r.outcome === 'perfect' ? 'breakthrough.perfect' : 'breakthrough.success', { people: [p.id], county: p.county, x: realmName, y: target >= 4 ? 'Heaven and earth stirred for days.' : '', notability });
     } else if (r.outcome === 'backlash') {
-      p.progress = t(T, 'attempt.backlash.progress');
-      p.heartDemons = clamp(p.heartDemons + t(T, 'attempt.backlash.heartDemons'), 0, 100);
-      p.nextAttempt = w.year + t(T, 'attempt.retryYears');
+      p.progress = K['attempt.backlash.progress'];
+      p.heartDemons = clamp(p.heartDemons + K['attempt.backlash.heartDemons'], 0, 100);
+      p.nextAttempt = w.year + K['attempt.retryYears'];
       undergo(p, 'breakthrough.failed');
       if (notability) record(w, 'breakthrough.backlash', { people: [p.id], county: p.county, x: realmName, notability: notability - 1 || 1 });
     } else {
-      p.daoInjuries += t(T, 'attempt.crippled.daoInjuries');
-      p.layer = Math.max(1, p.layer - t(T, 'attempt.crippled.layers'));
+      p.daoInjuries += K['attempt.crippled.daoInjuries'];
+      p.layer = Math.max(1, p.layer - K['attempt.crippled.layers']);
       p.progress = 0;
-      p.nextAttempt = w.year + t(T, 'attempt.crippled.retryTimes') * t(T, 'attempt.retryYears');
+      p.nextAttempt = w.year + K['attempt.crippled.retryTimes'] * K['attempt.retryYears'];
       undergo(p, 'breakthrough.crippled');
       if (notability) record(w, 'breakthrough.crippled', { people: [p.id], county: p.county, x: realmName, notability });
     }
     if (r.deviated) {
-      p.heartDemons = clamp(p.heartDemons + t(T, 'attempt.deviation.heartDemons'), 0, 100);
+      p.heartDemons = clamp(p.heartDemons + K['attempt.deviation.heartDemons'], 0, 100);
       undergo(p, 'deviation'); // the mind goes astray: harder and rasher (temper.deviation.*)
       w.stats.deviations = (w.stats.deviations ?? 0) + 1;
     }

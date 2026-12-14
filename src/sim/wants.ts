@@ -12,7 +12,7 @@
 import type { Aim, Person, World } from './types.ts';
 import { REALM_KEYS } from './types.ts';
 import { clamp, div } from './util.ts';
-import { t, type Tuning } from './tuning.ts';
+import { t, perRealm, type Tuning } from './tuning.ts';
 import { age, alive } from './people.ts';
 import { opinion } from './factions.ts';
 import { grievance, grudgesAgainst } from './grudges.ts';
@@ -32,16 +32,14 @@ const pc = (v: number, percent: number) => div(v * percent, 100);
 // Every want.* and fear.* number, read once per tuning (this runs for everyone, every year).
 type Knobs = Record<string, number>;
 const knobsOf = new WeakMap<Tuning, Knobs>();
+const LAYERS = perRealm('layers');
+const YEARS_PER_LAYER = perRealm('yearsPerLayer');
 function knobs(T: Tuning): Knobs {
   let K = knobsOf.get(T);
   if (!K) {
     K = {};
     for (const id of KNOBS) K[id] = t(T, id);
     K['treasure.minRealm'] = t(T, 'treasure.minRealm');
-    for (const key of REALM_KEYS.slice(1, 6)) {
-      K[`layers.${key}`] = t(T, `layers.${key}`);
-      K[`yearsPerLayer.${key}`] = t(T, `yearsPerLayer.${key}`);
-    }
     knobsOf.set(T, K);
   }
   return K;
@@ -93,9 +91,8 @@ const KNOBS = [
 
 /** Years until the next realm at the pace they grow now, as they would reckon it. `pace` is a percent of the usual pace. */
 export function yearsToNextRealm(w: World, T: Tuning, p: Person, pace = speed(w, T, p, null)): number {
-  const key = REALM_KEYS[p.realm];
-  const remaining = Math.max(0, (t(T, `layers.${key}`) - p.layer) * 1000 + (1000 - p.progress)); // permille of a layer
-  return div(remaining * 100 * t(T, `yearsPerLayer.${key}`), 1000 * Math.max(1, pace));
+  const remaining = Math.max(0, (LAYERS(T)(p.realm) - p.layer) * 1000 + (1000 - p.progress)); // permille of a layer
+  return div(remaining * 100 * YEARS_PER_LAYER(T)(p.realm), 1000 * Math.max(1, pace));
 }
 
 /** How the rest of the world stands toward a person, worked out for those weighed on this xun. */
@@ -130,9 +127,8 @@ function fearsOf(w: World, T: Tuning, K: Knobs, p: Person, cx: Context): Held<Fe
   if (p.rooted && p.realm >= 1 && p.realm < 6) {
     const left = p.lifespan - age(w, p);
     // At the slowest pace there is (cultivation.minSpeed), would it take longer than the years left? Only then reckon it.
-    const key = REALM_KEYS[p.realm];
-    const remaining = Math.max(0, (K[`layers.${key}`] - p.layer) * 1000 + (1000 - p.progress));
-    const need = div(remaining * 100 * K[`yearsPerLayer.${key}`], 1000 * K['cultivation.minSpeed']) > left ? yearsToNextRealm(w, T, p) : 0;
+    const remaining = Math.max(0, (LAYERS(T)(p.realm) - p.layer) * 1000 + (1000 - p.progress));
+    const need = div(remaining * 100 * YEARS_PER_LAYER(T)(p.realm), 1000 * K['cultivation.minSpeed']) > left ? yearsToNextRealm(w, T, p) : 0;
     if (need > left) {
       const short = clamp(div((need - Math.max(0, left)) * 100, Math.max(1, need)), 0, 100);
       out.push({ kind: 'early_death', weight: div(short * (K['fear.death.base'] + pc(q.ambition, K['fear.death.ambition'])), 100), target: -1 });
@@ -166,7 +162,7 @@ function wantsOf(w: World, T: Tuning, K: Knobs, p: Person, fears: Held<FearKind>
   const out: Held<WantKind>[] = [];
   // The next realm: ambition and zeal, more the nearer they are, more when time runs short.
   if (p.rooted && p.realm >= 1 && p.realm < 6) {
-    const layers = K[`layers.${REALM_KEYS[p.realm]}`];
+    const layers = LAYERS(T)(p.realm);
     const near = clamp(div(((p.layer - 1) * 1000 + p.progress) * 100, layers * 1000), 0, 100);
     const far = K['want.realm.far'];
     let weight = div((pc(q.ambition, K['want.realm.ambition']) + pc(q.zeal, K['want.realm.zeal'])) * (far + pc(near, 100 - far)), 100);

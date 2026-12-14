@@ -6,8 +6,15 @@
 
 import type { Faction, Person, World } from './types.ts';
 import { clamp, div } from './util.ts';
-import { t, type Tuning } from './tuning.ts';
+import { t, knobs, type Tuning } from './tuning.ts';
 import { age } from './people.ts';
+
+// The numbers read most here, once per tuning (engine-notes R3).
+const knob = knobs([
+  'admire.base',
+  'admire.youthAge',
+  'admire.zealPercent',
+]);
 
 /** Add to (or take from) the current leader's renown. */
 export function acclaim(T: Tuning, f: Faction, delta: number): void {
@@ -24,7 +31,8 @@ export function fadeRenown(T: Tuning, f: Faction): void {
 
 /** How strongly `p` feels their leader's renown, in percent: the young and the zealous most. */
 export function admiration(w: World, T: Tuning, p: Person): number {
-  return t(T, 'admire.base') + Math.max(0, t(T, 'admire.youthAge') - age(w, p)) + div(p.personality.zeal * t(T, 'admire.zealPercent'), 100);
+  const K = knob(T);
+  return K['admire.base'] + Math.max(0, K['admire.youthAge'] - age(w, p)) + div(p.personality.zeal * K['admire.zealPercent'], 100);
 }
 
 /** What the leader's renown adds to `p`'s opinion of them. */

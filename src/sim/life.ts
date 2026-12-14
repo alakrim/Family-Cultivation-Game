@@ -3,15 +3,42 @@
 // while each family acts on what it believes about it.
 
 import type { Element, Faction, Person, Realm, World } from './types.ts';
-import { REALM_KEYS } from './types.ts';
 import { cursor, rand, roll, div, clamp } from './util.ts';
-import { t, type Tuning } from './tuning.ts';
+import { t, perRealm, knobs, type Tuning } from './tuning.ts';
 import { age, alive, setFaction, rootCount, newPerson, marry, isCloseKin, inheritPersonality, rollRootCount, randomElement, rollRoots, fullName, strongest } from './people.ts';
 import { record } from './chronicle.ts';
 import { grievance, noteMemory } from './grudges.ts';
 import { upbringing, observeBirthOf, factionInheritance, raiseBeliefs } from './knowledge.ts';
 import { surname, givenName } from './names.ts';
 import { undergo } from './temper.ts';
+
+// The numbers read most here, once per tuning (engine-notes R3).
+const DEATH = perRealm('death');
+const FERTILE_UNTIL = perRealm('fertileUntil');
+const BIRTH = perRealm('birth');
+const POWER = perRealm('power');
+const knob = knobs([
+  'birth.fromAge',
+  'birth.femalePercent',
+  'marriage.acceptAbove',
+  'marriage.namePride',
+  'marriage.perFaction',
+  'marriage.maxGap',
+  'marriage.gapPerAge',
+  'marriage.commonerPride',
+  'marriage.commonerHunger',
+  'marriage.commonerChance',
+  'marriage.rogueChance',
+  'marriage.perRealm',
+  'marriage.ageGapStep',
+  'marriage.relationStep',
+  'marriage.ambitionStep',
+  'marriage.weakerPercent',
+  'marriage.prideStep',
+  'marriage.commonerPrideStep',
+  'marriage.prosperityPull',
+  'marriage.noise',
+]);
 
 const law = (w: World, id: string) => w.laws.laws.find((l: any) => l.id === id)?.params;
 
@@ -68,7 +95,7 @@ export function deaths(w: World, T: Tuning): void {
   for (const p of w.living) {
     if (!alive(p)) continue;
     if (age(w, p) >= p.lifespan) die(w, T, p, 'age');
-    else if (rand(w.seed, 'DEATH', w.year, p.id) % 1000 < t(T, `death.${REALM_KEYS[p.realm]}`)) die(w, T, p, 'illness');
+    else if (rand(w.seed, 'DEATH', w.year, p.id) % 1000 < DEATH(T)(p.realm)) die(w, T, p, 'illness');
   }
 }
 
@@ -122,12 +149,13 @@ function householdSurname(w: World, father: Person, mother: Person, faction: num
 }
 
 export function births(w: World, T: Tuning): void {
+  const K = knob(T);
   const mothers = w.living.filter((p) => alive(p) && p.female && p.spouse >= 0 && alive(w.people[p.spouse]));
   for (const mother of mothers) {
     const father = w.people[mother.spouse];
     const lower = Math.min(mother.realm, father.realm) as Realm;
-    if (age(w, mother) < t(T, 'birth.fromAge') || age(w, mother) > t(T, `fertileUntil.${REALM_KEYS[mother.realm]}`)) continue;
-    if (rand(w.seed, 'BIRTH', w.year, mother.id) % 1000 >= t(T, `birth.${REALM_KEYS[lower]}`)) continue;
+    if (age(w, mother) < K['birth.fromAge'] || age(w, mother) > FERTILE_UNTIL(T)(mother.realm)) continue;
+    if (rand(w.seed, 'BIRTH', w.year, mother.id) % 1000 >= BIRTH(T)(lower)) continue;
     const key = rand(w.seed, 'BIRTH/key', w.year, mother.id);
     const order = mother.children.length + 1;
     const roots = childRoots(w, T, father, mother, order, key);
@@ -143,7 +171,7 @@ export function births(w: World, T: Tuning): void {
     }
     const child = newPerson(w, T, {
       surname: householdSurname(w, father, mother, mother.faction),
-      female: roll(t(T, 'birth.femalePercent'), w.seed, 'BIRTH/sex', key),
+      female: roll(K['birth.femalePercent'], w.seed, 'BIRTH/sex', key),
       born: w.year,
       faction: mother.faction,
       county: mother.county,
@@ -185,14 +213,14 @@ const canMarry = (w: World, T: Tuning, p: Person) => alive(p) && age(w, p) >= t(
 
 function factionPower(w: World, T: Tuning, f: number): number {
   let s = 0;
-  for (const p of w.living) if (p.faction === f && alive(p) && p.realm >= 1) s += t(T, `power.${REALM_KEYS[p.realm]}`);
+  for (const p of w.living) if (p.faction === f && alive(p) && p.realm >= 1) s += POWER(T)(p.realm);
   return s;
 }
 
 /** Every faction's power at once: one pass over the people. */
 function powers(w: World, T: Tuning): number[] {
   const s = w.factions.map(() => 0);
-  for (const p of w.living) if (p.faction >= 0 && alive(p) && p.realm >= 1) s[p.faction] += t(T, `power.${REALM_KEYS[p.realm]}`);
+  for (const p of w.living) if (p.faction >= 0 && alive(p) && p.realm >= 1) s[p.faction] += POWER(T)(p.realm);
   return s;
 }
 
@@ -221,19 +249,20 @@ function household(w: World, a: Person, b: Person): number | null {
 
 /** How the head of `judge`'s faction values a match for their member `own` with `other`. */
 function matchScore(w: World, T: Tuning, own: Person, other: Person, judge: Person | null, keyBase: number, power: number[], doctrine = own.faction >= 0 ? factionInheritance(w.factions[own.faction]) : 'father'): number {
+  const K = knob(T);
   const pers = judge?.personality ?? own.personality;
   const f = own.faction >= 0 ? w.factions[own.faction] : null;
   const passes = doctrine === 'father' ? !other.female : doctrine === 'mother' ? other.female : true;
-  let s = rootCount(other) * t(T, passes ? 'marriage.rootPass' : 'marriage.rootOther') + other.realm * t(T, 'marriage.perRealm') - div(Math.abs(age(w, own) - age(w, other)), t(T, 'marriage.ageGapStep'));
+  let s = rootCount(other) * t(T, passes ? 'marriage.rootPass' : 'marriage.rootOther') + other.realm * K['marriage.perRealm'] - div(Math.abs(age(w, own) - age(w, other)), K['marriage.ageGapStep']);
   if (other.faction >= 0 && other.faction !== own.faction && f) {
     const rel = f.relations[other.faction]?.value ?? 0;
-    s += div(rel, t(T, 'marriage.relationStep')) + div(pers.ambition, t(T, 'marriage.ambitionStep'));
-    if (power[other.faction] * 100 < power[own.faction] * t(T, 'marriage.weakerPercent')) s -= div(pers.pride, t(T, 'marriage.prideStep'));
+    s += div(rel, K['marriage.relationStep']) + div(pers.ambition, K['marriage.ambitionStep']);
+    if (power[other.faction] * 100 < power[own.faction] * K['marriage.weakerPercent']) s -= div(pers.pride, K['marriage.prideStep']);
   }
-  if (other.faction < 0 && other.realm < 2) s -= div(pers.pride, t(T, 'marriage.commonerPrideStep')); // a commoner
+  if (other.faction < 0 && other.realm < 2) s -= div(pers.pride, K['marriage.commonerPrideStep']); // a commoner
   // A prospering house draws suitors; one in hard times does not.
-  if (other.faction >= 0 && other.faction !== own.faction) s += div((w.factions[other.faction].provision ?? 0) * t(T, 'marriage.prosperityPull'), 100);
-  const noise = t(T, 'marriage.noise');
+  if (other.faction >= 0 && other.faction !== own.faction) s += div((w.factions[other.faction].provision ?? 0) * K['marriage.prosperityPull'], 100);
+  const noise = K['marriage.noise'];
   return s + (rand(w.seed, 'MATCH/noise', keyBase, other.id) % (2 * noise + 1)) - noise;
 }
 
@@ -302,23 +331,24 @@ export function relation(w: World, a: number, b: number) {
 }
 
 export function marriages(w: World, T: Tuning): void {
+  const K = knob(T);
   const single = w.living.filter((p) => canMarry(w, T, p));
   const taken = new Set<number>();
   const power = powers(w, T);
-  const bar = (h: Faction | null) => t(T, 'marriage.acceptAbove') + (h ? div(Math.max(0, h.provision ?? 0) * t(T, 'marriage.namePride'), 100) : 0);
+  const bar = (h: Faction | null) => K['marriage.acceptAbove'] + (h ? div(Math.max(0, h.provision ?? 0) * K['marriage.namePride'], 100) : 0);
   for (const f of w.factions) {
     if (f.ended >= 0) continue;
     const judge = f.leader >= 0 ? w.people[f.leader] : null;
     const doctrine = factionInheritance(f);
     const mine = single.filter((p) => p.faction === f.id && !taken.has(p.id)).sort((a, b) => a.born - b.born || a.id - b.id);
-    for (const own of mine.slice(0, t(T, 'marriage.perFaction'))) {
+    for (const own of mine.slice(0, K['marriage.perFaction'])) {
       if (taken.has(own.id)) continue;
       const key = rand(w.seed, 'MATCH', w.year, own.id);
       let best: Person | null = null;
       let bestScore = -1000;
       for (const other of single) {
         if (taken.has(other.id) || other.female === own.female || other.id === own.id) continue;
-        if (Math.abs(age(w, own) - age(w, other)) > Math.max(t(T, 'marriage.maxGap'), div(age(w, own), t(T, 'marriage.gapPerAge')))) continue;
+        if (Math.abs(age(w, own) - age(w, other)) > Math.max(K['marriage.maxGap'], div(age(w, own), K['marriage.gapPerAge']))) continue;
         if (other.faction >= 0 && other.faction !== own.faction) {
           const r = f.relations[other.faction];
           if (r && (r.war || r.value < 0)) continue;
@@ -345,9 +375,9 @@ export function marriages(w: World, T: Tuning): void {
       // Otherwise, a match from among the commoners of the county. A prosperous house is slow to
       // allow it; a hungry one has no room for another mouth; one who means to marry out will not.
       const prov = f.provision ?? 0;
-      const pride = 100 - div(Math.max(0, prov) * t(T, 'marriage.commonerPride'), 100);
-      const hunger = 100 - div(Math.max(0, -prov) * t(T, 'marriage.commonerHunger'), 100);
-      const commoner = div(div(t(T, 'marriage.commonerChance') * pride, 100) * hunger, 100);
+      const pride = 100 - div(Math.max(0, prov) * K['marriage.commonerPride'], 100);
+      const hunger = 100 - div(Math.max(0, -prov) * K['marriage.commonerHunger'], 100);
+      const commoner = div(div(K['marriage.commonerChance'] * pride, 100) * hunger, 100);
       if (!own.marryOut && rand(w.seed, 'MATCH/commoner', key) % 100 < commoner) {
         taken.add(own.id);
         wed(w, T, own, outsider(w, T, own, key), own.faction);
@@ -356,7 +386,7 @@ export function marriages(w: World, T: Tuning): void {
   }
   // Rogues marry rarely, and their children are rogues too.
   for (const p of single) {
-    if (p.faction >= 0 || taken.has(p.id) || !roll(t(T, 'marriage.rogueChance'), w.seed, 'ROGUE/marry', w.year, p.id)) continue;
+    if (p.faction >= 0 || taken.has(p.id) || !roll(K['marriage.rogueChance'], w.seed, 'ROGUE/marry', w.year, p.id)) continue;
     taken.add(p.id);
     const spouse = outsider(w, T, p, rand(w.seed, 'ROGUE/spouse', w.year, p.id));
     marry(w, p, spouse);

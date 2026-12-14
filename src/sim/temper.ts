@@ -19,9 +19,24 @@
 import type { Person, Personality, World } from './types.ts';
 import { TRAITS } from './types.ts';
 import { below, clamp, div } from './util.ts';
-import { t, type Tuning } from './tuning.ts';
+import { knobs, type Tuning } from './tuning.ts';
 import { age, alive, isCloseKin } from './people.ts';
 import { secluded } from './seclusion.ts';
+
+// The numbers read most here, once per tuning (engine-notes R3).
+const knob = knobs([
+  'temper.proudAt',
+  'temper.youthAge',
+  'temper.youth',
+  'temper.oldAge',
+  'temper.old',
+  'temper.habit',
+  'temper.percent',
+  'temper.weightUnit',
+  'temper.weightCap',
+  'temper.awareAge',
+  'temper.hardTimes',
+]);
 
 type Lesson = Partial<Record<keyof Personality, number>>;
 interface Table {
@@ -57,19 +72,20 @@ export function undergo(p: Person, kind: string): void {
 
 /** Move `p`'s temperament by one experience, at `scale` percent of its full weight. */
 export function learn(w: World, T: Tuning, p: Person, kind: string, scale = 100): void {
+  const K = knob(T);
   const tb = table(T);
-  const proud = p.personality.pride >= t(T, 'temper.proudAt') ? tb.proud.get(kind) : undefined;
+  const proud = p.personality.pride >= K['temper.proudAt'] ? tb.proud.get(kind) : undefined;
   const lesson = proud ?? tb.plain.get(kind);
   if (!lesson) return;
   const years = age(w, p);
-  const pliant = years < t(T, 'temper.youthAge') ? t(T, 'temper.youth') : years >= t(T, 'temper.oldAge') ? t(T, 'temper.old') : 100;
+  const pliant = years < K['temper.youthAge'] ? K['temper.youth'] : years >= K['temper.oldAge'] ? K['temper.old'] : 100;
   // The first time teaches most: the n-th time teaches habit / (habit + n) as much.
   const taught = (p.taught ??= {});
   const n = taught[kind] ?? 0;
   taught[kind] = n + 1;
-  const habit = t(T, 'temper.habit');
+  const habit = K['temper.habit'];
   const fresh = div(100 * habit, habit + n);
-  const weight = div(scale * pliant * t(T, 'temper.percent') * fresh, 1000000); // percent
+  const weight = div(scale * pliant * K['temper.percent'] * fresh, 1000000); // percent
   for (const trait of TRAITS) {
     const d = lesson[trait];
     if (!d) continue;
@@ -93,18 +109,19 @@ export function learn(w: World, T: Tuning, p: Person, kind: string, scale = 100)
  * `who`: those whose own xun it is (docs/02 §4); everyone by default.
  */
 export function temperYear(w: World, T: Tuning, who: readonly Person[] = w.living): void {
-  if (!t(T, 'temper.percent')) {
+  const K = knob(T);
+  if (!K['temper.percent']) {
     for (const p of who) delete p.lately;
     return;
   }
   const last = w.year - 1;
-  const unit = t(T, 'temper.weightUnit');
+  const unit = K['temper.weightUnit'];
   const leaders = new Set(w.factions.filter((f) => f.ended < 0 && f.leader >= 0).map((f) => f.leader));
   for (const p of who) {
     if (!alive(p)) continue;
     for (const m of p.memories) {
       if (m.year !== last) continue;
-      const scale = Math.min(t(T, 'temper.weightCap'), div(Math.abs(m.weight) * 100, unit));
+      const scale = Math.min(K['temper.weightCap'], div(Math.abs(m.weight) * 100, unit));
       learn(w, T, p, m.kind, scale);
       // A wrong from one's own close kin cuts deepest (owner: betraying family members).
       if (m.weight < 0 && m.person >= 0 && m.person !== p.id && isCloseKin(w, p, w.people[m.person])) learn(w, T, p, 'wronged_by_kin', scale);
@@ -113,10 +130,10 @@ export function temperYear(w: World, T: Tuning, who: readonly Person[] = w.livin
     delete p.lately;
     // How they live.
     const f = p.faction >= 0 ? w.factions[p.faction] : null;
-    if (f && age(w, p) >= t(T, 'temper.awareAge')) {
+    if (f && age(w, p) >= K['temper.awareAge']) {
       const prov = f.provision ?? 0;
-      if (prov <= -t(T, 'temper.hardTimes')) learn(w, T, p, 'hardship');
-      else if (prov >= t(T, 'temper.hardTimes')) learn(w, T, p, 'plenty');
+      if (prov <= -K['temper.hardTimes']) learn(w, T, p, 'hardship');
+      else if (prov >= K['temper.hardTimes']) learn(w, T, p, 'plenty');
     }
     if (leaders.has(p.id)) learn(w, T, p, 'rule');
     if (secluded(w, p)) learn(w, T, p, 'seclusion');
