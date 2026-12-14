@@ -25,6 +25,8 @@
     "succession.heir": "{p0} succeeded {p1} as master of {f0}, as {p1} had named.",
     "succession.elected": "The elders of {f0} chose {p0} to succeed {p1}, {x} voting for them.",
     "heir.named": "{p1} named {p0} heir to {f0}.",
+    "master.took": "{pf0} took {pf1} as a disciple.",
+    "sworn": "{pf0} and {pf1} swore to be as kin.",
     "turned.out": "{p0} turned {x} mortal kin out of the household of {f0}.",
     "deserted": "Unpaid, {x} cultivators left {f0} to seek their fortunes elsewhere.",
     "secluded": "{pf0} went into seclusion {x}.",

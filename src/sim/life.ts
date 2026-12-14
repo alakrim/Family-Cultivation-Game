@@ -12,6 +12,7 @@ import { upbringing, observeBirthOf, factionInheritance, raiseBeliefs } from './
 import { surname, givenName } from './names.ts';
 import { undergo } from './temper.ts';
 import { forgetBonds } from './bonds.ts';
+import { closeTies, forgetTies } from './masters.ts';
 import { mintStones } from './actions/index.ts';
 import { believed } from './intel.ts';
 import { getBelief } from './knowing/index.ts';
@@ -53,6 +54,9 @@ export function die(w: World, T: Tuning, p: Person, cause: string, extra: { kill
   p.died = w.year;
   p.cause = cause;
   forgetBonds(p);
+  // Sworn kin, a master and disciples count among those closest (docs/14 §3.2).
+  const closest = [...new Set([p.father, p.mother, p.spouse, ...p.children, ...closeTies(w, p)])];
+  forgetTies(w, p);
   if ((extra.killer ?? -1) >= 0) p.killedBy = extra.killer;
   w.stats[`death.${cause}`] = (w.stats[`death.${cause}`] ?? 0) + 1;
   const notable = p.realm >= 3 || (p.faction >= 0 && w.factions[p.faction].leader === p.id);
@@ -68,12 +72,12 @@ export function die(w: World, T: Tuning, p: Person, cause: string, extra: { kill
     f.fallen = [...(f.fallen ?? []).filter((y) => y > w.year - t(T, 'council.lossYears')), w.year];
   }
   // Those closest grieve, however it came.
-  for (const k of [p.father, p.mother, p.spouse, ...p.children]) if (k >= 0 && alive(w.people[k])) undergo(w.people[k], 'bereaved');
+  for (const k of closest) if (k >= 0 && alive(w.people[k])) undergo(w.people[k], 'bereaved');
   // Kin remember whoever killed them: an enemy in battle, a rival in a duel, a leader who had them put to death.
   const killer = extra.killer ?? -1;
   if ((extra.enemy ?? -1) >= 0 || killer >= 0) {
     const faction = extra.enemy ?? (killer >= 0 ? w.people[killer].faction : -1);
-    const kin = [p.father, p.mother, p.spouse, ...p.children].filter((k) => k >= 0 && k !== killer && alive(w.people[k]));
+    const kin = closest.filter((k) => k >= 0 && k !== killer && alive(w.people[k]));
     for (const k of kin) remember(T, w.people[k], { year: w.year, kind: 'killed_kin', person: killer, faction, weight: -t(T, 'memory.killedKin') });
   }
   for (const c of p.children) {
@@ -87,6 +91,9 @@ export function die(w: World, T: Tuning, p: Person, cause: string, extra: { kill
 export { grievance };
 
 export function remember(T: Tuning, p: Person, m: Person['memories'][number]): void {
+  // Betrayed by one's own master, or by a disciple one teaches: the worst of betrayals (docs/14 §3.2).
+  if (m.kind === 'betrayed' && m.person >= 0 && (p.master === m.person || (p.disciples && p.disciples.includes(m.person))))
+    m = { ...m, weight: div(m.weight * t(T, 'master.betrayal'), 100) };
   p.memories.push(m);
   noteMemory(p, m);
   const max = t(T, 'memory.max');

@@ -44,3 +44,13 @@
 | # | Question | From |
 |---|---|---|
 | 18 | Should equals ever give way to each other at a treasure? The owner: it should come from a fuller mind of each cultivator. Addition 1 (minds, `docs/15-minds.md`) is where it will be answered | `06` §8 Q11 |
+
+## Relationships (addition 2)
+
+| # | Question | From | My suggestion |
+|---|---|---|---|
+| 19 | Should a master be chosen only within one's own sect or family, or may a wandering expert take a disciple from anywhere? | `14` §8 Q1 | Within the house; one with no house takes one with no house (built so) |
+| 20 | Sworn kinship: a custom of this world, or too much of a trope? It is rare: 2% of people | `14` §8 Q2 | Keep it; `sworn.max` 0 turns it off |
+| 21 | Should a broken promise be known widely, or only to those wronged and their friends? | `14` §8 Q3 | Spread as news, by witnesses and talk |
+| 22 | When elders elect a leader, should strength count most, or whom they like and trust? Today liking wins: 90% of council leaders are not the strongest elector | `14` §8 Q4 | As it is |
+| 23 | Should a master matter more to a disciple's climb? Today they add little over a life; the tie matters mostly through feeling | `14` §8 Q5 | As it is |

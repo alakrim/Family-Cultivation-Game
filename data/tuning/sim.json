@@ -5611,6 +5611,354 @@
    "min": 0,
    "max": 200,
    "status": "placeholder"
+  },
+  "master.minRealm": {
+   "label": "Realm from which one may take a disciple (3: Foundation) (docs/14 §3.2)",
+   "value": 3,
+   "min": 2,
+   "max": 6,
+   "status": "placeholder"
+  },
+  "master.realmGap": {
+   "label": "How many realms a disciple must be below their master",
+   "value": 1,
+   "min": 1,
+   "max": 4,
+   "status": "placeholder"
+  },
+  "master.discipleMinAge": {
+   "label": "Youngest a disciple may be taken",
+   "value": 8,
+   "min": 0,
+   "max": 30,
+   "unit": "years",
+   "status": "placeholder"
+  },
+  "master.discipleMaxAge": {
+   "label": "Oldest a disciple may be taken",
+   "value": 30,
+   "min": 10,
+   "max": 100,
+   "unit": "years",
+   "status": "placeholder"
+  },
+  "master.max": {
+   "label": "Disciples one master teaches at once (0: no one teaches)",
+   "value": 3,
+   "min": 0,
+   "max": 10,
+   "status": "placeholder"
+  },
+  "master.chance": {
+   "label": "Chance each year that one able to teach looks for a disciple",
+   "value": 25,
+   "min": 0,
+   "max": 100,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "master.will.loyalty": {
+   "label": "How much loyal temper counts toward wanting to teach the young of one's house, percent",
+   "value": 50,
+   "min": 0,
+   "max": 200,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "master.will.zeal": {
+   "label": "How much zeal counts toward wanting to pass on what one believes, percent",
+   "value": 25,
+   "min": 0,
+   "max": 200,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "master.will.pride": {
+   "label": "How much pride counts toward wanting one's art carried on, percent",
+   "value": 25,
+   "min": 0,
+   "max": 200,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "master.will.ambition": {
+   "label": "How much ambition counts against teaching: time taken from one's own climb, percent",
+   "value": 50,
+   "min": 0,
+   "max": 200,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "master.will.perDisciple": {
+   "label": "Less wish to take another for each disciple already taught",
+   "value": 20,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "master.rootWeight": {
+   "label": "What each depth of root in the master's element counts for in choosing a disciple",
+   "value": 10,
+   "min": 0,
+   "max": 50,
+   "status": "placeholder"
+  },
+  "master.sameMethod": {
+   "label": "What a disciple of the master's own element counts for in choosing them",
+   "value": 20,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "master.threshold": {
+   "label": "Wish to teach plus worth of the best candidate at which a master takes them",
+   "value": 80,
+   "min": 0,
+   "max": 300,
+   "status": "placeholder"
+  },
+  "master.accept": {
+   "label": "What the young must feel for a would-be master to accept (the 'learn' weighing)",
+   "value": 0,
+   "min": -100,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "master.speed": {
+   "label": "How much faster one cultivates with one's master at hand",
+   "value": 20,
+   "min": 0,
+   "max": 100,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "master.time": {
+   "label": "A master's time taken by each disciple at hand",
+   "value": 10,
+   "min": 0,
+   "max": 50,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "master.dismiss": {
+   "label": "Warmth for a disciple below which the master sends them away",
+   "value": -10,
+   "min": -100,
+   "max": 50,
+   "status": "placeholder"
+  },
+  "master.dismissedGrudge": {
+   "label": "Grievance of a disciple sent away by their master",
+   "value": 20,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "master.absorb": {
+   "label": "Share of the master's evidence (beliefs) a disciple takes in when taken",
+   "value": 50,
+   "min": 0,
+   "max": 100,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "master.lesson": {
+   "label": "Weight of a year's lesson: the master's answer to each question they share",
+   "value": 30,
+   "min": 0,
+   "max": 300,
+   "status": "placeholder"
+  },
+  "master.betrayal": {
+   "label": "How much heavier a betrayal by one's own master or disciple weighs, percent",
+   "value": 200,
+   "min": 100,
+   "max": 400,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "master.notableRealm": {
+   "label": "Realm of a master from which taking a disciple goes in the chronicle",
+   "value": 4,
+   "min": 2,
+   "max": 7,
+   "status": "placeholder"
+  },
+  "memory.taughtPerYear": {
+   "label": "Gratitude a disciple gains for each year taught (the 'taught' memory)",
+   "value": 6,
+   "min": 0,
+   "max": 30,
+   "status": "placeholder"
+  },
+  "memory.taughtMax": {
+   "label": "Most the 'taught' memory grows to",
+   "value": 60,
+   "min": 0,
+   "max": 200,
+   "status": "placeholder"
+  },
+  "memory.rivalled": {
+   "label": "Weight of a rivalry from contending for the same place: an heir passed over, an election lost",
+   "value": 60,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "sworn.loyalty": {
+   "label": "Loyal temper both need to swear to be as kin",
+   "value": 80,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "sworn.years": {
+   "label": "Years two friends must have known each other to swear",
+   "value": 10,
+   "min": 0,
+   "max": 100,
+   "unit": "years",
+   "status": "placeholder"
+  },
+  "sworn.chance": {
+   "label": "Chance each year that two who could swear do",
+   "value": 2,
+   "min": 0,
+   "max": 100,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "sworn.max": {
+   "label": "Most sworn kin one keeps (0: no one swears)",
+   "value": 2,
+   "min": 0,
+   "max": 10,
+   "status": "placeholder"
+  },
+  "sworn.notableRealm": {
+   "label": "Realm both need for an oath to go in the chronicle",
+   "value": 3,
+   "min": 1,
+   "max": 7,
+   "status": "placeholder"
+  },
+  "bond.sworn.affection": {
+   "label": "Affection for one's sworn kin, from the oath",
+   "value": 30,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "bond.sworn.trust": {
+   "label": "Trust in one's sworn kin, from the oath",
+   "value": 30,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "bond.ep.taught.affection": {
+   "label": "What being taught does to affection for the master, percent of its weight",
+   "value": 40,
+   "min": -200,
+   "max": 200,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "bond.ep.taught.trust": {
+   "label": "What being taught does to trust in the master, percent of its weight",
+   "value": 50,
+   "min": -200,
+   "max": 200,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "bond.ep.taught.respect": {
+   "label": "What being taught does to respect for the master, percent of its weight",
+   "value": 30,
+   "min": -200,
+   "max": 200,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "bond.ep.taught.gratitude": {
+   "label": "What being taught does to gratitude to the master, percent of its weight",
+   "value": 60,
+   "min": -200,
+   "max": 200,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "bond.ep.rivalled.respect": {
+   "label": "What contending for the same place does to respect for the other, percent of its weight",
+   "value": 60,
+   "min": -200,
+   "max": 200,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "bond.ep.rivalled.resentment": {
+   "label": "What contending for the same place does to resentment of the other, percent of its weight",
+   "value": 40,
+   "min": -200,
+   "max": 200,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "bond.use.teach.affection": {
+   "label": "What affection counts for in a master's choice of disciple, percent",
+   "value": 100,
+   "min": -200,
+   "max": 200,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "bond.use.teach.trust": {
+   "label": "What trust counts for in a master's choice of disciple, percent",
+   "value": 50,
+   "min": -200,
+   "max": 200,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "bond.use.teach.resentment": {
+   "label": "What resentment counts for in a master's choice of disciple, percent",
+   "value": -100,
+   "min": -200,
+   "max": 200,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "bond.use.learn.affection": {
+   "label": "What affection counts for in accepting a master, percent",
+   "value": 50,
+   "min": -200,
+   "max": 200,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "bond.use.learn.trust": {
+   "label": "What trust counts for in accepting a master, percent",
+   "value": 50,
+   "min": -200,
+   "max": 200,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "bond.use.learn.respect": {
+   "label": "What respect counts for in accepting a master, percent",
+   "value": 100,
+   "min": -200,
+   "max": 200,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "bond.use.learn.resentment": {
+   "label": "What resentment counts for in accepting a master, percent",
+   "value": -100,
+   "min": -200,
+   "max": 200,
+   "unit": "%",
+   "status": "placeholder"
   }
  }
 }

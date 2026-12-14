@@ -24,6 +24,7 @@ import { hear } from './reports.ts';
 import { absent, awayYears } from './seclusion.ts';
 import { undergo } from './temper.ts';
 import { feel, loyaltyTo, regard as regardOf, weigh } from './bonds.ts';
+import { contended } from './masters.ts';
 import { burnStones, transferStones } from './actions/index.ts';
 import { knowledgeOf } from './projection.ts';
 import { factionNews } from './news/index.ts';
@@ -708,7 +709,7 @@ function chooseSuccessor(w: World, T: Tuning, f: Faction, people: Person[]): Per
  * best: their own opinion of each, and each one's strength. Those whose ambition
  * outruns their loyalty vote for themselves. The most votes win; a tie goes to the stronger.
  */
-export function elect(w: World, T: Tuning, f: Faction, people: Person[]): { winner: Person; votes: number; of: number } | null {
+export function elect(w: World, T: Tuning, f: Faction, people: Person[]): { winner: Person; votes: number; of: number; runnerUp: Person | null } | null {
   const electors = people
     .filter((p) => p.id !== f.leader && p.realm >= 2 && age(w, p) >= t(T, 'council.minAge'))
     .sort((a, b) => b.realm - a.realm || b.layer - a.layer || a.born - b.born || a.id - b.id)
@@ -725,7 +726,8 @@ export function elect(w: World, T: Tuning, f: Faction, people: Person[]): { winn
     votes.set(best.id, (votes.get(best.id) ?? 0) + 1);
   }
   const ranked = electors.slice().sort((a, b) => (votes.get(b.id) ?? 0) - (votes.get(a.id) ?? 0) || b.realm - a.realm || b.layer - a.layer || a.id - b.id);
-  return { winner: ranked[0], votes: votes.get(ranked[0].id) ?? 0, of: electors.length };
+  const second = ranked.length > 1 && (votes.get(ranked[1].id) ?? 0) > 0 ? ranked[1] : null;
+  return { winner: ranked[0], votes: votes.get(ranked[0].id) ?? 0, of: electors.length, runnerUp: second };
 }
 
 /**
@@ -747,11 +749,15 @@ function nameHeir(w: World, T: Tuning, f: Faction, people: Person[]): void {
   // Naming an heir is a promise: the leader changes it only for someone clearly better.
   const current = pool.find((p) => p.id === f.heir);
   if (current && worth(heir) - worth(current) < t(T, 'heir.changeMargin')) heir = current;
-  if (heir.id !== f.heir) record(w, 'heir.named', { people: [heir.id, leader.id], factions: [f.id], notability: f.kind === 'sect' ? 2 : 1 });
+  const changed = heir.id !== f.heir;
+  if (changed) record(w, 'heir.named', { people: [heir.id, leader.id], factions: [f.id], notability: f.kind === 'sect' ? 2 : 1 });
   f.heir = heir.id;
   for (const p of people) {
     if (p.id === heir.id || p.id === leader.id || p.realm <= heir.realm) continue;
-    p.dissent += div(Math.max(0, p.personality.ambition - p.personality.loyalty) * t(T, 'heir.passedOver'), 100);
+    const slight = Math.max(0, p.personality.ambition - p.personality.loyalty);
+    p.dissent += div(slight * t(T, 'heir.passedOver'), 100);
+    // Passed over for a weaker one, and they mind: the two contend from now on (docs/14 §3.2).
+    if (changed && slight > 0) contended(w, T, p, heir);
   }
 }
 
@@ -791,6 +797,8 @@ function succession(w: World, T: Tuning, f: Faction, people: Person[]): void {
   }
   const named = f.succession === 'heir' && f.heir === next.id;
   setLeader(w, f, next, people);
+  // The one who came second in the vote, and the winner, contend from now on (docs/14 §3.2).
+  if (elected && elected.runnerUp) contended(w, T, elected.winner, elected.runnerUp);
   if (old >= 0) {
     if (named) record(w, 'succession.heir', { people: [next.id, old], factions: [f.id], notability: f.kind === 'sect' ? 3 : 2 });
     else if (elected) record(w, 'succession.elected', { people: [next.id, old], factions: [f.id], x: `${elected.votes} of ${elected.of}`, notability: f.kind === 'sect' ? 3 : 2 });

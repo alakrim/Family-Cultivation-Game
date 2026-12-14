@@ -41,7 +41,7 @@ export interface Ledger {
 /** Something a person remembers about someone else. Kept small (docs/02 §7.2). */
 export interface Memory {
   year: number;
-  kind: 'killed_kin' | 'killed_me_nearly' | 'saved' | 'betrayed' | 'wed_into' | 'overruled' | 'humiliated' | 'helped' | 'taken_in' | 'turned_out' | 'robbed' | 'refused_seat' | 'conspired';
+  kind: 'killed_kin' | 'killed_me_nearly' | 'saved' | 'betrayed' | 'wed_into' | 'overruled' | 'humiliated' | 'helped' | 'taken_in' | 'turned_out' | 'robbed' | 'refused_seat' | 'conspired' | 'taught' | 'rivalled';
   person: number; // who it is about (-1 if a faction)
   faction: number; // the faction they belonged to then (-1 if none)
   weight: number; // -100..100, negative is a grievance
@@ -130,6 +130,12 @@ export interface Person {
   memories: Memory[];
   /** Acquaintances: whom they have lived alongside, how warmly and how far trusted (bonds.ts, docs/14). */
   bonds?: Bond[];
+  /** Who taught them: their master now, or the last one they had (masters.ts, docs/14 §3.2). */
+  master?: number;
+  /** Whom they teach now (masters.ts). */
+  disciples?: number[];
+  /** Those they have sworn to be as kin with (masters.ts). */
+  sworn?: number[];
   /** Grievance against the faction's current leader for being overruled; reset when the leader changes. */
   dissent: number;
   nextAttempt: number; // year before which they won't try a breakthrough again

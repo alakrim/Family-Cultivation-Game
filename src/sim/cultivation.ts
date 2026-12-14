@@ -13,6 +13,7 @@ import { chosenVein, believedVein, believedPeak, observeYear, type VeinMemo } fr
 import { secluded } from './seclusion.ts';
 import { undergo } from './temper.ts';
 import { commitReservation, reserveStones, startAction } from './actions/index.ts';
+import { teacherAtHand, teachingTime } from './masters.ts';
 // @ts-ignore: plain JavaScript modules
 import { applyLaws, veinRelation } from '../../tools/laws.mjs';
 // @ts-ignore
@@ -28,6 +29,7 @@ const knob = knobs([
   'seclusion.gains.speed',
   'journey.cultivation',
   'cultivation.minSpeed',
+  'master.speed',
   'cultivation.perComprehension',
   'treasure.minRealm',
   'cultivation.qiFromAge',
@@ -103,7 +105,10 @@ export function rulingShare(w: World, T: Tuning, p: Person): number {
   return p.working ? t(T, 'work.time') : 0;
 }
 
-/** This year's cultivation speed in percent, from roots, vein, resources, talent and the time left from ruling. */
+/**
+ * This year's cultivation speed in percent, from roots, vein, resources, talent, the time left from
+ * ruling and teaching, and a master's guidance (docs/14 §3.2).
+ */
 export function speed(w: World, T: Tuning, p: Person, vein: Element | null, ruling = 0): number {
   const K = knob(T);
   if (p.realm < 2) return 100;
@@ -123,6 +128,8 @@ export function speed(w: World, T: Tuning, p: Person, vein: Element | null, ruli
   const short = p.faction < 0 || w.factions[p.faction].shortage;
   if (short) s = div(s * K['cultivation.shortage'], 100);
   s = div(s * (100 - ruling), 100);
+  if (p.disciples) s = div(s * (100 - teachingTime(w, T, p)), 100);
+  if (p.master !== undefined && teacherAtHand(w, p)) s = div(s * (100 + K['master.speed']), 100);
   if (secluded(w, p) && p.secluded!.why === 'gains') s = div(s * (100 + K['seclusion.gains.speed']), 100);
   if (p.journey) s = div(s * K['journey.cultivation'], 100);
   return Math.max(K['cultivation.minSpeed'], div(s * (100 + p.comprehension * K['cultivation.perComprehension']), 100));
@@ -266,7 +273,9 @@ export function breakthroughs(w: World, T: Tuning, who: readonly Person[] = w.li
           const region = world.geo.counties[p.county].region;
           const occupants = world.living.filter((q) => alive(q) && q.realm >= target && world.geo.counties[q.county].region === region).length;
           const kin = [p.father, p.mother, p.spouse, ...p.children].some((k) => k >= 0 && alive(world.people[k]) && world.people[k].county === p.county);
-          const guard = p.faction >= 0 ? members(world, p.faction).find((q) => q.realm > p.realm && q.county === p.county && q.id !== p.id) : undefined;
+          // One's master stands guard if they are there; otherwise a stronger housemate who is.
+          const guard =
+            teacherAtHand(world, p) ?? (p.faction >= 0 ? members(world, p.faction).find((q) => q.realm > p.realm && q.county === p.county && q.id !== p.id) : undefined);
           const candidate = { roots: p.roots, method: p.method ?? 'earth', elixir, heartDemons: p.heartDemons, daoInjuries: p.daoInjuries, comprehension: p.comprehension, fortune: p.fortune, protector: guard ? guard.method ?? 'earth' : undefined };
           const c = applyLaws(world.laws, candidate, { crossing, term, year: world.year, veinElement: vein, recipe: null, occupants, kin, protector: candidate.protector });
           const d = cursor(world.seed, 'BREAKTHROUGH', p.id, world.year);

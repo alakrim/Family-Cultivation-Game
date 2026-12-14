@@ -48,6 +48,7 @@ npm run journeys       # who sets out, what they find, who they meet (docs/06 §
 npm run rivals         # what councils believe of rival experts, from news (docs/05 §6.1)
 npm run smoothness     # how evenly a year's work is spread over its ticks (docs/05 §1.1)
 npm run bonds          # acquaintances, friends, rivals; what members feel for leaders (docs/14)
+npm run masters        # masters and disciples, sworn kin, rivals from contests (docs/14 §4.3)
 npm run engine:golden -- --check   # which year and part first differs; --update after a change made on purpose (docs/11)
 npm run ai:check       # does the language model answer? keys in .env (docs/10)
 npm run lanes -- sim   # files changed outside the simulation lane (or: news,voice,engine, map, dashboard)

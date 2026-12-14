@@ -20,6 +20,7 @@ import { temperYear } from './temper.ts';
 import { wantsYear } from './wants.ts';
 import { journeys, setOut } from './journeys.ts';
 import { bondsYear } from './bonds.ts';
+import { mastersYear } from './masters.ts';
 import { setActiveTuning } from './chronicle.ts';
 import { actionsDigest, ensureAccounting, stepActions } from './actions/index.ts';
 import { ensureKnowingSync, knowingDigest } from './knowing/index.ts';
@@ -67,7 +68,10 @@ export function step(w: World, T: Tuning = DEFAULT_SIM_TUNING): void {
   if (xun === WORLD_XUN.intel) observeOthers(w, T);
   if (xun === WORLD_XUN.treasures) treasureYear(w, T);
   const slice = BOND_XUNS.indexOf(xun);
-  if (slice >= 0) bondsYear(w, T, slice, BOND_XUNS.length);
+  if (slice >= 0) {
+    bondsYear(w, T, slice, BOND_XUNS.length);
+    mastersYear(w, T, slice, BOND_XUNS.length);
+  }
   if (xun === WORLD_XUN.economy) economy(w, T);
   // Each person's year, on their own xun: take in the year, let memories fade, weigh
   // wants and fears, set out on a journey, withdraw or come out, cultivate, try to cross.

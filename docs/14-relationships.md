@@ -1,6 +1,6 @@
 # 14. Relationships: what people feel for each other, and what they owe
 
-> **Status:** Design and build, 14 Dec. **B1 built** (§4.1): bonds are kept and read. **B2 built** (§4.2): stewards, heirs, votes, devotion, plots and whispers each read the feeling that fits them, and `opinion` is a summary of the six feelings. Worlds change from year 1, so the golden hashes were re-recorded. The owner's addition 2: "Replace the single opinion score with multidimensional, directional relationships… friendships, mentorships, rivalries, favours, debts, promises… Characters should develop relationships independently of faction membership. Dialogue must become consequential." The simulation agent builds it; the three fixes go to the other agent (`docs/13-fixes-brief.md`). Build steps are in §4, each with its measurement. Numbers come from `npm run bonds` (to be written with step B1) and the scripts named.
+> **Status:** Design and build, 14 Dec. **B1 built** (§4.1): bonds are kept and read. **B2 built** (§4.2): stewards, heirs, votes, devotion, plots and whispers each read the feeling that fits them, and `opinion` is a summary of the six feelings. **B3 built** (§4.3): masters and disciples, sworn kin, and rivals from contests (`npm run masters`). Worlds change from year 1 at each step, so the golden hashes were re-recorded each time. The owner's addition 2: "Replace the single opinion score with multidimensional, directional relationships… friendships, mentorships, rivalries, favours, debts, promises… Characters should develop relationships independently of faction membership. Dialogue must become consequential." The simulation agent builds it; the three fixes go to the other agent (`docs/13-fixes-brief.md`). Build steps are in §4, each with its measurement. Numbers come from `npm run bonds` (to be written with step B1) and the scripts named.
 
 ## 1. What there is today
 
@@ -175,6 +175,61 @@ What this says:
 - **Councils elect whom they like and trust.** The electors are already the strongest few. Among them, warmth and trust (up to 60 each, half counted) now outweigh a realm or two (10 a realm, plus 7.5 of respect). 28 of 31 council leaders were not the strongest of the electors, against 25 of 42 before. Few runs; question 4.
 - **Members feel more respect and fear for their leader than before** (respect 17 → 22, fear 13 → 17, `npm run bonds`). The worlds now differ from year 1, and I have not traced this to one cause. Gratitude is still small (6.4 → 7.0): being taken in fades like any memory.
 
+### 4.3 B3: masters and disciples, sworn kin, rivals
+
+What was built (`src/sim/masters.ts`; a yearly pass on the same four xuns as meetings, a quarter of the people on each):
+
+- **Who teaches.** Anyone of Foundation or above (`master.minRealm`) who is free (not on the road, not withdrawn) and teaches fewer than 3. Each year there is a 25% chance they look for a disciple. How much they wish to teach comes from temperament: loyal temper, zeal and pride count for it, ambition counts against it (time taken from their own climb), less 20 for each disciple they already have.
+- **Whom.** A young one (8 to 30, rooted, at least a realm below) of the same house in the same county, or, for one with no house, a young one with no house (question 1). The master weighs what they feel for each (the `teach` weighing: affection, trust, less resentment), their roots in the master's element, and whether they share it. They take the best if wish plus worth reaches 80. The young one accepts unless what they feel for the master (the `learn` weighing: respect, affection, trust, less resentment) is below 0.
+- **What it gives.** While they are together the disciple cultivates 20% faster, and the master gives up 10% of their time for each disciple with them. When taken, the disciple takes in half of the master's evidence on how roots pass on and, if they share an element, on its peak season and its veins. Each year after, they hear the master's answer again (weight 30). Gratitude grows each year they are taught (the `taught` memory, 6 a year up to 60), and they meet every year. At a crossing, one's master stands guard if they are there. Whether a guard helps is the world's own law, unknown to everyone: in some worlds company hurts.
+- **How it ends.** The disciple catches up, one of them leaves the house or dies, or the master grows cold to them (warmth below -10) and sends them away; the one sent away resents it. Who taught them is kept (`master`).
+- **Sworn kin.** Two who have known each other 10 years or more, who are friends both ways, and who are both of loyal temper (80 or more) may swear, 2% a year. They count as kin from then on: affection 30 and trust 30, grief and revenge for each other. At most 2 each.
+- **Those closest.** At a death, sworn kin, the master teaching them and their disciples grieve, and remember whoever killed them, as kin do.
+- **The worst betrayal.** A betrayal by one's own master, or by a disciple one teaches, weighs double (`master.betrayal`).
+- **Contests.** An heir passed over for a weaker one who minds it (ambition above loyalty), and the runner-up of an election, remember the contest of each other, as does the winner (`rivalled`, weight 60: respect and resentment). Whether that makes them rivals, enemies or nothing is read from what each then feels. `tie` now reads rivals before enemies: two who both respect and resent each other are rivals, even if the grudge is heavy.
+
+`npm run masters` (4 seeds, 200 years):
+
+| Measure | Value |
+|---|---|
+| Disciples taken | 1515 |
+| …refused by the young one | 11 |
+| Teaching ended: caught up / left the house / one died / sent away | 230 / 516 / 557 / 7 |
+| The young (rooted, 8 to 30) taught now | 31% |
+| Those able to teach who teach now | 26% |
+| Disciples per master | 1.2 |
+| Disciples of their master's element | 78% |
+| …close kin of their master | 17% |
+| …whose master leads their house | 4% |
+| …of a master with no house | 12% |
+| People with sworn kin | 2% |
+| Oaths sworn in all | 80 |
+| Contests in all (heir passed over, election lost) | 34 |
+| …right after: rivals / enemies / kin / none | 19 / 6 / 4 / 4 |
+
+What disciples feel for the master teaching them (205 pairs), on average: affection 69, trust 55, respect 29, gratitude 24, resentment 0.4.
+
+What a master is worth:
+
+| Depth of root in one's element | Ever taught: people, mean realm at 60 or more | Never taught |
+|---|---|---|
+| 1 | 295, 2.8 | 1371, 2.6 |
+| 2 | 98, 2.9 | 206, 2.8 |
+| 3 | 17, 2.7 | 30, 3.3 |
+
+| Living cultivators who believe the right peak season | Taught now | Taught before | Never taught |
+|---|---|---|---|
+| Share | 81% of 175 | 84% of 299 | 79% of 1060 |
+
+**Cost.** None to measure: 7.21 ms a year for every 100 people alive, against 7.25 ms with no one teaching or swearing (`npm run masters`). The pass itself takes about 0.5 ms a year on a world of 435 people.
+
+What this says:
+
+- **A master is worth a lot to the heart and little to the climb.** Disciples are fond of their masters and trust them (affection 69, trust 55), so masters gain votes, confidants and loyal juniors. Realm reached rises a little for the shallow-rooted (2.8 against 2.6) and not at all for the deeper-rooted, in few cases. Teaching is often cut short: it ends by a death (557) or by one leaving the house (516) far more often than by the disciple catching up (230). And a house's own doctrine already teaches most people the right peak season (79% of the never-taught), so a master adds little to it. Question 5.
+- **Masters take their own.** 78% of disciples share the master's element, because the master weighs it, and 17% are their close kin.
+- **Sworn kin are rare** (2% of people), because loyal temper of 80 is asked of both. Loyal temper rises with long lives: half of those alive at year 150 have 70 or more (one world).
+- **Contests make rivals, and sometimes enemies.** 19 of 34 were rivals right after, and 6 were enemies, where one already bore the other a grudge. Contests are rare: few houses name heirs or elect.
+
 ## 5. What this is not
 
 - Not a script for kinds of people ("disciples are loyal"). A disciple is loyal because they were taught, helped and grew fond, or is not.
@@ -189,18 +244,20 @@ The witnesses taken down at the moment (fix 2) say who saw a betrayal or a rescu
 
 | File | Functions |
 |---|---|
-| `src/sim/factions.ts` | `opinion`, `elect`, `nameHeir`, `appointStewards`, `devoted`, `plots`, `seenBy`, `tellsOfPlot`, the contempt part of `factionYear` (all B2); later `grudge`, `kinIn` |
-| `src/sim/life.ts` | `die` (B1: the dead keep no acquaintances), `enrol` (B2: remembered as taken in); later `remember`, the household part of `births` |
-| `src/sim/cultivation.ts` | `breakthroughs` (B2: a crossing guarded by a stronger housemate is remembered of them); later `speed` (B3: teaching and being taught) |
+| `src/sim/factions.ts` | `opinion`, `elect`, `nameHeir`, `appointStewards`, `devoted`, `plots`, `seenBy`, `tellsOfPlot`, the contempt part of `factionYear` (all B2); `elect` (names the runner-up), `nameHeir` and `succession` (contests remembered, B3); later `grudge`, `kinIn` |
+| `src/sim/life.ts` | `die` (B1: the dead keep no acquaintances; B3: sworn kin, a master and disciples grieve and remember the killer), `enrol` (B2: remembered as taken in), `remember` (B3: a betrayal by one's own master or disciple weighs double); later the household part of `births` |
+| `src/sim/cultivation.ts` | `breakthroughs` (B2: a crossing guarded by a stronger housemate is remembered of them; B3: one's master stands guard if there), `speed` (B3: teaching and being taught) |
 | `src/sim/wants.ts` | `wantsOf` (the bond want reads loyalty, B2) |
-| `src/sim/types.ts` | `Bond` (B1, new), `Person` (new fields `bonds` (B1), `master`, `sworn`, `debts`), `Memory` (new kinds) |
-| `src/sim/step.ts` | `BOND_XUNS` and the call to `bondsYear` in `step` (B1); later the passes for ties |
+| `src/sim/types.ts` | `Bond` (B1, new), `Person` (new fields `bonds` (B1), `master`, `disciples`, `sworn` (B3); later `debts`), `Memory` (new kinds `taken_in` (B2), `taught`, `rivalled` (B3)) |
+| `src/sim/step.ts` | `BOND_XUNS` and the calls to `bondsYear` (B1) and `mastersYear` (B3) in `step` |
+| `src/sim/masters.ts` | New (B3), mine alone |
 
 ## 8. Decisions and questions for the owner
 
 | # | Question | My default until you say |
 |---|---|---|
 | 1 | Should a master be chosen only within one's own sect or family, or may a wandering expert take a disciple from anywhere? | Within the house first; a rogue expert may take a rogue disciple |
-| 2 | Sworn kinship: a custom of this world, or too much of a trope? | Built as a general tie (two long friends of loyal temper swear); off with one number if you do not want it |
+| 2 | Sworn kinship: a custom of this world, or too much of a trope? | Built as a general tie (two long friends of loyal temper swear, §4.3); off with one number (`sworn.max` 0) if you do not want it |
 | 3 | Should a broken promise be known widely (a name for faithlessness), or only to those wronged and their friends? | Spread as news, like any event: by witnesses and talk |
 | 4 | When elders elect a leader, should strength count most, or whom they like and trust? Today, among the strongest few, liking and trust win: 90% of council leaders are not the strongest of the electors (§4.2) | As it is: liking and trust among the strongest few. Strength counts more with one number (`council.electRealmWeight`) |
+| 5 | Should a master matter more to a disciple's climb? Today a disciple cultivates 20% faster while the master is with them, and takes in the master's beliefs. Over a life it adds little (§4.3), and the tie matters mostly through feeling | As it is. A master can count for more with `master.speed`, or by teaching for longer |

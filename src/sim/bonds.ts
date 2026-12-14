@@ -31,7 +31,7 @@ const knob = knobs([
   'bond.minAge', 'bond.meetings', 'bond.keepPercent', 'bond.strangerPercent',
   'bond.fitBase', 'bond.fitStep', 'bond.trustPerMeeting', 'bond.cap', 'bond.fadePerYear', 'bond.max',
   'bond.friend.affection', 'bond.friend.trust', 'bond.enemy.resentment', 'bond.rival.respect', 'bond.rival.resentment',
-  'bond.loyalty.seat', 'bond.loyalty.ambition',
+  'bond.loyalty.seat', 'bond.loyalty.ambition', 'bond.sworn.affection', 'bond.sworn.trust',
 ]);
 
 // ------------------------------------------------------------------ episodes
@@ -134,6 +134,11 @@ export function regard(w: World, a: Person, b: Person, T: Tuning = DEFAULT_SIM_T
     r.affection += K['opinion.sibling'];
     r.trust += K['bond.kinTrust.sibling'];
   }
+  // Sworn to be as kin (masters.ts).
+  if (a.sworn && a.sworn.includes(b.id)) {
+    r.affection += K['bond.sworn.affection'];
+    r.trust += K['bond.sworn.trust'];
+  }
   const f = a.faction >= 0 ? w.factions[a.faction] : null;
   if (f && a.faction === b.faction) r.affection += K['opinion.sameFaction'];
   // Of one blood: a family's own think better of each other from the start.
@@ -208,7 +213,7 @@ export function regard(w: World, a: Person, b: Person, T: Tuning = DEFAULT_SIM_T
  * read where one number is wanted (news, voice, seats): for a person of middling temper it comes
  * to what the single opinion score was before feelings were told apart.
  */
-export const USES = ['opinion', 'vote', 'heir', 'steward', 'loyalty', 'confide'] as const;
+export const USES = ['opinion', 'vote', 'heir', 'steward', 'loyalty', 'confide', 'teach', 'learn'] as const;
 export type Use = (typeof USES)[number];
 
 const useTables = new WeakMap<Tuning, Record<Use, Int32Array>>();
@@ -243,21 +248,21 @@ export function loyaltyTo(w: World, a: Person, leader: Person, T: Tuning = DEFAU
 
 export type Tie = 'kin' | 'friend' | 'rival' | 'enemy' | null;
 
-const isKin = (a: Person, b: Person) => a.spouse === b.id || parentOf(a, b) || siblings(a, b);
+const isKin = (a: Person, b: Person) => a.spouse === b.id || parentOf(a, b) || siblings(a, b) || (!!a.sworn && a.sworn.includes(b.id));
 
 /**
  * What `a` and `b` are to each other, read from what each feels: not stored, so it changes as
- * they do. Friends: warm and trusting both ways. Enemies: one bears the other a heavy grudge.
- * Rivals: both respect and resent each other.
+ * they do. Rivals: both respect and resent each other. Enemies: otherwise, one bears the other a
+ * heavy grudge. Friends: warm and trusting both ways.
  */
 export function tie(w: World, a: Person, b: Person, T: Tuning = DEFAULT_SIM_TUNING): Tie {
   if (isKin(a, b)) return 'kin';
   const K = knob(T);
   const ab = regard(w, a, b, T);
   const ba = regard(w, b, a, T);
-  if (ab.resentment >= K['bond.enemy.resentment'] || ba.resentment >= K['bond.enemy.resentment']) return 'enemy';
   const rival = (x: Regard) => x.respect >= K['bond.rival.respect'] && x.resentment >= K['bond.rival.resentment'];
   if (rival(ab) && rival(ba)) return 'rival';
+  if (ab.resentment >= K['bond.enemy.resentment'] || ba.resentment >= K['bond.enemy.resentment']) return 'enemy';
   const friend = (x: Regard) => x.affection >= K['bond.friend.affection'] && x.trust >= K['bond.friend.trust'];
   if (friend(ab) && friend(ba)) return 'friend';
   return null;
