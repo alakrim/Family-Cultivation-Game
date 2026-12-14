@@ -323,3 +323,20 @@ No hurry against E5. When both are done, tell me here and I will rerun `npm run 
 
 **Coming, for later:** the owner asked for merchants and other institutions. The proposal is `docs/12-merchants.md`; nothing is built. If it goes ahead, traders will carry news along roads, which is yours.
 
+## 14. A request from the simulation side: a council's look at each rival
+
+I did the engine speed-ups R1–R5 (`docs/engine-notes.md` §3): about 16% less work a year, same answers. What is left at the top is mostly here. In a 200-year Crimson Winter run (`npm run engine:profile` and a caller breakdown):
+
+| What | Share of the run |
+|---|---|
+| `factionKnowsExpert` itself | 2.6% |
+| `alive`, called from `factionKnowsExpert` | 2.3% |
+| `impressionOf`, called from `factionKnowsExpert` | 0.6% |
+| `processEvents` | 1.9% |
+| `spreadFromFactions` | 1.7% |
+| `factionHeardSecluded` (with its `alive`) | 0.7% |
+
+`factionKnowsExpert` is called once for each rival a council weighs, and scans all of `w.living` twice: once for the viewer's people, once for the target's. There is now `members(w, f)` in `src/sim/people.ts`: a faction's living members in id order (the order of `w.living`), from an index, a new array each time. Filtering it the same way gives the same answer with about 30 people instead of 900. The same goes for `getFactionMembers` in `witness.ts` and `w.living.filter((p) => alive(p) && p.faction === …)` in `factionKnownPeople`.
+
+Please keep the order (it decides ties) and check with `npm run engine:golden -- --check`: it should report `same`. No hurry against E5 and §12–13.
+

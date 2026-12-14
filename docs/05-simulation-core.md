@@ -49,7 +49,7 @@ Until now, two ticks did most of the year's work: xun 0 (everyone's year, every 
 | Ordinary ticks' share of the year's work | 18% | 72% |
 | Average year | 18.7 ms | 37.8 ms |
 
-Since councils judge rivals' experts from news (§6.1) and no longer count every faction's true best each year, the same run takes 29.0 ms a year on average, with a median tick of 0.7 ms and a worst of 4.4 ms.
+Since councils judge rivals' experts from news (§6.1) and no longer count every faction's true best each year, the same run takes 29.0 ms a year on average, with a median tick of 0.7 ms and a worst of 4.4 ms. After the speed-ups R1–R5 (`docs/engine-notes.md`: the same answers with less work; the golden hashes did not change), it takes 20.3 ms a year, with a median tick of 0.5 ms and a worst of 5.4 ms (the worst is a garbage-collection pause, which lands on any tick). Timings on the development machine vary by about a tenth from run to run; run against run on the same machine, the speed-ups do about 16% less work per year.
 
 The worst tick is mostly a garbage-collection pause, which lands on any tick. The scheduled heavy ticks are now marriages (xun 9), births and deaths (xun 0) and beliefs about others (xun 18), each about 2–3 ms. Under the new clock "Crimson Winter" took a different course: 1,108 people alive at the end, against 893, and 26 factions against 11, so its average year costs more. Over many seeds the worlds are the same size (below).
 
@@ -632,7 +632,9 @@ Under hawkish leaders, the same factions in the same worlds declare nearly 4 tim
 |---|---|
 | `src/sim/world.ts` | Creates a world: laws, counties, veins, sects, families, companies, rogues, their beliefs and records |
 | `src/sim/step.ts` | The clock: `step`, `runYears`, which xun each yearly pass runs on (§1), the yearly hash |
+| `src/sim/people.ts` | Making a person; who is due on a xun (`dueOn`) and each faction's members (`members`, `setFaction`), kept as indexes so no pass searches everyone |
 | `src/sim/life.ts` | Death, births, roots, growing up, marriage, rogues, founding families, memories |
+| `src/sim/grudges.ts` | Who holds a grudge against whom, from an index told of each new wrong (`remember`) |
 | `src/sim/cultivation.ts` | Cultivation speed, time spent ruling, breakthroughs on beliefs |
 | `src/sim/economy.ts` | Harvest, veins, reach, unrest, revolt, work, escort work, upkeep, provision |
 | `src/sim/factions.ts` | Councils, decisions and their peril, peace terms, succession, challenges, stewards, dissent, plots, desertion, coalitions |
@@ -661,6 +663,7 @@ Under hawkish leaders, the same factions in the same worlds declare nearly 4 tim
 | `tools/provision.ts` | `npm run provision` |
 | `tools/rivals.ts` | `npm run rivals` (§6.1) |
 | `tools/smoothness.ts` | `npm run smoothness` (§1.1) |
+| `tests/sim-speed.test.ts` | The indexes answer what a full search would, on every xun of a running world |
 
 ## 12. Decisions and questions for the owner
 
