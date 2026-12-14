@@ -63,6 +63,33 @@ export function roadOf(w: World, T: Tuning, p: Person, whole: boolean): { path: 
   return { path, progress: total ? div(1000 * clamp(j.road, 0, first), total) : 0 };
 }
 
+/**
+ * Those who may be on the road, in the order of `w.living` (by id), so the travel pass need not
+ * look at everyone. Kept per `w.living` array: built from it when the array is new (the year's
+ * turn, a load), added to in `setOut` (the only place a journey begins), and cleared of those
+ * home or dead at each travel pass. Anyone in it may have come home since: check `journey`.
+ */
+const roads = new WeakMap<Person[], Person[]>();
+function travellers(w: World): Person[] {
+  let list = roads.get(w.living);
+  if (!list) {
+    list = w.living.filter((p) => p.journey && alive(p));
+    roads.set(w.living, list);
+  }
+  return list;
+}
+function setOnTheRoad(w: World, p: Person): void {
+  const list = travellers(w);
+  let lo = 0;
+  let hi = list.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (list[mid].id < p.id) lo = mid + 1;
+    else hi = mid;
+  }
+  if (list[lo] !== p) list.splice(lo, 0, p);
+}
+
 /** Who sees a treasure: a faction through what it knows of the land, a loner what lies near. */
 function hearsOf(w: World, T: Tuning) {
   const sight = new Map<number, number[]>();
@@ -77,17 +104,20 @@ function hearsOf(w: World, T: Tuning) {
  * On a person's own xun, after they weigh what they want: one who wants a treasure and has
  * heard of one of their element may set out for the nearest. `who`: those whose xun it is.
  */
-export function setOut(w: World, T: Tuning, who: Person[]): void {
+export function setOut(w: World, T: Tuning, who: readonly Person[]): void {
   const list = w.treasures ?? [];
   if (!list.some(lying)) return;
   const hears = hearsOf(w, T);
-  // Treasures someone of a faction is already on the road for.
-  const taken = new Set<string>();
-  for (const q of w.living) if (q.journey && !q.journey.back && q.faction >= 0 && alive(q)) taken.add(`${q.faction}:${q.journey.target}`);
+  // Treasures someone of a faction is already on the road for: looked up the first time anyone here wants one.
+  let taken: Set<string> | null = null;
   for (const p of who) {
     if (!alive(p) || p.journey || secluded(w, p) || (p.woundedUntil ?? -1) > w.year) continue;
     const want = p.wants?.find((a) => a.kind === 'treasure');
     if (!want) continue;
+    if (!taken) {
+      taken = new Set<string>();
+      for (const q of travellers(w)) if (q.journey && !q.journey.back && q.faction >= 0 && alive(q)) taken.add(`${q.faction}:${q.journey.target}`);
+    }
     const days = travelDays(w, p.county);
     let tr: Treasure | undefined;
     for (const x of list) {
@@ -104,6 +134,7 @@ export function setOut(w: World, T: Tuning, who: Person[]): void {
     if (below(100, w.seed, 'JOURNEY/go', w.year, p.id) >= chance) continue;
     const j: Journey = { why: 'treasure', target: tr.id, to: tr.county, home: p.county, back: false, next: w.tick, road: 0, tries: 0, since: w.year };
     p.journey = j;
+    setOnTheRoad(w, p);
     if (p.faction >= 0) taken.add(`${p.faction}:${tr.id}`);
     count(w, 'journey.left');
     if (!f) count(w, 'journey.leftAlone');
@@ -153,7 +184,7 @@ function arrive(w: World, T: Tuning, p: Person, j: Journey): void {
     turnHome(w, T, p, j);
     return;
   }
-  const rivals = w.living.filter((q) => q.id !== p.id && alive(q) && q.journey && !q.journey.back && q.journey.target === tr.id && q.county === tr.county && (p.faction < 0 || q.faction !== p.faction));
+  const rivals = travellers(w).filter((q) => q.id !== p.id && alive(q) && q.journey && !q.journey.back && q.journey.target === tr.id && q.county === tr.county && (p.faction < 0 || q.faction !== p.faction));
   for (const q of rivals) {
     if (!alive(p) || !alive(q) || !q.journey) continue;
     if (yields(w, T, p, q)) {
@@ -207,7 +238,9 @@ function search(w: World, T: Tuning, p: Person, j: Journey): void {
 
 /** Every xun: those on the road whose step is due take it, in order of who they are. */
 export function journeys(w: World, T: Tuning): void {
-  for (const p of w.living) {
+  const list = travellers(w).filter((p) => p.journey && alive(p));
+  roads.set(w.living, list);
+  for (const p of list) {
     const j = p.journey;
     if (!j || !alive(p)) continue;
     count(w, 'journey.xun');

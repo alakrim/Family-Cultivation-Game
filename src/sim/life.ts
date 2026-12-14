@@ -8,6 +8,7 @@ import { cursor, rand, roll, div, clamp } from './util.ts';
 import { t, type Tuning } from './tuning.ts';
 import { age, alive, rootCount, newPerson, marry, isCloseKin, inheritPersonality, rollRootCount, randomElement, rollRoots, fullName, strongest } from './people.ts';
 import { record } from './chronicle.ts';
+import { grievance, noteMemory } from './grudges.ts';
 import { upbringing, observeBirthOf, factionInheritance, raiseBeliefs } from './knowledge.ts';
 import { surname, givenName } from './names.ts';
 import { undergo } from './temper.ts';
@@ -51,10 +52,11 @@ export function die(w: World, T: Tuning, p: Person, cause: string, extra: { kill
 }
 
 /** How much `p` holds against person `q`, from their own memories. */
-export const grievance = (p: Person, q: number): number => p.memories.reduce((s, m) => (m.person === q && m.weight < 0 ? s - m.weight : s), 0);
+export { grievance };
 
 export function remember(T: Tuning, p: Person, m: Person['memories'][number]): void {
   p.memories.push(m);
+  noteMemory(p, m);
   const max = t(T, 'memory.max');
   if (p.memories.length > max) {
     p.memories.sort((a, b) => Math.abs(b.weight) - Math.abs(a.weight) || b.year - a.year);
@@ -285,7 +287,7 @@ function wed(w: World, T: Tuning, a: Person, b: Person, home: number): void {
  * Once a year, on each person's own xun, after they have taken in last year. A memory
  * formed this year has not had its year yet and keeps its weight.
  */
-export function fadeMemories(w: World, T: Tuning, who: Person[] = w.living): void {
+export function fadeMemories(w: World, T: Tuning, who: readonly Person[] = w.living): void {
   const fade = t(T, 'memory.fadePerYear');
   for (const p of who) {
     if (!alive(p) || !p.memories.length) continue;

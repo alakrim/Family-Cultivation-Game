@@ -74,7 +74,7 @@ const PHRASE: Record<SeclusionWhy, string> = { wounds: 'to heal their wounds', b
  * the withdrawn calm their hearts. `who`: those whose own xun it is (docs/02 §4);
  * everyone by default.
  */
-export function seclusion(w: World, T: Tuning, who: Person[] = w.living): void {
+export function seclusion(w: World, T: Tuning, who: readonly Person[] = w.living): void {
   const held = posts(w);
   for (const p of who) {
     if (!alive(p)) continue;

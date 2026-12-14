@@ -18,6 +18,23 @@ export const alive = (p: Person) => p.died < 0;
  * tries to cross. Spread by id, so no single tick does everyone's.
  */
 export const ownXun = (p: Person) => p.id % XUN_PER_YEAR;
+
+/**
+ * Those whose own xun it is, in the order of `w.living`: the same as filtering it by `ownXun`,
+ * without looking at everyone on every xun. Kept per `w.living` array, which is only ever
+ * appended to (births, newcomers) or replaced (the year's turn, a load), so each person is
+ * sorted into their xun once.
+ */
+const buckets = new WeakMap<Person[], { seen: number; by: Person[][] }>();
+export function dueOn(w: World, xun: number): readonly Person[] {
+  let b = buckets.get(w.living);
+  if (!b) {
+    b = { seen: 0, by: Array.from({ length: XUN_PER_YEAR }, () => []) };
+    buckets.set(w.living, b);
+  }
+  for (; b.seen < w.living.length; b.seen++) b.by[ownXun(w.living[b.seen])].push(w.living[b.seen]);
+  return b.by[xun];
+}
 export const realmKey = (r: Realm) => REALM_KEYS[r];
 export const rootCount = (p: Person) => Object.values(p.roots).reduce((a, b) => a + (b ?? 0), 0);
 export const depthIn = (p: Person, e: Element | null) => (e ? p.roots[e] ?? 0 : 0);

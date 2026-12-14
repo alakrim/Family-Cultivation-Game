@@ -92,7 +92,7 @@ export function learn(w: World, T: Tuning, p: Person, kind: string, scale = 100)
  * they weigh (a grudge of 50 counts in full); things that befell them count in full.
  * `who`: those whose own xun it is (docs/02 §4); everyone by default.
  */
-export function temperYear(w: World, T: Tuning, who: Person[] = w.living): void {
+export function temperYear(w: World, T: Tuning, who: readonly Person[] = w.living): void {
   if (!t(T, 'temper.percent')) {
     for (const p of who) delete p.lately;
     return;

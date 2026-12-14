@@ -15,7 +15,7 @@ import { clamp, div } from './util.ts';
 import { t, type Tuning } from './tuning.ts';
 import { age, alive } from './people.ts';
 import { opinion } from './factions.ts';
-import { grievance } from './life.ts';
+import { grievance, grudgesAgainst } from './grudges.ts';
 import { legitimacy } from './lineage.ts';
 import { speed } from './cultivation.ts';
 import { heldTreasure, needsTreasure } from './treasures.ts';
@@ -98,25 +98,28 @@ export function yearsToNextRealm(w: World, T: Tuning, p: Person, pace = speed(w,
   return div(remaining * 100 * t(T, `yearsPerLayer.${key}`), 1000 * Math.max(1, pace));
 }
 
-/** Who holds a grudge against whom, as the one who did the wrong knows it: target id -> [holder, grievance]. */
-function grudgesAgainst(w: World, against: Set<number> | null): Map<number, [Person, number][]> {
-  const by = new Map<number, [Person, number][]>();
-  for (const q of w.living) {
-    if (!alive(q)) continue;
-    for (const m of q.memories) {
-      if (m.weight >= 0 || m.person < 0 || m.person === q.id || (against && !against.has(m.person))) continue;
-      const list = by.get(m.person);
-      if (!list) by.set(m.person, [[q, grievance(q, m.person)]]);
-      else if (list[list.length - 1][0] !== q) list.push([q, grievance(q, m.person)]); // once per holder
-    }
-  }
-  return by;
-}
-
 /** How the rest of the world stands toward a person, worked out for those weighed on this xun. */
 interface Context {
   grudges: Map<number, [Person, number][]>;
   leaders: Set<number>;
+  /** Those alive of each element at or above each realm; counted the first time it is asked. */
+  above?: Map<string, number[]>;
+}
+
+/** How many alive in `w.living` follow `method` at realm `realm` or above. */
+function aboveOf(w: World, cx: Context, method: string, realm: number): number {
+  if (!cx.above) {
+    cx.above = new Map();
+    for (const r of w.living) {
+      if (!alive(r) || !r.method) continue;
+      let at = cx.above.get(r.method);
+      if (!at) cx.above.set(r.method, (at = new Array(REALM_KEYS.length + 1).fill(0)));
+      at[r.realm]++;
+    }
+    for (const at of cx.above.values()) for (let i = at.length - 2; i >= 0; i--) at[i] += at[i + 1];
+  }
+  const at = cx.above.get(method);
+  return at ? at[Math.max(0, Math.min(realm, at.length - 1))] : 0;
 }
 
 function fearsOf(w: World, T: Tuning, K: Knobs, p: Person, cx: Context): Held<FearKind>[] {
@@ -149,8 +152,9 @@ function fearsOf(w: World, T: Tuning, K: Knobs, p: Person, cx: Context): Held<Fe
   if (p.rooted && p.realm >= 1 && p.heartDemons >= K['fear.heart.min']) out.push({ kind: 'heart', weight: care(pc(p.heartDemons, K['fear.heart.percent'])), target: -1 });
   // Losing a treasure or a seat to someone of the same element who is rising.
   if (p.method && (heldTreasure(w, p) || (p.seat ?? 0) > 0)) {
-    let rivals = 0;
-    for (const r of w.living) if (r.id !== p.id && alive(r) && r.method === p.method && r.realm >= p.realm - 1 && r.realm >= K['treasure.minRealm'] - 1) rivals++;
+    // Others of the same element alive at no less than a realm below them (and near the treasures' realm).
+    const from = Math.max(p.realm - 1, K['treasure.minRealm'] - 1);
+    const rivals = aboveOf(w, cx, p.method, from) - (p.realm >= from ? 1 : 0);
     if (rivals) out.push({ kind: 'loss', weight: care(K['fear.loss.base'] + K['fear.loss.perRival'] * Math.min(rivals, K['fear.loss.rivalsCap'])), target: -1 });
   }
   return out;
@@ -225,9 +229,8 @@ const strongest = <K extends string>(list: Held<K>[], min: number, n: number): H
  * fear, and holds the strongest few. `who`: those whose own xun it is (docs/02 §4);
  * everyone by default.
  */
-export function wantsYear(w: World, T: Tuning, who: Person[] = w.living): void {
-  const against = who === w.living ? null : new Set(who.map((p) => p.id));
-  const cx: Context = { grudges: grudgesAgainst(w, against), leaders: new Set(w.factions.filter((f) => f.ended < 0 && f.leader >= 0).map((f) => f.leader)) };
+export function wantsYear(w: World, T: Tuning, who: readonly Person[] = w.living): void {
+  const cx: Context = { grudges: grudgesAgainst(w, who === w.living ? null : who), leaders: new Set(w.factions.filter((f) => f.ended < 0 && f.leader >= 0).map((f) => f.leader)) };
   const K = knobs(T);
   const grown = K['want.age'];
   for (const p of who) {

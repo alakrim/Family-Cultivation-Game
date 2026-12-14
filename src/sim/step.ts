@@ -4,10 +4,10 @@
 // faction settles its year and decides on its own xun, and the world's own yearly
 // passes each have a xun of their own.
 
-import type { World } from './types.ts';
+import type { Person, World } from './types.ts';
 import { XUN_PER_YEAR } from './types.ts';
 import { hashString } from './util.ts';
-import { ownXun } from './people.ts';
+import { dueOn } from './people.ts';
 import { type Tuning, DEFAULT_SIM_TUNING } from './tuning.ts';
 import { deaths, births, growUp, marriages, rogues, fadeMemories } from './life.ts';
 import { cultivate, breakthroughs } from './cultivation.ts';
@@ -60,7 +60,7 @@ export function step(w: World, T: Tuning = DEFAULT_SIM_TUNING): void {
   if (xun === WORLD_XUN.economy) economy(w, T);
   // Each person's year, on their own xun: take in the year, let memories fade, weigh
   // wants and fears, set out on a journey, withdraw or come out, cultivate, try to cross.
-  const due = w.living.filter((p) => ownXun(p) === xun);
+  const due = dueOn(w, xun);
   temperYear(w, T, due);
   fadeMemories(w, T, due);
   wantsYear(w, T, due);

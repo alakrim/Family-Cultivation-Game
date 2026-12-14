@@ -99,7 +99,7 @@ export function speed(w: World, T: Tuning, p: Person, vein: Element | null, ruli
 }
 
 /** A year of cultivation, on each person's own xun. `who`: those whose xun it is (docs/02 §4); everyone by default. */
-export function cultivate(w: World, T: Tuning, who: Person[] = w.living): void {
+export function cultivate(w: World, T: Tuning, who: readonly Person[] = w.living): void {
   for (const p of who) {
     if (!alive(p) || p.realm < 1 || !p.rooted) continue;
     if (p.realm >= 6) continue;
@@ -165,7 +165,7 @@ function wantsToTry(w: World, T: Tuning, p: Person, chance: number): boolean {
 }
 
 /** Those at the wall try to cross, on their own xun, after cultivating. `who`: as for `cultivate`. */
-export function breakthroughs(w: World, T: Tuning, who: Person[] = w.living): void {
+export function breakthroughs(w: World, T: Tuning, who: readonly Person[] = w.living): void {
   for (const p of who) {
     if (!alive(p) || !p.rooted || p.realm < 1 || p.realm >= 6 || p.journey) continue; // no crossing on the road
     const layers = t(T, `layers.${REALM_KEYS[p.realm]}`);
