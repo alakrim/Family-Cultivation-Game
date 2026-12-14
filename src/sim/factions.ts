@@ -7,7 +7,7 @@ import type { Decision, DecisionOption, Faction, Person, World } from './types.t
 import { TRAITS, REALM_KEYS, XUN_PER_YEAR } from './types.ts';
 import { cursor, div, clamp, rand } from './util.ts';
 import { t, type Tuning, DEFAULT_SIM_TUNING } from './tuning.ts';
-import { age, alive, newPerson, rollRoots, fullName } from './people.ts';
+import { age, alive, members, newPerson, rollRoots, fullName } from './people.ts';
 import { record } from './chronicle.ts';
 import { relation, foundFamily, remember, die, takenInBy, enrol, grievance } from './life.ts';
 import { force, battle } from './conflict.ts';
@@ -24,7 +24,7 @@ import { hear } from './reports.ts';
 import { absent, awayYears } from './seclusion.ts';
 import { undergo } from './temper.ts';
 
-const living = (w: World, f: number) => w.living.filter((p) => p.faction === f && alive(p));
+const living = (w: World, f: number) => members(w, f);
 const ownCounties = (w: World, f: number) => w.counties.filter((c) => c.owner === f).map((c) => c.id);
 const countyValue = (w: World, T: Tuning, id: number) => w.geo.counties[id].fertility + w.counties[id].veins.reduce((a, v) => a + v.grade * v.grade * t(T, 'vein.worth'), 0);
 
@@ -248,7 +248,8 @@ function situation(w: World, T: Tuning, f: Faction, near: number[], targets: num
     powers.set(g, e.power);
   }
   const experts = new Map<number, RivalExpert>();
-  for (const g of targets) if (!experts.has(g)) experts.set(g, expertOf(w, T, f, g, true));
+  const heard = {}; // what we have heard, read once for every target
+  for (const g of targets) if (!experts.has(g)) experts.set(g, expertOf(w, T, f, g, true, heard));
   // How common we believe experts to be: of the factions we know of, those we remember one in.
   let known = 0;
   let great = 0;
@@ -259,7 +260,8 @@ function situation(w: World, T: Tuning, f: Faction, near: number[], targets: num
   }
   const here = new Set<number>();
   for (const p of people) if (!absent(w, p)) here.add(p.county);
-  const own = force(w, T, f.id).total;
+  const mineForce = force(w, T, f.id);
+  const own = mineForce.total;
   let threat = 0;
   for (const g of near) if ((f.relations[g]?.value ?? 0) < 0) threat = Math.max(threat, div(((powers.get(g) ?? 0) - own) * 10, Math.max(1, own)));
   const losses = (f.fallen ?? []).filter((y) => y > w.year - t(T, 'council.lossYears')).length;
@@ -271,11 +273,11 @@ function situation(w: World, T: Tuning, f: Faction, near: number[], targets: num
     if (mine.size && !w.adjacency[c.id].some((nb) => mine.has(nb))) continue;
     prizes.set(c.owner, Math.max(prizes.get(c.owner) ?? 0, countyValue(w, T, c.id)));
   }
-  const mineForce = force(w, T, f.id);
   const champ = mineForce.fighters.slice().sort((x, y) => personPower(w, T, y) - personPower(w, T, x) || x.id - y.id)[0];
   const fields = new Map<number, number>();
   for (const g of near) fields.set(g, battlefield(w, T, f, w.factions[g]));
-  const cultivators = w.living.filter((x) => x.faction === f.id && alive(x) && x.realm >= 2).length;
+  let cultivators = 0;
+  for (const x of people) if (x.realm >= 2) cultivators++;
   return { own, losses, shortage: !!f.shortage, powers, prizes, threat: clamp(threat, 0, 10), unrest, best: mineForce.best, champion: champ ? champ.id : -1, fields, intel, experts, prior: known ? div(great * 100, known) : 0, here, cultivators };
 }
 

@@ -9,7 +9,7 @@
 // the one way a memory is added. Nothing in it is saved: a loaded world builds it again.
 
 import type { Person, World } from './types.ts';
-import { alive } from './people.ts';
+import { alive, insertById } from './people.ts';
 
 /** How much `p` holds against person `q`: the sum of their bad memories of them. */
 export const grievance = (p: Person, q: number): number => p.memories.reduce((s, m) => (m.person === q && m.weight < 0 ? s - m.weight : s), 0);
@@ -26,22 +26,8 @@ const worldOf = new WeakMap<Person, World>();
 
 function note(ix: Index, q: Person, target: number): void {
   const list = ix.by.get(target);
-  if (!list) {
-    ix.by.set(target, [q]);
-    return;
-  }
-  if (list[list.length - 1].id < q.id) {
-    list.push(q);
-    return;
-  }
-  let lo = 0;
-  let hi = list.length;
-  while (lo < hi) {
-    const mid = (lo + hi) >> 1;
-    if (list[mid].id < q.id) lo = mid + 1;
-    else hi = mid;
-  }
-  if (list[lo] !== q) list.splice(lo, 0, q);
+  if (!list) ix.by.set(target, [q]);
+  else insertById(list, q);
 }
 
 function indexed(w: World): Index {

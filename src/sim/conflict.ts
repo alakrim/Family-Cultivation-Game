@@ -5,7 +5,7 @@ import type { Faction, Person, World } from './types.ts';
 import { REALM_KEYS } from './types.ts';
 import { cursor, div, clamp, rand } from './util.ts';
 import { t, type Tuning } from './tuning.ts';
-import { age, alive, fullName } from './people.ts';
+import { age, alive, members, fullName } from './people.ts';
 import { record } from './chronicle.ts';
 import { die, relation, remember } from './life.ts';
 import { learnFromBattle } from './intel.ts';
@@ -36,7 +36,8 @@ export interface Muster {
  */
 export function force(w: World, T: Tuning, f: number, at?: Muster): Force {
   // The secluded and those on the road fight in no battle: their people are without them (docs/06 §3.5–3.6).
-  let fighters = w.living.filter((p) => p.faction === f && alive(p) && p.realm >= 1 && age(w, p) >= t(T, 'life.adultAge') && !absent(w, p));
+  const grown = t(T, 'life.adultAge');
+  let fighters = members(w, f).filter((p) => p.realm >= 1 && age(w, p) >= grown && !absent(w, p));
   const near = at ? travelDays(w, at.county) : null;
   if (at && near) {
     const expert = t(T, 'duel.minRealm');

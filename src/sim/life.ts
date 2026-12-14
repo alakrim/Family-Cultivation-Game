@@ -6,7 +6,7 @@ import type { Element, Faction, Person, Realm, World } from './types.ts';
 import { REALM_KEYS } from './types.ts';
 import { cursor, rand, roll, div, clamp } from './util.ts';
 import { t, type Tuning } from './tuning.ts';
-import { age, alive, rootCount, newPerson, marry, isCloseKin, inheritPersonality, rollRootCount, randomElement, rollRoots, fullName, strongest } from './people.ts';
+import { age, alive, setFaction, rootCount, newPerson, marry, isCloseKin, inheritPersonality, rollRootCount, randomElement, rollRoots, fullName, strongest } from './people.ts';
 import { record } from './chronicle.ts';
 import { grievance, noteMemory } from './grudges.ts';
 import { upbringing, observeBirthOf, factionInheritance, raiseBeliefs } from './knowledge.ts';
@@ -265,7 +265,7 @@ function wed(w: World, T: Tuning, a: Person, b: Person, home: number): void {
   if (fa >= 0 || fb >= 0) record(w, 'marriage', { people: [a.id, b.id], factions: [fa, fb], notability: fa >= 0 && fb >= 0 && fa !== fb && prominent ? 2 : 1 });
   for (const p of [a, b]) {
     if (p.faction !== home) {
-      p.faction = home;
+      setFaction(w, p, home);
       p.county = home >= 0 && w.factions[home].seat >= 0 ? w.factions[home].seat : p.county;
       p.dissent = 0;
     }
@@ -420,7 +420,7 @@ export function takenInBy(w: World, T: Tuning, p: Person): Faction | null {
 
 export function enrol(w: World, T: Tuning, p: Person, f: Faction, kind: 'joined' | 'enrolled'): void {
   const from = p.faction;
-  p.faction = f.id;
+  setFaction(w, p, f.id);
   p.dissent = 0;
   if (f.seat >= 0) p.county = f.seat;
   raiseBeliefs(w, T, p, []);
@@ -458,7 +458,7 @@ export function foundFamily(w: World, T: Tuning, head: Person, county: number, p
   for (const p of household) {
     if (seen.has(p.id)) continue;
     seen.add(p.id);
-    p.faction = id;
+    setFaction(w, p, id);
     p.county = county >= 0 ? county : p.county;
     p.dissent = 0;
   }

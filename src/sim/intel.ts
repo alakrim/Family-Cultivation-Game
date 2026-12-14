@@ -132,12 +132,23 @@ export function believed(w: World, T: Tuning, f: Faction, g: number): Estimate {
   return { power: blur(w, truth, spread, f.id, g, 2), stones: blur(w, w.factions[g].stones, spread, f.id, g, 3), year: w.year };
 }
 
+/** What a faction has heard, read once for several questions asked together (no news comes between). */
+export interface Heard {
+  dead?: Set<number>;
+}
+
 /** The greatest of `g`'s people `f` remembers, unless it was long ago or `f` has heard they died. */
-function remembered(w: World, T: Tuning, f: Faction, g: number): RivalExpert | null {
+function remembered(w: World, T: Tuning, f: Faction, g: number, heard: Heard = {}): RivalExpert | null {
   const e = f.intel?.[g];
   if (e?.best === undefined || w.year - (e.bestYear ?? e.year) > t(T, 'intel.expertYears')) return null;
   const person = e.bestPerson ?? -1;
-  if (person >= 0 && factionNews(w, f.id).some((n) => n.subjectPerson === person && n.kind.startsWith('death.'))) return null;
+  if (person >= 0) {
+    if (!heard.dead) {
+      heard.dead = new Set();
+      for (const n of factionNews(w, f.id)) if (n.subjectPerson >= 0 && n.kind.startsWith('death.')) heard.dead.add(n.subjectPerson);
+    }
+    if (heard.dead.has(person)) return null;
+  }
   return { realm: Math.max(0, e.best), beyond: e.best === -1, certainty: e.bestSure ?? 100, withdrawn: 0, person };
 }
 
@@ -147,12 +158,12 @@ function remembered(w: World, T: Tuning, f: Faction, g: number): RivalExpert | n
  * hearing of or fighting within `intel.expertYears`. Nothing is known otherwise, however famous
  * the truth. If the one believed greatest is heard to be in seclusion, they may not come out.
  * With `remember`, what is seen or heard now is kept in memory (councils do this; a reader
- * such as a measurement script does not).
+ * such as a measurement script does not). `news`: share it between questions asked together.
  */
-export function expertOf(w: World, T: Tuning, f: Faction, g: number, remember = false): RivalExpert {
+export function expertOf(w: World, T: Tuning, f: Faction, g: number, remember = false, news: Heard = {}): RivalExpert {
   const b = factionKnowsExpert(w, T, f.id, g);
   const heard: RivalExpert = { realm: b.known && !b.farBeyond ? b.bestRealm : 0, beyond: b.known && b.farBeyond, certainty: b.known ? b.certainty : 0, withdrawn: 0, person: b.known ? b.personId : -1 };
-  const m = remembered(w, T, f, g);
+  const m = remembered(w, T, f, g, news);
   const e = f.intel?.[g];
   if (remember && b.known && e && (!m || (m.person >= 0 && m.person === heard.person) || rank(heard.realm, heard.beyond) >= rank(m.realm, m.beyond))) {
     Object.assign(e, { best: heard.beyond ? -1 : heard.realm, bestPerson: heard.person, bestSure: heard.certainty, bestYear: b.year });

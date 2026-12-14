@@ -24,7 +24,7 @@
 import type { Journey, Person, Treasure, World } from './types.ts';
 import { below, clamp, div, rand } from './util.ts';
 import { t, type Tuning } from './tuning.ts';
-import { alive } from './people.ts';
+import { alive, insertById } from './people.ts';
 import { record } from './chronicle.ts';
 import { remember } from './life.ts';
 import { duel } from './conflict.ts';
@@ -78,17 +78,6 @@ function travellers(w: World): Person[] {
   }
   return list;
 }
-function setOnTheRoad(w: World, p: Person): void {
-  const list = travellers(w);
-  let lo = 0;
-  let hi = list.length;
-  while (lo < hi) {
-    const mid = (lo + hi) >> 1;
-    if (list[mid].id < p.id) lo = mid + 1;
-    else hi = mid;
-  }
-  if (list[lo] !== p) list.splice(lo, 0, p);
-}
 
 /** Who sees a treasure: a faction through what it knows of the land, a loner what lies near. */
 function hearsOf(w: World, T: Tuning) {
@@ -134,7 +123,7 @@ export function setOut(w: World, T: Tuning, who: readonly Person[]): void {
     if (below(100, w.seed, 'JOURNEY/go', w.year, p.id) >= chance) continue;
     const j: Journey = { why: 'treasure', target: tr.id, to: tr.county, home: p.county, back: false, next: w.tick, road: 0, tries: 0, since: w.year };
     p.journey = j;
-    setOnTheRoad(w, p);
+    insertById(travellers(w), p);
     if (p.faction >= 0) taken.add(`${p.faction}:${tr.id}`);
     count(w, 'journey.left');
     if (!f) count(w, 'journey.leftAlone');

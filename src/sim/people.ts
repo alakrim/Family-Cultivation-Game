@@ -187,11 +187,73 @@ export function isCloseKin(w: World, a: Person, b: Person): boolean {
   return gpa.some((x) => gpb.includes(x)); // first cousins
 }
 
-/** Living members of a faction, in id order. */
+/** Put `p` in `list` (kept in id order) unless already there. */
+export function insertById(list: Person[], p: Person): void {
+  if (!list.length || list[list.length - 1].id < p.id) {
+    list.push(p);
+    return;
+  }
+  let lo = 0;
+  let hi = list.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (list[mid].id < p.id) lo = mid + 1;
+    else hi = mid;
+  }
+  if (list[lo] !== p) list.splice(lo, 0, p);
+}
+
+/**
+ * Who may be in each faction, so finding its members need not look at everyone. Kept per
+ * `w.living` array (built when it is new, extended as people are added to it); a person
+ * joins a faction only through `setFaction`, which keeps it whole. Leaving or dying needs
+ * nothing: every answer is checked against `faction` and `died` as they are now.
+ * (tests/sim-speed.test.ts fails if `faction` is set to a faction anywhere else.)
+ */
+interface Rolls {
+  living: Person[];
+  seen: number;
+  by: Map<number, Person[]>;
+}
+const rollsOf = new WeakMap<World, Rolls>();
+function rolls(w: World): Rolls {
+  let r = rollsOf.get(w);
+  if (!r || r.living !== w.living) {
+    r = { living: w.living, seen: 0, by: new Map() };
+    rollsOf.set(w, r);
+  }
+  for (; r.seen < w.living.length; r.seen++) {
+    const p = w.living[r.seen];
+    if (p.faction < 0) continue;
+    let list = r.by.get(p.faction);
+    if (!list) r.by.set(p.faction, (list = []));
+    insertById(list, p);
+  }
+  return r;
+}
+
+/** `p` joins faction `f` (or none, -1). The one way to put someone in a faction. */
+export function setFaction(w: World, p: Person, f: number): void {
+  p.faction = f;
+  if (f < 0) return;
+  const r = rollsOf.get(w);
+  if (!r || r.living !== w.living) return; // built afresh at the next look
+  let list = r.by.get(f);
+  if (!list) r.by.set(f, (list = []));
+  insertById(list, p);
+}
+
+/** Living members of a faction, in id order (the order of `w.living`). A new list each time. */
 export function members(w: World, faction: number): Person[] {
-  return w.living.filter((p) => p.faction === faction && p.died < 0);
+  if (faction < 0) return w.living.filter((p) => p.faction === faction && p.died < 0);
+  const r = rolls(w);
+  const list = r.by.get(faction);
+  if (!list) return [];
+  const out = list.filter((p) => p.faction === faction && p.died < 0);
+  if (out.length !== list.length) r.by.set(faction, out.slice());
+  return out;
 }
 
 export function cultivators(w: World, faction: number): Person[] {
-  return w.living.filter((p) => p.faction === faction && p.died < 0 && p.realm >= 2);
+  return members(w, faction).filter((p) => p.realm >= 2);
 }
