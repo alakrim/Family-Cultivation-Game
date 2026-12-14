@@ -23,6 +23,13 @@ export const secluded = (w: World, p: Person): boolean => !!p.secluded && p.secl
 /** Away: withdrawn, or on the road (journeys.ts). Their people are without them. */
 export const absent = (w: World, p: Person): boolean => secluded(w, p) || !!p.journey;
 
+/** How many years `p` has been away: withdrawn or on the road. 0 if at hand. */
+export function awayYears(w: World, p: Person): number {
+  if (secluded(w, p)) return w.year - p.secluded!.since;
+  if (p.journey) return w.year - p.journey.since;
+  return 0;
+}
+
 const atWall = (T: Tuning, p: Person) => p.layer >= t(T, `layers.${REALM_KEYS[p.realm]}`) && p.progress >= 1000;
 
 /** Leaders and stewards: those whose people need them at hand. */

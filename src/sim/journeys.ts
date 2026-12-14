@@ -7,8 +7,9 @@
 // war or when they lead it. No one sets out after a treasure someone of their own faction is
 // already on the road for.
 //
-// On the road they are away (seclusion.ts `absent`): they sit in no council, fight in no battle
-// and do no work. They cultivate slower, with no vein, and attempt no crossing. Each county
+// On the road they cover some days of road each xun, a little more the higher their realm (owner:
+// "not dramatically"). They are away (seclusion.ts `absent`): they sit in no council, fight in no
+// battle and do no work. They cultivate slower, with no vein, and attempt no crossing. Each county
 // they come to is in the chronicle, so those who live there may see them pass (the news lane
 // witnesses the chronicle).
 //
@@ -35,8 +36,8 @@ import { impressionOf } from './news/index.ts';
 
 const count = (w: World, k: string, by = 1) => (w.stats[k] = (w.stats[k] ?? 0) + by);
 
-/** Xun it takes to cover a road of `days` days. At least one: each county is a step. */
-const hopXun = (T: Tuning, days: number) => Math.max(1, div(days + t(T, 'journey.daysPerXun') - 1, t(T, 'journey.daysPerXun')));
+/** Days of road `p` covers in a xun: the same for all, and a little more for each realm. */
+export const pace = (T: Tuning, p: Person) => Math.max(1, div(t(T, 'journey.daysPerXun') * (100 + p.realm * t(T, 'journey.realmPercent')), 100));
 
 /**
  * Where `p` is on the road, as a map would draw it: the counties ahead, from where they stand,
@@ -59,9 +60,7 @@ export function roadOf(w: World, T: Tuning, p: Person, whole: boolean): { path: 
     if (!whole) break;
   }
   if (path.length < 2) return null;
-  const hop = hopXun(T, first);
-  const done = clamp(hop - (j.next - w.tick), 0, hop);
-  return { path, progress: total ? div(1000 * div(first * done, hop), total) : 0 };
+  return { path, progress: total ? div(1000 * clamp(j.road, 0, first), total) : 0 };
 }
 
 /** Who sees a treasure: a faction through what it knows of the land, a loner what lies near. */
@@ -103,22 +102,16 @@ export function setOut(w: World, T: Tuning, who: Person[]): void {
     if (f && Object.values(f.relations).some((r) => r.war)) chance = div(chance * t(T, 'journey.atWarPercent'), 100);
     if (f && f.leader === p.id) chance = div(chance * t(T, 'journey.leaderPercent'), 100);
     if (below(100, w.seed, 'JOURNEY/go', w.year, p.id) >= chance) continue;
-    const j: Journey = { why: 'treasure', target: tr.id, to: tr.county, home: p.county, back: false, next: w.tick, tries: 0, since: w.year };
+    const j: Journey = { why: 'treasure', target: tr.id, to: tr.county, home: p.county, back: false, next: w.tick, road: 0, tries: 0, since: w.year };
     p.journey = j;
     if (p.faction >= 0) taken.add(`${p.faction}:${tr.id}`);
     count(w, 'journey.left');
     if (!f) count(w, 'journey.leftAlone');
     else if (f.leader === p.id) count(w, 'journey.leftLeader');
     record(w, 'journey.left', { people: [p.id], factions: [p.faction], county: p.county, x: tr.element, notability: 1 });
+    // They take to the road in the travel pass of this same xun.
     if (p.county === j.to) arrive(w, T, p, j);
-    else onward(w, T, p, j);
   }
-}
-
-/** Set the time of the next step along the road. */
-function onward(w: World, T: Tuning, p: Person, j: Journey): void {
-  const [, days] = nextCounty(w, p.county, j.to);
-  j.next = w.tick + hopXun(T, days);
 }
 
 /** Turn for home: where they set out from, or their faction's seat if that land is no longer theirs. */
@@ -128,8 +121,9 @@ function turnHome(w: World, T: Tuning, p: Person, j: Journey): void {
   const f = p.faction >= 0 ? w.factions[p.faction] : null;
   if (f && f.ended < 0 && f.seat >= 0 && w.counties[j.home].owner !== f.id) j.to = f.seat;
   if (nextCounty(w, p.county, j.to)[0] < 0) j.to = p.county; // no road home: they stay where they are
+  j.road = 0;
   if (p.county === j.to) home(w, p);
-  else onward(w, T, p, j);
+  else j.next = w.tick + 1;
 }
 
 function home(w: World, p: Person): void {
@@ -228,22 +222,38 @@ export function journeys(w: World, T: Tuning): void {
       else search(w, T, p, j);
       continue;
     }
-    const [to] = nextCounty(w, p.county, j.to);
+    walk(w, T, p, j);
+  }
+}
+
+/** A xun on the road: as many days as they can walk, county by county, until they get there. */
+function walk(w: World, T: Tuning, p: Person, j: Journey): void {
+  let left = pace(T, p);
+  while (left > 0) {
+    const [to, days] = nextCounty(w, p.county, j.to);
     if (to < 0) {
       // The road is cut (they were moved where it does not lead): they make for home from here.
       if (j.back) home(w, p);
       else turnHome(w, T, p, j);
-      continue;
+      return;
     }
+    if (left < days - j.road) {
+      j.road += left;
+      break;
+    }
+    left -= days - j.road;
+    j.road = 0;
     p.county = to;
     count(w, 'journey.counties');
-    if (to !== j.to) {
-      record(w, 'journey.passed', { people: [p.id], factions: [p.faction], county: to, notability: 1 });
-      onward(w, T, p, j);
-    } else if (j.back) home(w, p);
-    else {
-      record(w, 'journey.arrived', { people: [p.id], factions: [p.faction], county: to, notability: 1 });
-      arrive(w, T, p, j);
+    if (to === j.to) {
+      if (j.back) home(w, p);
+      else {
+        record(w, 'journey.arrived', { people: [p.id], factions: [p.faction], county: to, notability: 1 });
+        arrive(w, T, p, j);
+      }
+      return;
     }
+    record(w, 'journey.passed', { people: [p.id], factions: [p.faction], county: to, notability: 1 });
   }
+  j.next = w.tick + 1;
 }

@@ -34,7 +34,7 @@ export const WORLD_XUN = { lives: 0, marriages: 9, intel: 18, treasures: 22, eco
 
 /** A compact, stable picture of the state, hashed once a year to catch any drift. */
 export function stateDigest(w: World): string {
-  const people = w.living.map((p) => `${p.id}:${p.died}:${p.faction}:${p.county}:${p.realm}.${p.layer}.${p.progress}:${p.spouse}:${p.dissent}:${p.memories.length}${p.journey ? `:${p.journey.to}.${p.journey.back ? 1 : 0}.${p.journey.next}.${p.journey.tries}` : ''}`).join('|');
+  const people = w.living.map((p) => `${p.id}:${p.died}:${p.faction}:${p.county}:${p.realm}.${p.layer}.${p.progress}:${p.spouse}:${p.dissent}:${p.memories.length}${p.journey ? `:${p.journey.to}.${p.journey.back ? 1 : 0}.${p.journey.next}.${p.journey.road}.${p.journey.tries}` : ''}`).join('|');
   const factions = w.factions.map((f) => `${f.id}:${f.ended}:${f.leader}:${f.seat}:${f.stones}:${f.grain}:${f.archivist}:${Object.entries(f.relations).map(([k, r]) => `${k}=${r.value}${r.war ? 'w' : ''}${r.alliance ? 'a' : ''}`).join(',')}`).join('|');
   const counties = w.counties.map((c) => `${c.owner}:${c.mortals}:${c.unrest}`).join('|');
   const treasures = (w.treasures ?? []).map((tr) => `${tr.id}:${tr.county}:${tr.holder}:${tr.keeper}:${tr.used ? 1 : 0}`).join('|');

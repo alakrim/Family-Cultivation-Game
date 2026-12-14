@@ -18,7 +18,7 @@ import { t, type Tuning } from './tuning.ts';
 import { alive, ELEMENTS } from './people.ts';
 import { record } from './chronicle.ts';
 import { remember } from './life.ts';
-import { opinion } from './factions.ts';
+import { actingHead, opinion } from './factions.ts';
 
 /** Lying somewhere, unclaimed: no one holds it, no faction keeps it, and it is not used up. */
 export const lying = (tr: Treasure) => !tr.used && tr.holder < 0 && tr.keeper < 0;
@@ -152,12 +152,12 @@ export function treasureYear(w: World, T: Tuning): void {
     if (rand(w.seed, 'TREASURE', w.year, c.id) % 1000 >= t(T, 'treasure.perMille')) continue;
     appear(w, c.id, ELEMENTS[rand(w.seed, 'TREASURE/element', w.year, c.id) % ELEMENTS.length]);
   }
-  // A faction's store: the leader gives each treasure to the member they favour who needs it
-  // and is at hand (not away on a journey).
+  // A faction's store: the leader, or whoever acts for one long away, gives each treasure to the
+  // member they favour who needs it and is at hand (not away on a journey).
   for (const tr of list) {
     if (tr.used || tr.keeper < 0) continue;
     const f = w.factions[tr.keeper];
-    const leader = f.leader >= 0 ? w.people[f.leader] : null;
+    const leader = actingHead(w, T, f) ?? (f.leader >= 0 ? w.people[f.leader] : null);
     const want = w.living.filter((q) => q.faction === f.id && q.method === tr.element && !q.journey && needsTreasure(w, T, q));
     if (!want.length || !leader) continue;
     const to = want.find((q) => q.id === leader.id) ?? want.sort((a, b) => opinion(w, leader, b) - opinion(w, leader, a) || a.id - b.id)[0];

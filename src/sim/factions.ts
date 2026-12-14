@@ -21,7 +21,7 @@ import { acclaim, fadeRenown, renownRegard } from './standing.ts';
 import { personPower } from './power.ts';
 import type { Plot } from './types.ts';
 import { hear } from './reports.ts';
-import { absent } from './seclusion.ts';
+import { absent, awayYears } from './seclusion.ts';
 import { undergo } from './temper.ts';
 
 const living = (w: World, f: number) => w.living.filter((p) => p.faction === f && alive(p));
@@ -73,14 +73,27 @@ const LEADER_TITLE: Record<string, string> = { family: 'the head', sect: 'the se
 
 // --------------------------------------------------------------- decisions
 
+/**
+ * Who sits in the head's seat (owner's answer, doc 06 §8 Q10). The leader, even from afar, unless
+ * they have been away for `council.awayYears` years or more, withdrawn or on the road. Then the
+ * named heir acts for them, if at hand; with no heir at hand, no one does and the elders decide alone.
+ */
+export function actingHead(w: World, T: Tuning, f: Faction): Person | null {
+  if (f.leader < 0) return null;
+  const leader = w.people[f.leader];
+  if (awayYears(w, leader) < t(T, 'council.awayYears')) return leader;
+  const heir = (f.heir ?? -1) >= 0 ? w.people[f.heir!] : null;
+  return heir && alive(heir) && heir.faction === f.id && !absent(w, heir) ? heir : null;
+}
+
 export function council(w: World, T: Tuning, f: Faction, people: Person[]): { p: Person; weight: number }[] {
-  const leader = f.leader >= 0 ? w.people[f.leader] : null;
+  const head = actingHead(w, T, f);
   const elders = people
-    .filter((p) => p.id !== f.leader && p.realm >= 2 && age(w, p) >= t(T, 'council.minAge') && !absent(w, p))
+    .filter((p) => p.id !== f.leader && p.id !== head?.id && p.realm >= 2 && age(w, p) >= t(T, 'council.minAge') && !absent(w, p))
     .sort((a, b) => b.realm - a.realm || b.layer - a.layer || a.born - b.born || a.id - b.id)
     .slice(0, t(T, 'council.size'));
   const out = elders.map((p) => ({ p, weight: 1 }));
-  if (leader) out.unshift({ p: leader, weight: t(T, `council.leaderWeight.${f.kind}`) });
+  if (head) out.unshift({ p: head, weight: t(T, `council.leaderWeight.${f.kind}`) });
   return out;
 }
 
@@ -245,6 +258,7 @@ export function decide(w: World, T: Tuning, f: Faction): Decision | null {
   const s = situation(w, T, f, near);
   const key = rand(w.seed, 'COUNCIL', w.year, f.id);
   const seats = council(w, T, f, people);
+  const head = actingHead(w, T, f);
   const totals = opts.map(() => 0);
   const votes: Decision['votes'] = [];
   for (const { p, weight } of seats) {
@@ -264,24 +278,28 @@ export function decide(w: World, T: Tuning, f: Faction): Decision | null {
   }
   let chosen = 0;
   for (let i = 1; i < opts.length; i++) if (totals[i] > totals[chosen]) chosen = i;
-  const d: Decision = { year: w.year, term: div((w.tick % 36) * 2, 3), chosen: opts[chosen], votes };
+  const d: Decision = { year: w.year, term: div((w.tick % 36) * 2, 3), chosen: opts[chosen], votes, head: head ? head.id : -1 };
   // Those overruled by a wide margin hold it against the leader.
   for (const v of votes) {
-    if (v.person === f.leader) continue;
+    if (v.person === f.leader || v.person === d.head) continue;
     const gap = v.scores[v.choice] - v.scores[opts[chosen].label];
     if (gap >= t(T, 'dissent.minGap')) w.people[v.person].dissent += div(gap * t(T, 'dissent.perGap'), 100);
   }
   f.lastDecision = d;
+  if (f.leader >= 0 && d.head !== f.leader) w.stats[d.head! >= 0 ? 'decision.byHeir' : 'decision.byElders'] = (w.stats[d.head! >= 0 ? 'decision.byHeir' : 'decision.byElders'] ?? 0) + 1;
+  w.stats['decision.all'] = (w.stats['decision.all'] ?? 0) + 1;
   return d;
 }
 
 /** A short "why", in the chronicle's words. */
 function why(w: World, f: Faction, d: Decision): string {
-  const leaderVote = d.votes.find((v) => v.person === f.leader);
-  const against = d.votes.filter((v) => v.person !== f.leader && v.choice !== d.chosen.label).length;
+  const head = d.head ?? f.leader;
+  const leaderVote = head >= 0 ? d.votes.find((v) => v.person === head) : undefined;
+  const against = d.votes.filter((v) => v.person !== head && v.choice !== d.chosen.label).length;
   const elders = d.votes.length - (leaderVote ? 1 : 0);
   // The council sums everyone's scores, so a choice can win without being anyone's first wish.
-  const lead = leaderVote ? `${LEADER_TITLE[f.kind]}, ${fullName(w.people[f.leader])}, ${leaderVote.choice === d.chosen.label ? 'wanted it' : `would rather ${leaderVote.choice}`}` : 'no leader';
+  const who = () => (head === f.leader ? `${LEADER_TITLE[f.kind]}, ${fullName(w.people[f.leader])}` : `${fullName(w.people[head])}, acting for ${LEADER_TITLE[f.kind]}`);
+  const lead = leaderVote ? `${who()}, ${leaderVote.choice === d.chosen.label ? 'wanted it' : `would rather ${leaderVote.choice}`}` : f.leader >= 0 ? `${LEADER_TITLE[f.kind]} being away, the elders decided` : 'no leader';
   if (!elders) return lead;
   return `${lead}; ${against ? `${against} of ${elders} elders would rather have done something else` : 'the elders agreed'}`;
 }
@@ -357,7 +375,7 @@ export function act(w: World, T: Tuning, f: Faction, d: Decision): void {
   const reason = why(w, f, d);
   w.stats[`decision.${o.kind}`] = (w.stats[`decision.${o.kind}`] ?? 0) + 1;
   const ten = f.tenure;
-  if (ten && ten.leader === f.leader) {
+  if (ten && ten.leader === f.leader && (d.head ?? f.leader) === f.leader) {
     ten.decisions++;
     if (o.kind === 'raid' || o.kind === 'war') ten.aggressive++;
   }
@@ -564,6 +582,7 @@ function endFaction(w: World, f: Faction, reason: string): void {
 function setLeader(w: World, f: Faction, next: Person, people: Person[]): void {
   const before = f.tenure && f.tenure.decisions >= 3 ? div(f.tenure.aggressive * 100, f.tenure.decisions) : null;
   f.leader = next.id;
+  delete f.standIn; // a new leader is at hand
   if (f.heir === next.id) f.heir = -1;
   f.tenure = { leader: next.id, since: w.year, aggressive: 0, decisions: 0, before, legitimacy: legitimacy(w, next, f) };
   for (const p of people) p.dissent = 0;
@@ -673,7 +692,8 @@ function movesOut(w: World, T: Tuning, f: Faction, people: Person[]): void {
  * old debts), stronger candidates first among equals. The steward lives there.
  */
 function appointStewards(w: World, T: Tuning, f: Faction, people: Person[]): void {
-  const leader = w.people[f.leader];
+  // Whoever acts for the head appoints; with no one acting, the first of the elders.
+  const leader = actingHead(w, T, f) ?? council(w, T, f, people)[0]?.p ?? w.people[f.leader];
   const held = w.counties.filter((c) => c.owner === f.id && c.id !== f.seat);
   const busy = new Set<number>();
   // Experts keep to their cultivation: they hold no county, and one who did comes home.
@@ -698,6 +718,19 @@ function appointStewards(w: World, T: Tuning, f: Faction, people: Person[]): voi
     if (next) next.p.county = c.id;
   }
   for (const c of w.counties) if (c.owner !== f.id && c.steward >= 0 && w.people[c.steward].faction === f.id) c.steward = -1;
+}
+
+/** Note when someone begins to act for a leader long away, and when the leader is back. */
+function standIn(w: World, T: Tuning, f: Faction): void {
+  if (f.leader < 0) return;
+  const head = actingHead(w, T, f);
+  const now = head && head.id === f.leader ? undefined : head ? head.id : -1;
+  if (now === f.standIn) return;
+  if (now === undefined) record(w, 'head.back', { people: [f.leader], factions: [f.id], notability: 1 });
+  else if (now >= 0) record(w, 'head.heir', { people: [now, f.leader], factions: [f.id], notability: 1 });
+  else record(w, 'head.elders', { people: [f.leader], factions: [f.id], notability: 1 });
+  if (now === undefined) delete f.standIn;
+  else f.standIn = now;
 }
 
 /** Factions that fight the same enemy warm to each other: the beginning of a coalition. Once a year, for all. */
@@ -1061,6 +1094,7 @@ export function factionYear(w: World, T: Tuning, xun?: number): void {
     else if (f.shortage && desert(w, T, f, people)) people = living(w, f.id);
     // The strong who are not heard grow restless, as far as their ambition outruns their loyalty.
     // A steward far from the seat feels it doubly: they rule in all but name.
+    standIn(w, T, f);
     appointStewards(w, T, f, people);
     const heard = new Set(council(w, T, f, people).map((s) => s.p.id));
     const farAway = new Set(w.counties.filter((c) => c.owner === f.id && hasSteward(w, c) && distanceToSeat(w, c.id) > t(T, 'reach.freeDays')).map((c) => c.steward));

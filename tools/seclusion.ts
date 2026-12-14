@@ -59,6 +59,9 @@ export function seclusionRun(seed: string, years: number, T: Tuning) {
     breakthroughDeaths: w.stats['event.death.breakthrough'] ?? 0,
     battleDeaths: w.stats['event.death.battle'] ?? 0,
     expertAway: w.stats['battle.expertSecluded'] ?? 0,
+    decisions: w.stats['decision.all'] ?? 0,
+    byHeir: w.stats['decision.byHeir'] ?? 0,
+    byElders: w.stats['decision.byElders'] ?? 0,
     entered: Object.fromEntries(WHY.map((k) => [k, w.stats[`seclusion.${k}`] ?? 0])),
   };
 }
@@ -97,6 +100,8 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     ['Deaths in battle', (o) => o.sum((r) => r.battleDeaths)],
     ['Battles fought where the defenders had an expert withdrawn', (o) => o.sum((r) => r.expertAway)],
     ['Seclusions: to heal / bottleneck / art / gains', (o) => WHY.map((k) => o.sum((r) => r.entered[k])).join(' / ')],
+    ['Council decisions', (o) => o.sum((r) => r.decisions)],
+    ['…with the leader away for years: the heir acting / the elders alone', (o) => `${o.sum((r) => r.byHeir)} / ${o.sum((r) => r.byElders)}`],
   ];
   for (const [h, f] of rows) console.log(`| ${h} | ${out.map(f).join(' | ')} |`);
 }

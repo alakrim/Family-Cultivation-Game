@@ -1787,6 +1787,13 @@
    "max": 12,
    "status": "placeholder"
   },
+  "council.awayYears": {
+   "label": "Years a leader may be away (withdrawn or on the road) before the heir acts for them, or the elders decide alone",
+   "value": 2,
+   "min": 0,
+   "max": 50,
+   "status": "placeholder"
+  },
   "council.leaderWeight.family": {
    "label": "Weight of a family head in council",
    "value": 3,
@@ -3505,10 +3512,17 @@
    "status": "placeholder"
   },
   "journey.daysPerXun": {
-   "label": "Days of road a traveller covers in a xun (a xun is ten days); each county is at least a xun",
+   "label": "Days of road a mortal covers in a xun (a xun is ten days)",
    "value": 10,
    "min": 1,
    "max": 40,
+   "status": "placeholder"
+  },
+  "journey.realmPercent": {
+   "label": "Each realm adds this much to the road a traveller covers in a xun (percent; owner: faster, but not dramatically)",
+   "value": 10,
+   "min": 0,
+   "max": 100,
    "status": "placeholder"
   },
   "journey.cultivation": {

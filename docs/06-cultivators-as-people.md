@@ -346,6 +346,7 @@ What it does:
 - **A withdrawn expert leaves their people open.** 22 battles were fought at home while the defenders' expert was away.
 - **One-sided caution.** A council whose only expert is withdrawn sees itself outmatched and starts no fight. Its rivals do not know (nothing tells them yet), so they stay deterred too. In one seed, eight powers, each with an expert, kept to themselves for a century (`05` §8). Once a seclusion can be seen or rumoured (§4), it becomes an opening.
 - **Bottlenecks at the heights are rare** because from Spirit Refinement up, what stands at the wall is the missing treasure, not the heart.
+- **A leader away for years hands over the seat** (owner, §8 Q10). In `npm run seclusion` (6 seeds, 300 years), 202 of 25,700 council decisions were made with the leader away for years: 18 with the heir acting, 184 by the elders alone. Most factions name no heir (`05` §5.5), so the elders decide.
 
 ### 3.7 Journeys (built)
 
@@ -354,8 +355,8 @@ The owner: experts travel for their wants, but rarely, and are usually occupied 
 | Step | What happens | Placeholders |
 |---|---|---|
 | Setting out | On their own xun, someone who wants a treasure (§3.3) and has heard of one of their element may set out for the nearest. Not while withdrawn or wounded. No one goes after a treasure that someone of their own faction is already on the road for | Chance a year: half of how much they want it (30–55%). While their faction is at war, 30% of that. For a faction's leader, half of it |
-| The road | County by county along the shortest road. Each county takes at least a xun; a longer road takes more | 10 days of road a xun |
-| Away | They sit in no council, fight in no battle, are given no county and do no work. They cultivate at half speed, with no vein, and attempt no crossing. A faction's store gives its treasures only to those at hand | Half speed |
+| The road | County by county along the shortest road. Each xun they cover some days of road, a little more the higher their realm (owner: faster, "not dramatically"). Short roads can be crossed several in a xun | 10 days of road a xun for a mortal, 10% more for each realm: 14 at Spirit Refinement, 16 at Return to the Void |
+| Away | They sit in no council, fight in no battle, are given no county and do no work. They cultivate at half speed, with no vein, and attempt no crossing. A faction's store gives its treasures only to those at hand. A leader away still leads, unless they have been away for years (`05` §5.1) | Half speed; 2 years |
 | Seen | Each county they enter is in the chronicle, so those who live there may see them pass (news lane). The map shows a faction its own travellers all the way to where they are going, and strangers only where it watches (`05` §7) | |
 | At the place | Each search takes 9 xun and finds the treasure 40% of the time. After 4 searches they give up. If it is gone, they turn back | 9 xun, 40%, 4 searches |
 | A rival there | Someone of another faction is already searching for the same treasure. Each weighs the other by what they can see (`impressionOf`, doc 08). Someone facing a rival who seems stronger (a higher realm, or "far beyond me") may let them have it, with a chance equal to their prudence. Otherwise they fight (`05` §6.1). A loser who lives remembers it and goes home | Chance to give way: prudence × 100% |
@@ -365,30 +366,32 @@ The owner: experts travel for their wants, but rarely, and are usually occupied 
 
 | | As tuned | Half as likely | Twice as likely |
 |---|---|---|---|
-| Journeys set out | 163 | 141 | 183 |
-| …by a faction's leader | 29% | 30% | 37% |
-| Xun on the road, per journey | 29 | 31 | 28 |
-| Counties entered, per journey (there and back) | 9.8 | 9.9 | 9.8 |
-| Found what they went for | 75% | 77% | 73% |
-| Found it gone | 2% | 3% | 3% |
-| Gave up the search | 11% | 13% | 7% |
-| Fights at the place | 20 | 10 | 27 |
+| Journeys set out | 155 | 137 | 171 |
+| …by a faction's leader | 28% | 33% | 34% |
+| Xun on the road, per journey | 23 | 23 | 22 |
+| Counties entered, per journey (there and back) | 10.2 | 10.4 | 10.0 |
+| Found what they went for | 79% | 80% | 78% |
+| Found it gone | 0% | 3% | 1% |
+| Gave up the search | 15% | 14% | 7% |
+| Fights at the place | 9 | 4 | 21 |
 | Gave way to a rival who seemed stronger | 0 | 0 | 0 |
-| Died before coming home | 4% | 1% | 5% |
+| Died before coming home | 3% | 1% | 8% |
 | Expert time spent on the road | 1% | 1% | 1% |
-| Expert-years waiting at home for a treasure | 40% | 45% | 39% |
-| Treasures used | 121 | 109 | 133 |
-| Spirit Refinement alive at the end | 153 | 156 | 137 |
-| …their average layer | 1.5 | 1.5 | 1.7 |
-| "Passed through" lines, share of the chronicle | 3% | 2% | 3% |
-| Seconds per world | 4.7 | 4.9 | 4.9 |
+| Expert-years waiting at home for a treasure | 40% | 47% | 37% |
+| Treasures used | 122 | 109 | 132 |
+| Spirit Refinement alive at the end | 136 | 148 | 131 |
+| …their average layer | 1.6 | 1.6 | 1.7 |
+| "Passed through" lines, share of the chronicle | 3% | 3% | 3% |
+| Seconds per world | 5.1 | 4.9 | 4.9 |
+
+Before the owner's answers (every county a whole xun, whatever the realm; no stand-in for a leader away), a journey took 29 xun and there were 20 fights at the place. Faster roads mean rivals are less often at the same place at the same time.
 
 What it shows:
-- **Rare, and the rest of the time occupied.** Experts spend about 1% of their time on the road. A journey takes most of a year (29 xun), through about ten counties there and back.
-- **Most find what they went for.** Three in four come home with it. One in nine gives up. One in twenty-five dies before coming home, most of them in a fight at the place.
-- **Leaders go too.** 29% of journeys are a leader's, even at half the chance: many families and small sects are led by their only expert. While away they still lead, as one in seclusion does (§8 Q10).
-- **No one has given way yet.** Rivals for the same treasure are nearly always of the same realm, so neither can see that the other is stronger. Giving way will matter higher up, or once marks and news tell people who is dangerous (§8 Q11).
-- **Setting out more often costs lives.** Twice as likely: 27 fights against 20, and 137 experts alive at the end against 153, though a little higher in their layers.
+- **Rare, and the rest of the time occupied.** Experts spend about 1% of their time on the road. A journey takes most of a year (23 xun), through about ten counties there and back.
+- **Most find what they went for.** Four in five come home with it. One in seven gives up. One in thirty dies before coming home.
+- **Leaders go too.** 28% of journeys are a leader's, even at half the chance: many families and small sects are led by their only expert. A journey is short, so they lead from the road; only an absence of years hands the seat to the heir or the elders (`05` §5.1).
+- **No one has given way yet.** Rivals for the same treasure are nearly always of the same realm, so neither can see that the other is stronger. Whether equals should ever give way waits for a fuller mind (§8 Q11).
+- **Setting out more often costs lives.** Twice as likely: 21 fights against 9, and 131 experts alive at the end against 136, though a little higher in their layers.
 - **Fewer fights than before journeys.** When a treasure was found without travel, there were 102 fights over 2,400 world-years (`npm run treasures`); now 41. Rivals must be at the same place at the same time (`05` §6.3).
 
 **Not built yet:** strangers on the road noticed and feared by those they pass (§3.4, through `impressionOf`) and robbing a traveller who carries a treasure home. Both come with approaches (§5).
@@ -462,6 +465,6 @@ Each step gets a test, a script, a section here and a commit.
 | 6 | 45% of cultivators die of illness or accident, and 6% of age (§1.1). Is that the world you want? | Keep it for now; it is merciless, and it makes the heights rare |
 | 7 | Are these the lessons you want (§3.1)? For example: a humiliation makes the humble careful and the proud hard; grief makes the proud more ambitious; a child makes a parent gentler and more careful | **Decided:** yes |
 | 8 | Hard times wear loyalty down over the centuries, and coups double (§3.1). Is that the world you want? | **Decided:** hard times erode loyalty, but slowly; betraying family members and public humiliation should have a more drastic effect. Built: hard times −1 a year, wrongs by close kin −25 on top, humiliation −15 (−20 for the proud) |
-| 9 | Do higher realms travel faster? Now everyone covers 10 days of road a xun, whatever their realm (§3.7) | Your call, since it is a law of the world. Everyone travels at the same speed until you decide |
-| 10 | Who leads a faction while its leader is away, on a journey or in seclusion? Now they still decide from afar (§3.7) | Keep it for short absences. For an absence of years, let the council or the heir act |
-| 11 | Should equals ever give way to each other at a treasure? Now only someone who sees the rival as stronger may. Between equals it is always a fight, and a third of those fights are fatal (§3.7) | Let the prudent sometimes give way to an equal too, at a lower chance |
+| 9 | Do higher realms travel faster? (§3.7) | **Decided:** yes, but not dramatically. Built: 10% more road a xun for each realm. The owner is also bringing every cultivator onto the map, seen when near the player's people (a scout, a stronghold) |
+| 10 | Who leads a faction while its leader is away, on a journey or in seclusion? (§3.7) | **Decided:** they lead from afar for a short absence; for an absence of years, the heir acts, or the elders decide alone. Built (`05` §5.1) |
+| 11 | Should equals ever give way to each other at a treasure? Now only someone who sees the rival as stronger may (§3.7) | **Deferred** (owner): it should come from a fuller mind of each cultivator, how they think. Come back to it once that is built |

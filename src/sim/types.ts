@@ -56,8 +56,10 @@ export interface Journey {
   home: number;
   /** On the way back. */
   back: boolean;
-  /** The tick of their next step: reaching the next county, or the end of a search. */
+  /** The tick of their next step: the next xun on the road, or the end of a search. */
   next: number;
+  /** Days already walked along the road to the next county. */
+  road: number;
   /** Searches made at the place. */
   tries: number;
   /** The year they set out. */
@@ -157,6 +159,8 @@ export interface Faction {
   succession: Succession;
   /** Under the 'heir' custom: whom the leader has named, or -1. */
   heir?: number;
+  /** While the leader has been away for years: who acts for them (the heir), or -1 if the elders decide alone. */
+  standIn?: number;
   /** Standing choices of the leader that override their temperament (a player's, or an experiment's). */
   policy?: { mortalsPerCounty?: number };
   seat: number; // county id, -1 if landless
@@ -233,6 +237,8 @@ export interface Decision {
   term: number;
   chosen: DecisionOption;
   votes: { person: number; weight: number; choice: string; scores: Record<string, number> }[];
+  /** Who sat in the head's seat: the leader, one acting for them, or -1 if the elders decided alone. */
+  head?: number;
 }
 
 export interface ChronicleEvent {

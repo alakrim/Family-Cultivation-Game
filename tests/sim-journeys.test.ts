@@ -6,7 +6,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createWorld } from '../src/sim/world.ts';
 import { runYears } from '../src/sim/step.ts';
-import { journeys, setOut } from '../src/sim/journeys.ts';
+import { journeys, pace, setOut } from '../src/sim/journeys.ts';
+import { council, decide, factionYear } from '../src/sim/factions.ts';
 import { speed } from '../src/sim/cultivation.ts';
 import { absent } from '../src/sim/seclusion.ts';
 import { travelDays, UNREACHABLE } from '../src/sim/reach.ts';
@@ -38,15 +39,17 @@ const seeker = (p: Person, realm: Realm = 4) => {
 
 const grown = (w: World, f: number) => w.living.find((p) => p.faction === f && p.died < 0 && w.year - p.born >= 20 && p.id !== w.factions[f].leader);
 
-/** Run the road for up to `xun` xun, or until `p` is home. The counties they stood in, in order. */
+const ENTERED = ['journey.passed', 'journey.arrived', 'journey.home'];
+
+/** Run the road for up to `xun` xun, or until `p` is home. The counties they entered, in order. */
 const walk = (w: World, p: Person, xun: number) => {
-  const path = [p.county];
+  const start = p.county;
+  const from = w.chronicle.length;
   for (let i = 0; i < xun && p.journey; i++) {
     w.tick++;
     journeys(w, T);
-    if (p.county !== path[path.length - 1]) path.push(p.county);
   }
-  return path;
+  return [start, ...w.chronicle.slice(from).filter((e) => e.people[0] === p.id && ENTERED.includes(e.kind)).map((e) => e.county)];
 };
 
 test('one who wants a treasure sets out, goes county by county, finds it and comes home', () => {
@@ -170,12 +173,66 @@ test('the map shows our travellers all the way, and strangers only where we watc
   }
 });
 
+test('higher realms cover a little more road in a xun', () => {
+  const p0 = { realm: 0 } as Person;
+  const [mortal, expert, higher] = [0, 4, 5].map((realm) => pace(DEFAULT_SIM_TUNING, { ...p0, realm } as Person));
+  assert.ok(mortal < expert && expert < higher);
+  // Fine-grained roads, so the difference shows in the time it takes.
+  const T2: Tuning = { ...T, 'journey.daysPerXun': 2, 'journey.realmPercent': 50 };
+  const xunTo = (realm: Realm) => {
+    const w = createWorld('Journey Test');
+    w.treasures = [];
+    const f = w.factions.find((x) => x.ended < 0 && grown(w, x.id))!;
+    const p = grown(w, f.id)!;
+    seeker(p, realm);
+    const days = travelDays(w, p.county);
+    const far = w.counties.map((c) => c.id).filter((c) => days[c] < UNREACHABLE).sort((a, b) => days[b] - days[a] || a - b)[0];
+    lay(w, far, 'thunder');
+    setOut(w, T2, [p]);
+    let n = 0;
+    for (; p.county !== far && n < 36 * 50; n++) {
+      w.tick++;
+      journeys(w, T2);
+    }
+    return n;
+  };
+  assert.ok(xunTo(5) < xunTo(4), 'the higher realm gets there sooner');
+});
+
+test('a leader away for years: the heir acts for them, or else the elders decide alone; a short absence changes nothing', () => {
+  const w = createWorld('Journey Test');
+  const f = w.factions.find((x) => x.ended < 0 && x.leader >= 0 && w.living.filter((p) => p.faction === x.id && p.died < 0 && p.realm >= 2 && w.year - p.born >= 20).length >= 3)!;
+  const people = w.living.filter((p) => p.faction === f.id && p.died < 0);
+  const leader = w.people[f.leader];
+  const heir = people.find((p) => p.id !== leader.id && p.realm >= 2 && w.year - p.born >= 20)!;
+  const weight = t(T, `council.leaderWeight.${f.kind}`);
+  f.heir = heir.id;
+  leader.secluded = { why: 'wounds', since: w.year, until: w.year + 10 };
+  assert.equal(council(w, T, f, people)[0].p.id, leader.id, 'away a short while: they still lead');
+  leader.secluded.since = w.year - t(T, 'council.awayYears');
+  const seats = council(w, T, f, people);
+  assert.equal(seats[0].p.id, heir.id, 'away for years: the heir takes their seat');
+  assert.equal(seats[0].weight, weight);
+  assert.ok(!seats.some((s) => s.p.id === leader.id));
+  f.heir = -1;
+  const elders = council(w, T, f, people);
+  assert.ok(!elders.some((s) => s.p.id === leader.id) && elders.every((s) => s.weight === 1), 'no heir: the elders alone');
+  assert.equal(decide(w, T, f)!.head, -1);
+  factionYear(w, T);
+  assert.ok(w.chronicle.some((e) => (e.kind === 'head.elders' || e.kind === 'head.heir') && e.factions[0] === f.id), 'the chronicle notes it');
+  if (f.leader === leader.id) {
+    delete leader.secluded;
+    factionYear(w, T);
+    assert.ok(w.chronicle.some((e) => e.kind === 'head.back' && e.people[0] === leader.id), 'and notes their return');
+  }
+});
+
 test('on the road there is no vein, and cultivation is slower', () => {
   const w = createWorld('Journey Test');
   const p = w.living.find((x) => x.died < 0 && x.realm >= 2 && x.rooted)!;
   const T0: Tuning = { ...DEFAULT_SIM_TUNING, 'journey.cultivation': 0 };
   const home = speed(w, T0, p, null);
-  p.journey = { why: 'treasure', target: 0, to: p.county, home: p.county, back: false, next: w.tick, tries: 0, since: w.year };
+  p.journey = { why: 'treasure', target: 0, to: p.county, home: p.county, back: false, next: w.tick, road: 0, tries: 0, since: w.year };
   assert.ok(absent(w, p));
   assert.equal(speed(w, T0, p, null), t(T0, 'cultivation.minSpeed'));
   assert.ok(home > t(T0, 'cultivation.minSpeed'));
