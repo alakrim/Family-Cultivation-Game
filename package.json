@@ -37,7 +37,9 @@
     "dashboard:export": "node src/dashboard/export-static.mjs",
     "voice:candour": "node tools/voice/candour.ts",
     "voice:ask": "node tools/voice/ask.ts",
-    "engine:golden": "node tools/engine/golden.ts"
+    "engine:golden": "node tools/engine/golden.ts",
+    "engine:build": "node tools/engine/build.mjs",
+    "engine:browser": "node tools/engine/browser.mjs"
   },
   "engines": {
     "node": ">=22.18"
