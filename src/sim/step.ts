@@ -20,6 +20,7 @@ import { temperYear } from './temper.ts';
 import { wantsYear } from './wants.ts';
 import { journeys, setOut } from './journeys.ts';
 import { bondsYear } from './bonds.ts';
+import { setActiveTuning } from './chronicle.ts';
 import * as news from './news/index.ts';
 
 /**
@@ -45,6 +46,7 @@ export function stateDigest(w: World): string {
 }
 
 export function step(w: World, T: Tuning = DEFAULT_SIM_TUNING): void {
+  setActiveTuning(w, T);
   const xun = w.tick % XUN_PER_YEAR;
   // The world's year, one pass to a xun.
   if (xun === WORLD_XUN.lives) {

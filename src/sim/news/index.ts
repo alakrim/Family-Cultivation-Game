@@ -7,7 +7,22 @@
 
 import type { World } from '../types.ts';
 import type { Tuning } from '../tuning.ts';
-import { buildNewsDigest, ensureNewsState, newsStepXun, newsStepYear } from './witness.ts';
+import { activeTuningOf, onChronicleRecord } from '../chronicle.ts';
+import {
+  buildNewsDigest,
+  captureEventAtMoment,
+  ensureNewsState,
+  newsStepXun,
+  newsStepYear,
+  onNewsDelivered,
+  onWitnessCaptured,
+  witnessesOf,
+} from './witness.ts';
+
+// Fix 2: Capture witnesses and their subjective perceptions at the exact moment an event is recorded.
+onChronicleRecord((w, eventIndex, event) => {
+  captureEventAtMoment(w, activeTuningOf(w), eventIndex, event);
+});
 
 /** Per-xun news pass, called on every xun by `src/sim/step.ts` to keep ticks smooth (docs/09 V0). */
 export function newsXun(w: World, T: Tuning, xun: number): void {
@@ -24,7 +39,8 @@ export function newsDigest(w: World): string {
   return buildNewsDigest(w);
 }
 
-export { ensureNewsState };
+export { ensureNewsState, captureEventAtMoment, witnessesOf, onNewsDelivered, onWitnessCaptured };
+export type { NewsDeliveryListener, WitnessCaptureListener } from './witness.ts';
 export {
   PERCEPTION_TIERS,
   perceptionOf,
@@ -47,5 +63,6 @@ export type {
   NewsStats,
   PerceptionLearningBonus,
   SeclusionBelief,
+  WitnessObservation,
   WitnessRecord,
 } from './types.ts';

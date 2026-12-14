@@ -7,7 +7,7 @@
 
 import type { World } from '../types.ts';
 import { t, type Tuning, DEFAULT_SIM_TUNING } from '../tuning.ts';
-import { age, alive, isCloseKin } from '../people.ts';
+import { age, alive, isCloseKin, members } from '../people.ts';
 import { secluded } from '../seclusion.ts';
 import { impressionOf } from './perception.ts';
 import type { ExpertBelief, NewsItem, NewsState, SeclusionBelief } from './types.ts';
@@ -34,8 +34,9 @@ export function factionNews(w: World, factionId: number, opts: NewsQueryOptions 
 /** People known by name to `factionId` (own members, close kin of members, and subjects named in news). */
 export function factionKnownPeople(w: World, factionId: number): Set<number> {
   const known = new Set<number>();
-  const members = w.living.filter((p) => alive(p) && p.faction === factionId);
-  for (const p of members) {
+  const own = members(w, factionId);
+  for (let i = 0; i < own.length; i++) {
+    const p = own[i];
     known.add(p.id);
     if (p.spouse >= 0) known.add(p.spouse);
     if (p.father >= 0) known.add(p.father);
@@ -70,8 +71,10 @@ export function factionKnowsExpert(
   if (viewerId === targetFactionId) {
     let bestRealm = 0;
     let bestId = -1;
-    for (const p of w.living) {
-      if (!alive(p) || p.faction !== targetFactionId || age(w, p) < minAge) continue;
+    const own = members(w, targetFactionId);
+    for (let i = 0; i < own.length; i++) {
+      const p = own[i];
+      if (age(w, p) < minAge) continue;
       if (p.realm > bestRealm || (p.realm === bestRealm && bestId < 0)) {
         bestRealm = p.realm;
         bestId = p.id;
@@ -100,15 +103,19 @@ export function factionKnowsExpert(
 
   // 1. Direct sightings: own living members in the same county as a target faction member.
   const watchedCounties = new Map<number, number>(); // county -> strongest observer person id
-  for (const p of w.living) {
-    if (!alive(p) || p.faction !== viewerId || age(w, p) < minAge || secluded(w, p)) continue;
+  const viewers = members(w, viewerId);
+  for (let i = 0; i < viewers.length; i++) {
+    const p = viewers[i];
+    if (age(w, p) < minAge || secluded(w, p)) continue;
     const prevId = watchedCounties.get(p.county);
     if (prevId === undefined || p.realm > w.people[prevId].realm) {
       watchedCounties.set(p.county, p.id);
     }
   }
-  for (const target of w.living) {
-    if (!alive(target) || target.faction !== targetFactionId || age(w, target) < minAge) continue;
+  const targets = members(w, targetFactionId);
+  for (let i = 0; i < targets.length; i++) {
+    const target = targets[i];
+    if (age(w, target) < minAge) continue;
     const obsId = watchedCounties.get(target.county);
     if (obsId === undefined) continue;
     const obs = w.people[obsId];
@@ -192,8 +199,10 @@ export function factionHeardSecluded(
   }
 
   // Close kin in the same county notice directly.
-  for (const p of w.living) {
-    if (!alive(p) || p.faction !== viewerId || p.county !== target.county) continue;
+  const viewers = members(w, viewerId);
+  for (let i = 0; i < viewers.length; i++) {
+    const p = viewers[i];
+    if (p.county !== target.county) continue;
     if (isCloseKin(w, p, target) && secluded(w, target)) {
       return { believed: true, certainty: t(T, 'news.rumour.certaintyStart'), year: target.secluded!.since, source: 'direct' };
     }

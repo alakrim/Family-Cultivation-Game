@@ -3,10 +3,30 @@
 
 import type { ChronicleEvent, World } from './types.ts';
 import { fullName } from './people.ts';
+import { DEFAULT_SIM_TUNING, type Tuning } from './tuning.ts';
 
 import chronicle from '../../data/content/chronicle.json' with { type: 'json' };
 
 const TEMPLATES: Record<string, string> = chronicle.templates;
+
+export type ChronicleListener = (w: World, eventIndex: number, event: ChronicleEvent) => void;
+const LISTENERS: ChronicleListener[] = [];
+const ACTIVE_TUNING = new WeakMap<World, Tuning>();
+
+/** Register a listener invoked immediately when any event is recorded (Fix 2 real-time witnessing). */
+export function onChronicleRecord(fn: ChronicleListener): void {
+  if (!LISTENERS.includes(fn)) LISTENERS.push(fn);
+}
+
+/** Remember the active Tuning for `w` during a tick so listeners use the exact run tuning (never saved). */
+export function setActiveTuning(w: World, T: Tuning): void {
+  ACTIVE_TUNING.set(w, T);
+}
+
+/** Current Tuning for `w`, defaulting to `DEFAULT_SIM_TUNING`. */
+export function activeTuningOf(w: World): Tuning {
+  return ACTIVE_TUNING.get(w) ?? DEFAULT_SIM_TUNING;
+}
 
 export interface Record_ {
   people?: number[];
@@ -55,8 +75,10 @@ export function record(w: World, kind: string, r: Record_): ChronicleEvent {
     notability: r.notability ?? 1,
   };
   if (r.why) e.why = r.why;
+  const idx = w.chronicle.length;
   w.chronicle.push(e);
   w.stats[`event.${kind}`] = (w.stats[`event.${kind}`] ?? 0) + 1;
+  for (let i = 0; i < LISTENERS.length; i++) LISTENERS[i](w, idx, e);
   return e;
 }
 

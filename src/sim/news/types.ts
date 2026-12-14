@@ -4,16 +4,32 @@
 
 export type DistortionKind = 'none' | 'realm' | 'county' | 'person';
 
-/** One year's witness record for a single chronicle event. */
+/** What one witness actually perceived at the exact moment an event occurred (Fix 2). */
+export interface WitnessObservation {
+  witness: number; // witness person id
+  faction: number; // witness faction id at the moment of the event (-1 if none)
+  omen: boolean; // true if seen from a neighbouring/distant county as an omen
+  person: number; // perceived subject person id if known by name then, else -1
+  realm: number; // perceived realm (0..6) from impressionOf then, or -1 if farBeyond/none
+  farBeyond: boolean;
+  glimpsed: boolean;
+}
+
+/** Witness record captured at the exact moment a chronicle event occurred (Fix 2). */
 export interface WitnessRecord {
   eventIndex: number;
   year: number;
+  tick: number;
   kind: string;
   notability: number;
   county: number;
+  subjectPerson: number;
+  subjectFaction: number;
   directWitnesses: number[];
   omenWitnesses: number[];
+  observations: WitnessObservation[];
   toldFactions: number[];
+  reported?: boolean;
 }
 
 /** One report or rumour currently remembered by a faction. */

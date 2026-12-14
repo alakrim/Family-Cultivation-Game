@@ -11,6 +11,7 @@ interface MarkTemplate {
 interface NewsContent {
   impressions: Record<string, string>;
   reports: Record<string, string>;
+  observations: Record<string, string>;
   marks: Record<string, MarkTemplate>;
 }
 

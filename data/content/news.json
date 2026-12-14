@@ -16,7 +16,23 @@
   "rumour": "Word from {source} ({certainty}% sure): {detail}",
   "rumourDistortedRealm": "Word from {source} ({certainty}% sure): {who}, said to be {realm}, in {county} ({kind}).",
   "rumourDistortedCounty": "Word from {source} ({certainty}% sure): {detail} — said to have happened in {county}.",
-  "rumourDistortedPerson": "Word from {source} ({certainty}% sure): {who} in {county} ({kind})."
+  "rumourDistortedPerson": "Word from {source} ({certainty}% sure): {who} in {county} ({kind}).",
+  "seclusionLeak": "Word from {source} ({certainty}% sure): {teller} let slip that {who} has withdrawn into seclusion in {county}."
+ },
+ "observations": {
+  "breakthrough": "{who} broke through in {county}",
+  "breakthroughOmen": "heaven and earth stirred over {county} ({who})",
+  "breakthroughBacklash": "{who} suffered a breakthrough setback in {county}",
+  "duel": "{who} fought a duel in {county}",
+  "battle": "fighting involving {faction} in {county}",
+  "raid": "a raid involving {faction} in {county}",
+  "death": "{who} died in {county}",
+  "treasureOmen": "signs of a rare treasure appeared in {county}",
+  "treasureFound": "{who} claimed a rare treasure in {county}",
+  "journey": "{who} passed through {county}",
+  "marriage": "a marriage involving {who} in {county}",
+  "generic": "{who} ({kind}) in {county}",
+  "genericFaction": "{faction} ({kind}) in {county}"
  },
  "marks": {
   "vengeful": { "label": "Vengeful", "reason": "ruthless and nursing heavy grievances" },
