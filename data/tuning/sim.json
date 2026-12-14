@@ -4926,6 +4926,398 @@
    "min": 0,
    "max": 200,
    "status": "placeholder"
+  },
+  "bond.kinTrust.spouse": {
+   "label": "Trust between spouses from the start (docs/14 §3.1)",
+   "value": 40,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "bond.kinTrust.parent": {
+   "label": "Trust between parent and child from the start (docs/14 §3.1)",
+   "value": 40,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "bond.kinTrust.sibling": {
+   "label": "Trust between siblings from the start (docs/14 §3.1)",
+   "value": 20,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "bond.respectPerRealm": {
+   "label": "Respect for someone a realm above, per realm (docs/14 §3.1)",
+   "value": 15,
+   "min": 0,
+   "max": 50,
+   "status": "placeholder"
+  },
+  "bond.fearPerRealm": {
+   "label": "Fear of someone a realm above, per realm, before prudence (docs/14 §3.1)",
+   "value": 10,
+   "min": 0,
+   "max": 50,
+   "status": "placeholder"
+  },
+  "bond.minAge": {
+   "label": "Age from which a person makes acquaintances of their own (docs/14 §3.1)",
+   "value": 10,
+   "min": 0,
+   "max": 20,
+   "status": "placeholder"
+  },
+  "bond.meetings": {
+   "label": "People met and spent time with each year (docs/14 §3.1)",
+   "value": 3,
+   "min": 0,
+   "max": 10,
+   "status": "placeholder"
+  },
+  "bond.keepPercent": {
+   "label": "Percent of meetings with someone already known, if any are at hand (docs/14 §3.1)",
+   "value": 60,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "bond.strangerPercent": {
+   "label": "Percent of meetings with anyone in the county, of any house (docs/14 §3.1)",
+   "value": 15,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "bond.fitBase": {
+   "label": "Warmth gained in a meeting between temperaments alike (docs/14 §3.1)",
+   "value": 4,
+   "min": 0,
+   "max": 20,
+   "status": "placeholder"
+  },
+  "bond.fitStep": {
+   "label": "Unlikeness of temperament (sum over traits) that takes away one warmth per meeting (docs/14 §3.1)",
+   "value": 60,
+   "min": 10,
+   "max": 400,
+   "status": "placeholder"
+  },
+  "bond.trustPerMeeting": {
+   "label": "Trust gained in a meeting, before guile (halved for the most guileful) (docs/14 §3.1)",
+   "value": 3,
+   "min": 0,
+   "max": 20,
+   "status": "placeholder"
+  },
+  "bond.cap": {
+   "label": "Most warmth or trust from living alongside someone (docs/14 §3.1)",
+   "value": 60,
+   "min": 10,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "bond.fadePerYear": {
+   "label": "Warmth and trust lost each year an acquaintance is not met (docs/14 §3.1)",
+   "value": 4,
+   "min": 0,
+   "max": 30,
+   "status": "placeholder"
+  },
+  "bond.max": {
+   "label": "Most acquaintances a person keeps; the weakest are let go (docs/14 §3.1)",
+   "value": 12,
+   "min": 1,
+   "max": 40,
+   "status": "placeholder"
+  },
+  "bond.friend.affection": {
+   "label": "Affection, each way, for two to be friends (docs/14 §3.2)",
+   "value": 50,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "bond.friend.trust": {
+   "label": "Trust, each way, for two to be friends (docs/14 §3.2)",
+   "value": 40,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "bond.enemy.resentment": {
+   "label": "Resentment, either way, that makes two enemies (docs/14 §3.2)",
+   "value": 60,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "bond.rival.respect": {
+   "label": "Respect, each way, for two to be rivals (docs/14 §3.2)",
+   "value": 20,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "bond.rival.resentment": {
+   "label": "Resentment, each way, for two to be rivals (docs/14 §3.2)",
+   "value": 20,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "bond.ep.killed_kin.affection": {
+   "label": "What being killed kin does to affection, in percent of the memory's weight (docs/14 §2)",
+   "value": -100,
+   "min": -200,
+   "max": 200,
+   "status": "placeholder"
+  },
+  "bond.ep.killed_kin.trust": {
+   "label": "What being killed kin does to trust, in percent of the memory's weight (docs/14 §2)",
+   "value": -50,
+   "min": -200,
+   "max": 200,
+   "status": "placeholder"
+  },
+  "bond.ep.killed_kin.fear": {
+   "label": "What being killed kin does to fear, in percent of the memory's weight (docs/14 §2)",
+   "value": 30,
+   "min": 0,
+   "max": 200,
+   "status": "placeholder"
+  },
+  "bond.ep.killed_kin.resentment": {
+   "label": "What being killed kin does to resentment, in percent of the memory's weight (docs/14 §2)",
+   "value": 100,
+   "min": 0,
+   "max": 200,
+   "status": "placeholder"
+  },
+  "bond.ep.killed_me_nearly.affection": {
+   "label": "What being killed me nearly does to affection, in percent of the memory's weight (docs/14 §2)",
+   "value": -50,
+   "min": -200,
+   "max": 200,
+   "status": "placeholder"
+  },
+  "bond.ep.killed_me_nearly.respect": {
+   "label": "What being killed me nearly does to respect, in percent of the memory's weight (docs/14 §2)",
+   "value": 20,
+   "min": -200,
+   "max": 200,
+   "status": "placeholder"
+  },
+  "bond.ep.killed_me_nearly.fear": {
+   "label": "What being killed me nearly does to fear, in percent of the memory's weight (docs/14 §2)",
+   "value": 60,
+   "min": 0,
+   "max": 200,
+   "status": "placeholder"
+  },
+  "bond.ep.killed_me_nearly.resentment": {
+   "label": "What being killed me nearly does to resentment, in percent of the memory's weight (docs/14 §2)",
+   "value": 100,
+   "min": 0,
+   "max": 200,
+   "status": "placeholder"
+  },
+  "bond.ep.saved.affection": {
+   "label": "What being saved does to affection, in percent of the memory's weight (docs/14 §2)",
+   "value": 60,
+   "min": -200,
+   "max": 200,
+   "status": "placeholder"
+  },
+  "bond.ep.saved.trust": {
+   "label": "What being saved does to trust, in percent of the memory's weight (docs/14 §2)",
+   "value": 60,
+   "min": -200,
+   "max": 200,
+   "status": "placeholder"
+  },
+  "bond.ep.saved.gratitude": {
+   "label": "What being saved does to gratitude, in percent of the memory's weight (docs/14 §2)",
+   "value": 100,
+   "min": 0,
+   "max": 200,
+   "status": "placeholder"
+  },
+  "bond.ep.betrayed.affection": {
+   "label": "What being betrayed does to affection, in percent of the memory's weight (docs/14 §2)",
+   "value": -60,
+   "min": -200,
+   "max": 200,
+   "status": "placeholder"
+  },
+  "bond.ep.betrayed.trust": {
+   "label": "What being betrayed does to trust, in percent of the memory's weight (docs/14 §2)",
+   "value": -100,
+   "min": -200,
+   "max": 200,
+   "status": "placeholder"
+  },
+  "bond.ep.betrayed.resentment": {
+   "label": "What being betrayed does to resentment, in percent of the memory's weight (docs/14 §2)",
+   "value": 100,
+   "min": 0,
+   "max": 200,
+   "status": "placeholder"
+  },
+  "bond.ep.wed_into.affection": {
+   "label": "What being wed into does to affection, in percent of the memory's weight (docs/14 §2)",
+   "value": 50,
+   "min": -200,
+   "max": 200,
+   "status": "placeholder"
+  },
+  "bond.ep.wed_into.trust": {
+   "label": "What being wed into does to trust, in percent of the memory's weight (docs/14 §2)",
+   "value": 30,
+   "min": -200,
+   "max": 200,
+   "status": "placeholder"
+  },
+  "bond.ep.overruled.trust": {
+   "label": "What being overruled does to trust, in percent of the memory's weight (docs/14 §2)",
+   "value": -20,
+   "min": -200,
+   "max": 200,
+   "status": "placeholder"
+  },
+  "bond.ep.overruled.resentment": {
+   "label": "What being overruled does to resentment, in percent of the memory's weight (docs/14 §2)",
+   "value": 100,
+   "min": 0,
+   "max": 200,
+   "status": "placeholder"
+  },
+  "bond.ep.humiliated.affection": {
+   "label": "What being humiliated does to affection, in percent of the memory's weight (docs/14 §2)",
+   "value": -30,
+   "min": -200,
+   "max": 200,
+   "status": "placeholder"
+  },
+  "bond.ep.humiliated.respect": {
+   "label": "What being humiliated does to respect, in percent of the memory's weight (docs/14 §2)",
+   "value": 30,
+   "min": -200,
+   "max": 200,
+   "status": "placeholder"
+  },
+  "bond.ep.humiliated.fear": {
+   "label": "What being humiliated does to fear, in percent of the memory's weight (docs/14 §2)",
+   "value": 40,
+   "min": 0,
+   "max": 200,
+   "status": "placeholder"
+  },
+  "bond.ep.humiliated.resentment": {
+   "label": "What being humiliated does to resentment, in percent of the memory's weight (docs/14 §2)",
+   "value": 100,
+   "min": 0,
+   "max": 200,
+   "status": "placeholder"
+  },
+  "bond.ep.helped.affection": {
+   "label": "What being helped does to affection, in percent of the memory's weight (docs/14 §2)",
+   "value": 30,
+   "min": -200,
+   "max": 200,
+   "status": "placeholder"
+  },
+  "bond.ep.helped.trust": {
+   "label": "What being helped does to trust, in percent of the memory's weight (docs/14 §2)",
+   "value": 80,
+   "min": -200,
+   "max": 200,
+   "status": "placeholder"
+  },
+  "bond.ep.helped.gratitude": {
+   "label": "What being helped does to gratitude, in percent of the memory's weight (docs/14 §2)",
+   "value": 60,
+   "min": 0,
+   "max": 200,
+   "status": "placeholder"
+  },
+  "bond.ep.turned_out.affection": {
+   "label": "What being turned out does to affection, in percent of the memory's weight (docs/14 §2)",
+   "value": -80,
+   "min": -200,
+   "max": 200,
+   "status": "placeholder"
+  },
+  "bond.ep.turned_out.trust": {
+   "label": "What being turned out does to trust, in percent of the memory's weight (docs/14 §2)",
+   "value": -60,
+   "min": -200,
+   "max": 200,
+   "status": "placeholder"
+  },
+  "bond.ep.turned_out.resentment": {
+   "label": "What being turned out does to resentment, in percent of the memory's weight (docs/14 §2)",
+   "value": 100,
+   "min": 0,
+   "max": 200,
+   "status": "placeholder"
+  },
+  "bond.ep.robbed.trust": {
+   "label": "What being robbed does to trust, in percent of the memory's weight (docs/14 §2)",
+   "value": -60,
+   "min": -200,
+   "max": 200,
+   "status": "placeholder"
+  },
+  "bond.ep.robbed.fear": {
+   "label": "What being robbed does to fear, in percent of the memory's weight (docs/14 §2)",
+   "value": 20,
+   "min": 0,
+   "max": 200,
+   "status": "placeholder"
+  },
+  "bond.ep.robbed.resentment": {
+   "label": "What being robbed does to resentment, in percent of the memory's weight (docs/14 §2)",
+   "value": 100,
+   "min": 0,
+   "max": 200,
+   "status": "placeholder"
+  },
+  "bond.ep.refused_seat.trust": {
+   "label": "What being refused seat does to trust, in percent of the memory's weight (docs/14 §2)",
+   "value": -20,
+   "min": -200,
+   "max": 200,
+   "status": "placeholder"
+  },
+  "bond.ep.refused_seat.resentment": {
+   "label": "What being refused seat does to resentment, in percent of the memory's weight (docs/14 §2)",
+   "value": 100,
+   "min": 0,
+   "max": 200,
+   "status": "placeholder"
+  },
+  "bond.ep.conspired.affection": {
+   "label": "What being conspired does to affection, in percent of the memory's weight (docs/14 §2)",
+   "value": -40,
+   "min": -200,
+   "max": 200,
+   "status": "placeholder"
+  },
+  "bond.ep.conspired.trust": {
+   "label": "What being conspired does to trust, in percent of the memory's weight (docs/14 §2)",
+   "value": -100,
+   "min": -200,
+   "max": 200,
+   "status": "placeholder"
+  },
+  "bond.ep.conspired.resentment": {
+   "label": "What being conspired does to resentment, in percent of the memory's weight (docs/14 §2)",
+   "value": 60,
+   "min": 0,
+   "max": 200,
+   "status": "placeholder"
   }
  }
 }

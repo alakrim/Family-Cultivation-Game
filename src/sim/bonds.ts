@@ -1,0 +1,318 @@
+// Bonds between people (docs/14-relationships.md). What one person feels for another is
+// theirs alone, has several sides, and comes from three places:
+//
+//   1. what happened between them: the memories they keep (life.ts `remember`), each kind of
+//      episode moving certain feelings (`bond.ep.<kind>.<feeling>`);
+//   2. living alongside each other: a short list of acquaintances per person (`p.bonds`), warmed
+//      or soured each time they meet by how their temperaments fit, trusted a little more for
+//      each year without betrayal, fading when they no longer meet;
+//   3. what one sees of the other: their strength and, for one's own leader, their record.
+//
+// Temperament shapes how each lands: the proud resent more, the loyal are more grateful, the
+// prudent fear more, the guileful trust more slowly. Nothing here names a kind of person.
+
+import type { Bond, Memory, Person, World } from './types.ts';
+import { TRAITS } from './types.ts';
+import { below, clamp, div, rand } from './util.ts';
+import { knobs, type Tuning, DEFAULT_SIM_TUNING } from './tuning.ts';
+import { alive } from './people.ts';
+import { isBlood } from './lineage.ts';
+import { renownRegard } from './standing.ts';
+
+export const FEELINGS = ['affection', 'trust', 'respect', 'fear', 'resentment', 'gratitude'] as const;
+export type Feeling = (typeof FEELINGS)[number];
+/** What `a` feels for `b`: affection, trust and respect run from -100 to 100; the rest from 0 to 100. */
+export type Regard = Record<Feeling, number>;
+
+const knob = knobs([
+  'opinion.spouse', 'opinion.parent', 'opinion.sibling', 'opinion.sameFaction', 'opinion.alike', 'opinion.unlikeStep',
+  'family.bloodBond', 'provision.regard', 'legitimacy.regent', 'legitimacy.marriedIn', 'legitimacy.raisedElsewhere',
+  'bond.kinTrust.spouse', 'bond.kinTrust.parent', 'bond.kinTrust.sibling',
+  'bond.respectPerRealm', 'bond.fearPerRealm',
+  'bond.minAge', 'bond.meetings', 'bond.keepPercent', 'bond.strangerPercent',
+  'bond.fitBase', 'bond.fitStep', 'bond.trustPerMeeting', 'bond.cap', 'bond.fadePerYear', 'bond.max',
+  'bond.friend.affection', 'bond.friend.trust', 'bond.enemy.resentment', 'bond.rival.respect', 'bond.rival.resentment',
+]);
+
+// ------------------------------------------------------------------ episodes
+
+type Vector = Int32Array; // percent of an episode's weight, one per feeling, in FEELINGS order
+const episodeTables = new WeakMap<Tuning, Map<string, Vector>>();
+
+/** How each kind of episode moves each feeling, from `bond.ep.<kind>.<feeling>` (percent of its weight). */
+function episodes(T: Tuning): Map<string, Vector> {
+  let tb = episodeTables.get(T);
+  if (tb) return tb;
+  tb = new Map();
+  for (const [id, v] of Object.entries(T)) {
+    if (!id.startsWith('bond.ep.')) continue;
+    const parts = id.split('.');
+    const feeling = FEELINGS.indexOf(parts[3] as Feeling);
+    if (parts.length !== 4 || feeling < 0) continue;
+    const vec = tb.get(parts[2]) ?? new Int32Array(FEELINGS.length);
+    vec[feeling] = v;
+    tb.set(parts[2], vec);
+  }
+  episodeTables.set(T, tb);
+  return tb;
+}
+
+/** What one remembered episode does to each feeling. */
+export function episodeRegard(T: Tuning, m: Memory): Regard {
+  const r = zero();
+  const vec = episodes(T).get(m.kind);
+  if (!vec) return r;
+  const mag = Math.abs(m.weight);
+  FEELINGS.forEach((f, i) => (r[f] = div(mag * vec[i], 100)));
+  return r;
+}
+
+const zero = (): Regard => ({ affection: 0, trust: 0, respect: 0, fear: 0, resentment: 0, gratitude: 0 });
+
+// ------------------------------------------------------------------ reading
+
+/** `a`'s acquaintance with `b`, if they have one. */
+export const bondWith = (a: Person, b: number): Bond | undefined => a.bonds?.find((x) => x.id === b);
+
+const parentOf = (a: Person, b: Person) => a.father === b.id || a.mother === b.id || b.father === a.id || b.mother === a.id;
+const siblings = (a: Person, b: Person) => (a.father >= 0 && a.father === b.father) || (a.mother >= 0 && a.mother === b.mother);
+
+/** Sum of the differences between two temperaments, trait by trait (0..800). */
+export function unlikeness(a: Person, b: Person): number {
+  let diff = 0;
+  for (const k of TRAITS) diff += Math.abs(a.personality[k] - b.personality[k]);
+  return diff;
+}
+
+/**
+ * What `a` feels for `b`. Read when needed from what is kept: kinship, the acquaintance, the
+ * episodes `a` remembers of `b`, `b`'s strength as `a` sees it, and, if `b` leads `a`'s
+ * faction, their record, whether the house provides, and whether they sit by right.
+ */
+export function regard(w: World, a: Person, b: Person, T: Tuning = DEFAULT_SIM_TUNING): Regard {
+  const K = knob(T);
+  const r = zero();
+  // Kin: warmth and trust from the start.
+  if (a.spouse === b.id) {
+    r.affection += K['opinion.spouse'];
+    r.trust += K['bond.kinTrust.spouse'];
+  }
+  if (parentOf(a, b)) {
+    r.affection += K['opinion.parent'];
+    r.trust += K['bond.kinTrust.parent'];
+  } else if (siblings(a, b)) {
+    r.affection += K['opinion.sibling'];
+    r.trust += K['bond.kinTrust.sibling'];
+  }
+  const f = a.faction >= 0 ? w.factions[a.faction] : null;
+  if (f && a.faction === b.faction) r.affection += K['opinion.sameFaction'];
+  // Of one blood: a family's own think better of each other from the start.
+  if (f && f.kind === 'family' && b.faction === f.id && isBlood(w, a, f) && isBlood(w, b, f)) r.affection += K['family.bloodBond'];
+  // Temperaments that fit draw people together a little even before they meet.
+  r.affection += K['opinion.alike'] - div(unlikeness(a, b), K['opinion.unlikeStep']);
+  // Living alongside each other.
+  const bond = bondWith(a, b.id);
+  if (bond) {
+    r.affection += bond.warmth;
+    r.trust += bond.trust;
+  }
+  // What happened between them.
+  const table = episodes(T);
+  let grievance = 0;
+  let thanks = 0;
+  for (const m of a.memories) {
+    if (m.person !== b.id) continue;
+    const vec = table.get(m.kind);
+    if (!vec) continue;
+    const mag = Math.abs(m.weight);
+    r.affection += div(mag * vec[0], 100);
+    r.trust += div(mag * vec[1], 100);
+    r.respect += div(mag * vec[2], 100);
+    r.fear += div(mag * vec[3], 100);
+    grievance += div(mag * vec[4], 100);
+    thanks += div(mag * vec[5], 100);
+  }
+  // Their strength, as `a` sees it.
+  const gap = b.realm - a.realm;
+  if (gap > 0) {
+    r.respect += gap * K['bond.respectPerRealm'];
+    r.fear += gap * K['bond.fearPerRealm'];
+  }
+  // One's own leader: their record, whether the house provides, whether they sit by right.
+  if (f && f.leader === b.id && a.id !== b.id) {
+    grievance += a.dissent;
+    r.respect += renownRegard(w, T, a, f);
+    const provision = div((f.provision ?? 0) * K['provision.regard'], 100);
+    if (provision >= 0) thanks += provision;
+    else grievance -= provision;
+    if (f.kind === 'family' && isBlood(w, a, f)) {
+      const legit = f.tenure?.legitimacy ?? 2;
+      if (legit === 0) r.respect -= (f.tenure?.regentFor ?? -1) >= 0 ? K['legitimacy.regent'] : K['legitimacy.marriedIn'];
+      else if (legit === 1) r.respect -= K['legitimacy.raisedElsewhere'];
+    }
+  }
+  // Temperament: the proud resent more, the loyal are more grateful, the prudent fear more.
+  r.resentment = div(grievance * (50 + a.personality.pride), 100);
+  r.gratitude = div(thanks * (50 + a.personality.loyalty), 100);
+  r.fear = div(r.fear * (50 + a.personality.prudence), 100);
+  r.affection = clamp(r.affection, -100, 100);
+  r.trust = clamp(r.trust, -100, 100);
+  r.respect = clamp(r.respect, -100, 100);
+  r.fear = clamp(r.fear, 0, 100);
+  r.resentment = clamp(r.resentment, 0, 100);
+  r.gratitude = clamp(r.gratitude, 0, 100);
+  return r;
+}
+
+export type Tie = 'kin' | 'friend' | 'rival' | 'enemy' | null;
+
+const isKin = (a: Person, b: Person) => a.spouse === b.id || parentOf(a, b) || siblings(a, b);
+
+/**
+ * What `a` and `b` are to each other, read from what each feels: not stored, so it changes as
+ * they do. Friends: warm and trusting both ways. Enemies: one bears the other a heavy grudge.
+ * Rivals: both respect and resent each other.
+ */
+export function tie(w: World, a: Person, b: Person, T: Tuning = DEFAULT_SIM_TUNING): Tie {
+  if (isKin(a, b)) return 'kin';
+  const K = knob(T);
+  const ab = regard(w, a, b, T);
+  const ba = regard(w, b, a, T);
+  if (ab.resentment >= K['bond.enemy.resentment'] || ba.resentment >= K['bond.enemy.resentment']) return 'enemy';
+  const rival = (x: Regard) => x.respect >= K['bond.rival.respect'] && x.resentment >= K['bond.rival.resentment'];
+  if (rival(ab) && rival(ba)) return 'rival';
+  const friend = (x: Regard) => x.affection >= K['bond.friend.affection'] && x.trust >= K['bond.friend.trust'];
+  if (friend(ab) && friend(ba)) return 'friend';
+  return null;
+}
+
+/** Those `p` calls a friend, from their own acquaintances, strongest first. */
+export function friendsOf(w: World, p: Person, T: Tuning = DEFAULT_SIM_TUNING): Person[] {
+  return (p.bonds ?? [])
+    .map((b) => w.people[b.id])
+    .filter((q) => alive(q) && tie(w, p, q, T) === 'friend')
+    .sort((x, y) => strength(bondWith(p, y.id)!) - strength(bondWith(p, x.id)!) || x.id - y.id);
+}
+
+// ------------------------------------------------------------------ meeting
+
+const strength = (b: Bond) => Math.abs(b.warmth) + b.trust;
+
+const present = (w: World, p: Person) => alive(p) && !p.journey && !(p.secluded && p.secluded.until > w.year);
+
+function grow(w: World, T: Tuning, a: Person, b: Person, fit: number): void {
+  const K = knob(T);
+  const list = (a.bonds ??= []);
+  let bond = list.find((x) => x.id === b.id);
+  if (!bond) {
+    bond = { id: b.id, warmth: 0, trust: 0, since: w.year, seen: w.year };
+    list.push(bond);
+  }
+  bond.warmth = clamp(bond.warmth + fit, -K['bond.cap'], K['bond.cap']);
+  // Trust grows with each meeting that is not betrayed; the guileful give it more slowly.
+  bond.trust = clamp(bond.trust + div(K['bond.trustPerMeeting'] * (200 - a.personality.guile), 200), 0, K['bond.cap']);
+  bond.seen = w.year;
+  if (list.length > K['bond.max']) trim(list, K['bond.max']);
+}
+
+function trim(list: Bond[], max: number): void {
+  list.sort((x, y) => strength(y) - strength(x) || x.since - y.since || x.id - y.id);
+  list.length = max;
+}
+
+/** Two people meet and spend time together: each warms or cools to the other by how their temperaments fit. */
+export function meet(w: World, T: Tuning, a: Person, b: Person): void {
+  const K = knob(T);
+  const fit = K['bond.fitBase'] - div(unlikeness(a, b), K['bond.fitStep']);
+  grow(w, T, a, b, fit);
+  grow(w, T, b, a, fit);
+}
+
+/**
+ * One of `p`'s acquaintances who is at hand (in the county, not away, grown), sought out by how
+ * warmly `p` feels: those they like most are seen most, those they dislike hardly at all.
+ * `roll` is a uint32. Null if none is at hand.
+ */
+function knownAtHand(w: World, p: Person, minAge: number, roll: number): Person | null {
+  const atHand = (x: Person) => x.county === p.county && present(w, x) && w.year - x.born >= minAge;
+  let total = 0;
+  for (const b of p.bonds!) if (atHand(w.people[b.id])) total += Math.max(1, b.warmth);
+  if (total === 0) return null;
+  let r = Math.floor((roll * total) / 4294967296);
+  for (const b of p.bonds!) {
+    const x = w.people[b.id];
+    if (!atHand(x)) continue;
+    r -= Math.max(1, b.warmth);
+    if (r < 0) return x;
+  }
+  return null;
+}
+
+/** One other from `list` (which holds `p`), or null if `p` is alone there. */
+function other(list: readonly Person[], p: Person, ...keys: (string | number)[]): Person | null {
+  if (list.length < 2) return null;
+  const k = below(list.length - 1, ...keys);
+  return list[k] === p ? list[list.length - 1] : list[k];
+}
+
+/**
+ * The year among others, for everyone at once (`WORLD_XUN.bonds`). First, acquaintances not met
+ * for more than a year fade, and those gone or faded are let go. Then each person meets a few
+ * people: most often someone they already know who is at hand, otherwise someone of their own
+ * house in the same county, now and then anyone from the county. Those away (withdrawn, on the
+ * road) meet no one, and the young are not counted yet. Who is where is read once, here, from the
+ * state as it is, so a world saved and loaded mid-year meets the same people.
+ */
+export function bondsYear(w: World, T: Tuning): void {
+  const K = knob(T);
+  const minAge = K['bond.minAge'];
+  const fade = K['bond.fadePerYear'];
+  const year = w.year;
+  const here = new Map<number, Person[]>();
+  const house = new Map<number, Person[]>();
+  const grown: Person[] = [];
+  for (const p of w.living) {
+    if (p.died >= 0) continue;
+    if (p.bonds) {
+      // Fade what was not met, and let go, in place, of the dead and the forgotten.
+      const list = p.bonds;
+      let kept = 0;
+      for (const b of list) {
+        if (year - b.seen >= 2) {
+          b.warmth = b.warmth > 0 ? Math.max(0, b.warmth - fade) : Math.min(0, b.warmth + fade);
+          b.trust = Math.max(0, b.trust - fade);
+        }
+        if (w.people[b.id].died < 0 && (b.warmth !== 0 || b.trust !== 0)) list[kept++] = b;
+      }
+      if (kept === 0) p.bonds = undefined; // not `delete`: that slows every later read of the person
+      else list.length = kept;
+    }
+    if (!present(w, p) || year - p.born < minAge) continue;
+    grown.push(p);
+    const c = here.get(p.county);
+    if (c) c.push(p);
+    else here.set(p.county, [p]);
+    const key = (p.faction + 1) * 65536 + p.county;
+    const h = house.get(key);
+    if (h) h.push(p);
+    else house.set(key, [p]);
+  }
+  for (const p of grown) {
+    const county = here.get(p.county)!;
+    if (county.length < 2) continue;
+    for (let i = 0; i < K['bond.meetings']; i++) {
+      const r = below(100, w.seed, 'MEET', year, p.id, i);
+      let q: Person | null = null;
+      if (r < K['bond.keepPercent'] && p.bonds) q = knownAtHand(w, p, minAge, rand(w.seed, 'MEET.KNOWN', year, p.id, i));
+      const stranger = r >= K['bond.keepPercent'] && r < K['bond.keepPercent'] + K['bond.strangerPercent'];
+      if (!q && !stranger) q = other(house.get((p.faction + 1) * 65536 + p.county)!, p, w.seed, 'MEET.HOUSE', year, p.id, i);
+      q ??= other(county, p, w.seed, 'MEET.ANY', year, p.id, i)!;
+      meet(w, T, p, q);
+    }
+  }
+}
+
+/** Let the dead keep nothing: their acquaintances are not needed once they are gone. */
+export function forgetBonds(p: Person): void {
+  if (p.bonds) p.bonds = undefined;
+}

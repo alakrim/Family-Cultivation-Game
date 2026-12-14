@@ -45,6 +45,15 @@ export interface Memory {
   weight: number; // -100..100, negative is a grievance
 }
 
+/** One acquaintance, kept by the one who feels it (bonds.ts, docs/14): whom, how warmly (-100..100), how far trusted (0..100), since and last met (years). */
+export interface Bond {
+  id: number;
+  warmth: number;
+  trust: number;
+  since: number;
+  seen: number;
+}
+
 /** A journey under way (journeys.ts, docs/06 §3.5). */
 export interface Journey {
   why: 'treasure';
@@ -117,6 +126,8 @@ export interface Person {
   fortune: number; // hidden, -3..3
   beliefs: { tides: Ledger | null; inheritance: Ledger | null; veins: Record<string, Ledger> };
   memories: Memory[];
+  /** Acquaintances: whom they have lived alongside, how warmly and how far trusted (bonds.ts, docs/14). */
+  bonds?: Bond[];
   /** Grievance against the faction's current leader for being overruled; reset when the leader changes. */
   dissent: number;
   nextAttempt: number; // year before which they won't try a breakthrough again

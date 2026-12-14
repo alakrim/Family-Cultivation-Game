@@ -19,6 +19,7 @@ import { seclusion } from './seclusion.ts';
 import { temperYear } from './temper.ts';
 import { wantsYear } from './wants.ts';
 import { journeys, setOut } from './journeys.ts';
+import { bondsYear } from './bonds.ts';
 import * as news from './news/index.ts';
 
 /**
@@ -30,7 +31,7 @@ const newsXun = (news as { newsXun?: (w: World, T: Tuning, xun: number) => void 
 export { XUN_PER_YEAR };
 
 /** The xun of the year on which each of the world's own yearly passes runs. */
-export const WORLD_XUN = { lives: 0, marriages: 9, intel: 18, treasures: 22, economy: 27, news: XUN_PER_YEAR - 1 } as const;
+export const WORLD_XUN = { lives: 0, marriages: 9, intel: 18, treasures: 22, bonds: 22, economy: 27, news: XUN_PER_YEAR - 1 } as const;
 
 /** A compact, stable picture of the state, hashed once a year to catch any drift. */
 export function stateDigest(w: World): string {
@@ -57,6 +58,7 @@ export function step(w: World, T: Tuning = DEFAULT_SIM_TUNING): void {
   }
   if (xun === WORLD_XUN.intel) observeOthers(w, T);
   if (xun === WORLD_XUN.treasures) treasureYear(w, T);
+  if (xun === WORLD_XUN.bonds) bondsYear(w, T);
   if (xun === WORLD_XUN.economy) economy(w, T);
   // Each person's year, on their own xun: take in the year, let memories fade, weigh
   // wants and fears, set out on a journey, withdraw or come out, cultivate, try to cross.
