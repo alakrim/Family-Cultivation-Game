@@ -1,0 +1,48 @@
+# 16: Brief for the screens agent
+
+> **Status:** Draft 1 (14 Dec), by the simulation agent. The owner works with you directly on layout, art, UI and UX: this brief sets no style and no screen list. It says what the game can give a screen, what it can't give yet, and the few rules that keep the world honest.
+> **Read first:** `00-north-star.md`, your lane in `AGENTS.md`, then this. The read contract is `src/contracts/screens.ts`; the map's is `src/contracts/map.ts`.
+
+---
+
+## 1. What exists
+
+| Part | Where | What it gives you |
+|---|---|---|
+| The world | `createWorld(seed, { geography? })` in `src/sim/world.ts` | A new world from a seed. Without a geography it uses the placeholder land. |
+| The clock | `step(w)` in `src/sim/step.ts` | One tick: a *xun*, 10 days; 36 make a year. About 1 ms a tick at today's size (`npm run smoothness`). `runYears(w, n)` runs whole years. |
+| Saves | `saveWorld(w)` and `loadWorld(text)` in `src/engine/save.ts` | A string, and the same world back. Compressed saves and a yearly autosave rule are planned (`docs/11` E5), not built. |
+| What a house knows | `src/sim/views.ts` | `rosterOf`, `peopleKnownTo`, `personView`, `houseView`, `housesKnownTo`. Types in `src/contracts/screens.ts`. |
+| The map | `projectFor(w, house)` in `src/sim/projection.ts` | What the map draws for that house: owners, fog, settlements, travellers, omens, layers. The map agent draws it (`src/map`). |
+| What was heard | `heardBy(w, house)` in `src/sim/projection.ts` | News as it reached the house, newest first: what it is, where, who, how sure, and from whom. It can be wrong. |
+| Speech | `src/voice` | What a person will say when asked, and the words. Templates work offline; the model voice is optional (`docs/09`, `docs/10`). |
+
+Every view takes a house id and works for any house. The player's house is a house like the others.
+
+## 2. What isn't built yet
+
+- **Player acts.** There is no way yet for the player to do anything: no orders, no asking, no marrying off, no going to war. They come as the simulation's acts (`docs/14` B5), the same calls any head of a house uses. Until then a build can only watch.
+- **`isPlayer`.** Setting it on a house stops that house's council from deciding (`factionDecisions`), and until acts exist nothing decides for it. To follow a house now, pass its id to the views and leave `isPlayer` alone.
+- **Merchants and caravans.** Not simulated: `docs/12-merchants.md` is a proposal. Don't show trade or prices yet.
+- **The real map.** It's coming from the map agent. Until then the world runs on placeholder land.
+
+## 3. The rules that matter
+
+1. **Show what the house knows.** Read through the views, the projection and `heardBy`. `w.people`, `w.factions` and `w.chronicle` hold the truth, including what nobody in the house could know. They're fine for a debug screen the owner asks for, never for play.
+2. **Write nothing into the world.** A screen reads. When acts exist, a screen calls an act and the simulation does the rest. Loading a save replaces the world; it never patches it.
+3. **No numbers the house doesn't have.** A realm comes with how sure the house is and where it heard it (`RealmAsKnown`). Odds and hidden laws are never shown.
+4. **Offline.** No network in the game, except the optional model voice through `src/voice`. No keys in the app.
+5. **The world is deterministic.** Step it on a timer or on a tap, never on frame time inside a tick, and never pass it `Math.random`.
+
+## 4. Building the app
+
+Stack decided: TypeScript and Capacitor (`docs/02` §1). The shell (`android/`, `capacitor.config.*`, `app/`) is in your lane. `npm run engine:build` already turns `src/sim`, `src/contracts` and `src/engine` into plain browser modules in `build/`. You may use it, or bring your own build with the owner's approval. If you need it to cover `src/ui`, `src/map` or `src/voice`, ask in `docs/engine-notes.md`. Never commit an APK, a key store or build output.
+
+## 5. Asking for more
+
+If a screen needs something a view doesn't give, write it in `docs/ui-notes.md` under "Requests to the simulation side". Say what the screen shows and why. The simulation agent adds it to the views and the contract, without showing what the house couldn't know. Bump `SCREENS_VERSION` when the contract changes.
+
+## 6. Questions for the owner
+
+1. Which house does the player start as in the first build, and is that chosen on a screen or by the seed?
+2. Should the first build on a phone be "watch the world" (a house to follow, time controls, what it hears), before player acts exist?

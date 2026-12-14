@@ -54,3 +54,10 @@
 | 21 | Should a broken promise be known widely, or only to those wronged and their friends? | `14` §8 Q3 | Spread as news, by witnesses and talk |
 | 22 | When elders elect a leader, should strength count most, or whom they like and trust? Today liking wins: 90% of council leaders are not the strongest elector | `14` §8 Q4 | As it is |
 | 23 | Should a master matter more to a disciple's climb? Today they add little over a life; the tie matters mostly through feeling | `14` §8 Q5 | As it is |
+
+## Screens and the app
+
+| # | Question | From | My suggestion |
+|---|---|---|---|
+| 24 | Which house does the player start as in the first build, and is it chosen on a screen or by the seed? | `16` §6 Q1 | Chosen on a screen, from the houses at the start |
+| 25 | Should the first build on a phone be "watch the world" (follow a house, time controls, what it hears) before player acts exist? | `16` §6 Q2 | Yes: it tests the map, the loop and the phone early |

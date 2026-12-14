@@ -2786,6 +2786,28 @@
    "max": 500,
    "status": "placeholder"
   },
+  "views.seenCertainty": {
+   "label": "How sure a house is of a stranger's strength when one of its people sees them now (screens, docs/16)",
+   "value": 80,
+   "min": 0,
+   "max": 100,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "views.bandWidth": {
+   "label": "Width of each of the five bands a temperament trait is shown in, for one's own people (screens)",
+   "value": 20,
+   "min": 10,
+   "max": 40,
+   "status": "placeholder"
+  },
+  "views.maxListed": {
+   "label": "Most feelings listed in a person's view (screens)",
+   "value": 12,
+   "min": 1,
+   "max": 100,
+   "status": "placeholder"
+  },
   "intel.watched": {
    "label": "Error in judging the strength and wealth of a faction we watch closely (± percent)",
    "value": 10,

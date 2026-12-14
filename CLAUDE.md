@@ -1,6 +1,6 @@
 # Working on this repository
 
-**Read `docs/00-north-star.md` before any design or code work, and `AGENTS.md` for your lane.** Several agents work here at once, each in a lane (`AGENTS.md` says which files are whose): the simulation agent (`src/sim`, `src/ai`, `src/contracts`, `tools`, `data`, `tests/*`, the numbered docs (`docs/00-…`, `docs/01-…`, …)), the news agent, who also builds the voice layer (news: `src/sim/news`, `tests/news`, `tools/news`, `data/tuning/news.json`, `data/content/news.json`, `docs/news-notes.md`, brief `docs/08-news-brief.md`; voice: `src/voice`, `tests/voice`, `tools/voice`, `data/tuning/voice.json`, `data/content/voice.json`, `docs/voice-notes.md`, brief `docs/09-voice-brief.md`; engine: `src/engine`, `tests/engine`, `tools/engine`, `docs/engine-notes.md`, brief `docs/11-engine-brief.md`), a map agent (`src/map`, `tests/map`, `demo/map`, `vendor/atlas`, `docs/map-notes.md`) and a dashboard agent (`src/dashboard`, `tests/dashboard`, `docs/dashboard-notes.md`). Never edit another lane: agents other than the simulation agent write requests in their own notes file (`docs/<lane>-notes.md`), and the simulation agent answers there. Add every new measurement script to `tools/experiments.json`, which the dashboard reads.
+**Read `docs/00-north-star.md` before any design or code work, and `AGENTS.md` for your lane.** Several agents work here at once, each in a lane (`AGENTS.md` says which files are whose): the simulation agent (`src/sim`, `src/ai`, `src/contracts`, `tools`, `data`, `tests/*`, the numbered docs (`docs/00-…`, `docs/01-…`, …)), the news agent, who also builds the voice layer (news: `src/sim/news`, `tests/news`, `tools/news`, `data/tuning/news.json`, `data/content/news.json`, `docs/news-notes.md`, brief `docs/08-news-brief.md`; voice: `src/voice`, `tests/voice`, `tools/voice`, `data/tuning/voice.json`, `data/content/voice.json`, `docs/voice-notes.md`, brief `docs/09-voice-brief.md`; engine: `src/engine`, `tests/engine`, `tools/engine`, `docs/engine-notes.md`, brief `docs/11-engine-brief.md`), a map agent (`src/map`, `tests/map`, `demo/map`, `vendor/atlas`, `docs/map-notes.md`), a screens agent (`src/ui`, `tests/ui`, `app`, `android`, `capacitor.config.*`, `docs/ui-notes.md`, brief `docs/16-screens-brief.md`) and a dashboard agent (`src/dashboard`, `tests/dashboard`, `docs/dashboard-notes.md`). Never edit another lane: agents other than the simulation agent write requests in their own notes file (`docs/<lane>-notes.md`), and the simulation agent answers there. Add every new measurement script to `tools/experiments.json`, which the dashboard reads.
 
 The goal is a truly simulated world: organizations made of individuals, behaviour that comes from people's personalities, goals, beliefs and situations, and history that emerges from conditions instead of scripts. A faction turns peaceful when a peaceful leader is chosen; a hermit answers as himself; nothing is true because a type says so.
 
@@ -51,10 +51,10 @@ npm run bonds          # acquaintances, friends, rivals; what members feel for l
 npm run masters        # masters and disciples, sworn kin, rivals from contests (docs/14 §4.3)
 npm run engine:golden -- --check   # which year and part first differs; --update after a change made on purpose (docs/11)
 npm run ai:check       # does the language model answer? keys in .env (docs/10)
-npm run lanes -- sim   # files changed outside the simulation lane (or: news,voice,engine, map, dashboard)
+npm run lanes -- sim   # files changed outside the simulation lane (or: news,voice,engine,fixes, map, ui, dashboard)
 ```
 
-Node.js 22.18+ (it runs the TypeScript in `src/` directly: erasable syntax only, so no enums, namespaces or parameter properties). No runtime dependencies.
+Node.js 22.18+ (it runs the TypeScript in `src/` directly: erasable syntax only, so no enums, namespaces or parameter properties). No runtime dependencies in the simulation; the app shell's (Capacitor) are the screens agent's, each approved by the owner.
 
 ## Docs style
 

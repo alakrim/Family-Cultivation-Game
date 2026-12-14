@@ -32,6 +32,28 @@ The map agent makes the world visible: it integrates the ATLAS renderer and prov
 7. **`npm test` must stay green.** Don't edit, skip or loosen anyone else's tests. Fix your own.
 8. **Do not modify the `Map-Generator` repository from here.** If the owner has also asked you to work in Map-Generator, that work happens in that repository and arrives here only as a new pinned build in `vendor/atlas/`.
 
+### Screens agent
+
+The screens agent builds the game's screens and the app around them: layout, art, UI and UX, options, and the Capacitor shell that makes it an Android app. The owner works with you closely on how it looks and feels; nothing here sets a style. Your brief is `docs/16-screens-brief.md`. What a house knows, for the screens, is in `src/contracts/screens.ts`.
+
+**You may create and change only:**
+- `src/ui/**`: the screens and the code that runs the game on the device (the loop that steps the world, saves, options).
+- `tests/ui/**`: your tests. Name them `*.test.mjs` or `*.test.ts` so `npm test` runs them.
+- `app/**`: the app's web root and its assets (art, fonts, icons).
+- `android/**`, `ios/**`, `capacitor.config.*`: the native shell.
+- `docs/ui-notes.md`: your progress, decisions, questions for the owner, and requests to the simulation side.
+- In `package.json`: scripts named `ui` or starting with `ui:` or `app:`, and `dependencies` and `devDependencies` (each new one with the owner's approval); `package-lock.json`.
+
+**Read-only for you:** everything else. You import from `src/sim`, `src/engine`, `src/voice`, `src/map` and `src/contracts`; you never change them.
+
+**Rules of the lane:**
+1. **Show what the house knows, not the truth.** Read people and houses through `src/sim/views.ts`, the map through `projectFor` (`src/sim/projection.ts`), and the chronicle as heard. Never read `w.people` or `w.factions` straight onto a screen: they hold what nobody in the house could know.
+2. **Never write world state.** The player acts through the simulation's acts (coming: `docs/14-relationships.md` B5) like anyone else; a screen never sets a field. Saving and loading go through `src/engine/save.ts`.
+3. **Never decide.** Odds, outcomes and costs are the simulation's. A screen may show a number only if the house knows it.
+4. **Offline first.** The game runs with no network. The model voice is optional and goes through the voice layer, which calls `src/ai/client.ts`; never call a provider yourself, and never put a key in the app.
+5. **`npm test` must stay green.** Don't edit, skip or loosen anyone else's tests. Build output goes in git-ignored folders; never commit an APK or a key store.
+6. **Need something from the simulation?** Write a request in `docs/ui-notes.md` under "Requests to the simulation side", and keep working without it.
+
 ### Dashboard agent
 
 The dashboard agent builds the tuning dashboard: a developer web page, run locally, where the owner reads and changes every balance number, runs the measurements with the changed numbers next to the saved ones, watches one world unfold, and saves the numbers back. Your brief is `docs/07-dashboard-brief.md`.
@@ -143,9 +165,9 @@ The news agent also makes three fixes to the simulation that the owner gave it (
 ### Simulation agent
 
 The simulation agent owns the simulation, the rules and the world laws.
-- **Lane:** `src/sim/**` except `src/sim/news/**`, `src/sim/actions/**` and `src/sim/knowing/**`, `src/ai/**` (the language-model client), `src/contracts/**`, `tools/**` except `tools/news/**`, `tools/voice/**`, `tools/engine/**` and `tools/fixes/**`, `data/**` except `data/tuning/news.json`, `data/content/news.json`, `data/tuning/voice.json` and `data/content/voice.json`, `tests/*`, the numbered docs (`docs/00-…`, `docs/01-…`, …), `README.md`, `CLAUDE.md`, `AGENTS.md`, `package.json` except `map:`, `dashboard`, `news`, `voice` and `engine` scripts, and `tools/engine/golden.json`, re-recorded by script after a change to the world made on purpose.
-- **It does not touch** the map agent's lane (`src/map/**`, `tests/map/**`, `demo/map/**`, `vendor/atlas/**`, `docs/map-notes.md`), the dashboard agent's (`src/dashboard/**`, `tests/dashboard/**`, `docs/dashboard-notes.md`), the news lane, the voice lane, the engine lane, or the files the fixes lane has alone or on loan (above). In the files shared with the fixes lane it changes only the functions it has named.
-- **It answers requests** in `docs/map-notes.md`, `docs/dashboard-notes.md`, `docs/news-notes.md`, `docs/voice-notes.md`, `docs/engine-notes.md` and `docs/fixes-notes.md`, under the request.
+- **Lane:** `src/sim/**` except `src/sim/news/**`, `src/sim/actions/**` and `src/sim/knowing/**`, `src/ai/**` (the language-model client), `src/contracts/**`, `tools/**` except `tools/news/**`, `tools/voice/**`, `tools/engine/**` and `tools/fixes/**`, `data/**` except `data/tuning/news.json`, `data/content/news.json`, `data/tuning/voice.json` and `data/content/voice.json`, `tests/*`, the numbered docs (`docs/00-…`, `docs/01-…`, …), `README.md`, `CLAUDE.md`, `AGENTS.md`, `package.json` except `map:`, `ui`, `ui:`, `app:`, `dashboard`, `news`, `voice` and `engine` scripts and the dependencies, and `tools/engine/golden.json`, re-recorded by script after a change to the world made on purpose.
+- **It does not touch** the map agent's lane (`src/map/**`, `tests/map/**`, `demo/map/**`, `vendor/atlas/**`, `docs/map-notes.md`), the screens agent's (`src/ui/**`, `tests/ui/**`, `app/**`, `android/**`, `ios/**`, `capacitor.config.*`, `docs/ui-notes.md`), the dashboard agent's (`src/dashboard/**`, `tests/dashboard/**`, `docs/dashboard-notes.md`), the news lane, the voice lane, the engine lane, or the files the fixes lane has alone or on loan (above). In the files shared with the fixes lane it changes only the functions it has named.
+- **It answers requests** in `docs/map-notes.md`, `docs/ui-notes.md`, `docs/dashboard-notes.md`, `docs/news-notes.md`, `docs/voice-notes.md`, `docs/engine-notes.md` and `docs/fixes-notes.md`, under the request.
 - **It keeps `tools/experiments.json` complete:** every new measurement script goes in it (`tests/experiments.test.mjs` checks).
 
 ## Branches and git
@@ -156,7 +178,7 @@ The simulation agent owns the simulation, the rules and the world laws.
 - **Small commits** with clear messages. Never commit secrets, API keys or personal information.
 - **Check your lane before pushing:**
   ```bash
-  node tools/check-lanes.mjs <map|dashboard|news,voice,engine|sim> origin/claude/determined-brown-5r5rzq
+  node tools/check-lanes.mjs <map|ui|dashboard|news,voice,engine,fixes|sim> origin/claude/determined-brown-5r5rzq
   ```
   It lists every changed file outside your lane. Fix anything it reports before you push.
 

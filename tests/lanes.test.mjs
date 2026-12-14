@@ -56,3 +56,11 @@ test('lanes: the fixes lane (the news agent\'s) has its own files, files on loan
   assert.deepEqual(outsideLane('sim', shared), []);
   assert.deepEqual(outsideLane('sim', own), own.filter((f) => f !== 'tools/experiments.json'));
 });
+
+test('lanes: the screens agent has the screens and the app shell, and reads the simulation only', () => {
+  const own = ['src/ui/roster.ts', 'tests/ui/roster.test.ts', 'app/index.html', 'android/app/build.gradle', 'ios/App/Podfile', 'capacitor.config.json', 'capacitor.config.ts', 'docs/ui-notes.md', 'package.json', 'package-lock.json'];
+  assert.deepEqual(outsideLane('ui', own), []);
+  const not = ['src/sim/views.ts', 'src/contracts/screens.ts', 'src/map/render.ts', 'src/engine/save.ts', 'src/voice/frame.ts', 'data/tuning/sim.json', 'docs/16-screens-brief.md', 'AGENTS.md', 'tools/experiments.json'];
+  assert.deepEqual(outsideLane('ui', not), not);
+  assert.deepEqual(outsideLane('sim', ['src/ui/roster.ts', 'tests/ui/a.test.ts', 'app/index.html', 'docs/ui-notes.md']), ['src/ui/roster.ts', 'tests/ui/a.test.ts', 'app/index.html', 'docs/ui-notes.md']);
+});

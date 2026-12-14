@@ -11,6 +11,7 @@ import { readFileSync } from 'node:fs';
 
 export const LANES = {
   map: [/^src\/map\//, /^tests\/map\//, /^demo\/map\//, /^vendor\/atlas\//, /^docs\/map-notes\.md$/, /^package\.json$/],
+  ui: [/^src\/ui\//, /^tests\/ui\//, /^app\//, /^android\//, /^ios\//, /^capacitor\.config\.(json|ts|js|mjs)$/, /^docs\/ui-notes\.md$/, /^package\.json$/, /^package-lock\.json$/],
   dashboard: [/^src\/dashboard\//, /^tests\/dashboard\//, /^docs\/dashboard-notes\.md$/, /^package\.json$/],
   news: [/^src\/sim\/news\//, /^tests\/news\//, /^tools\/news\//, /^data\/tuning\/news\.json$/, /^data\/content\/news\.json$/, /^docs\/news-notes\.md$/, /^package\.json$/, /^tools\/experiments\.json$/],
   voice: [/^src\/voice\//, /^tests\/voice\//, /^tools\/voice\//, /^data\/tuning\/voice\.json$/, /^data\/content\/voice\.json$/, /^docs\/voice-notes\.md$/, /^package\.json$/, /^tools\/experiments\.json$/],
@@ -40,10 +41,16 @@ if (isMain) {
   const bad = outsideLane(lane, all);
   const lanes = lane.split(',');
   // package.json: other lanes may only add, change or remove their own scripts ("map:...", "news:...").
+  // The screens lane also has "app:..." scripts and the dependencies (the owner approves each).
   if (!lanes.includes('sim') && all.includes('package.json')) {
     const strip = (text) => {
       const j = JSON.parse(text);
-      for (const k of Object.keys(j.scripts ?? {})) if (lanes.some((l) => k === l || k.startsWith(`${l}:`))) delete j.scripts[k];
+      const prefixes = lanes.flatMap((l) => (l === 'ui' ? ['ui', 'app'] : [l]));
+      for (const k of Object.keys(j.scripts ?? {})) if (prefixes.some((l) => k === l || k.startsWith(`${l}:`))) delete j.scripts[k];
+      if (lanes.includes('ui')) {
+        delete j.dependencies;
+        delete j.devDependencies;
+      }
       return JSON.stringify(j);
     };
     let before = '{}';

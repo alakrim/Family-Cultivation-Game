@@ -29,6 +29,7 @@ The project is between design and its first playable core. **The simulation core
 | [`docs/13-fixes-brief.md`](docs/13-fixes-brief.md) | **Brief: three fixes (second simulation agent).** No one knows what they could not know; things are seen when they happen; actions take time, need means and cost something real. Where each shortcut is, and how the fixes meet the additions |
 | [`docs/91-research-institutions.md`](docs/91-research-institutions.md) | **Research: institutions in cultivation stories.** Sects, families, rogues, markets, auction houses, crafts' alliances, escorts, information houses, assassins: how each lives. Reference, not design |
 | [`docs/14-relationships.md`](docs/14-relationships.md) | **Relationships.** What people feel for each other (affection, trust, respect, fear, resentment, gratitude), from what happened, from living alongside each other and from standing; friends, rivals, masters, debts and promises; acts between people for dialogue |
+| [`docs/16-screens-brief.md`](docs/16-screens-brief.md) | **Brief: screens and the app (screens agent).** What a screen can read (what a house knows, the map's view, what it heard), what isn't built yet (player acts, merchants), and the rules that keep the world honest. Sets no style: the owner works on that with the agent |
 | [`docs/99-owner-questions.md`](docs/99-owner-questions.md) | **Questions waiting for the owner.** Every open question, where it comes from, and a suggestion |
 
 ## Working with several agents

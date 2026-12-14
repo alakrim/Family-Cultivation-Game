@@ -17,6 +17,29 @@ const WATCHED: Knowledge = 3;
 const KNOWN: Knowledge = 2;
 const RUMOURED: Knowledge = 1;
 
+/**
+ * What `viewer` heard lately (news.ts): the same reports and rumours its council weighs, wrong or
+ * not, newest first.
+ */
+export function heardBy(w: World, viewer: number, T: Tuning = DEFAULT_SIM_TUNING): HeardItem[] {
+  return factionNews(w, viewer, { sinceYear: w.year - t(T, 'projection.heardYears') })
+    .slice(0, t(T, 'projection.heardMax'))
+    .map((n) => ({
+      id: n.id,
+      kind: n.kind,
+      year: n.year,
+      heard: n.heardYear,
+      county: n.county >= 0 ? n.county : null,
+      person: n.subjectPerson >= 0 ? n.subjectPerson : null,
+      faction: n.subjectFaction >= 0 ? n.subjectFaction : null,
+      realm: n.perceivedRealm >= 0 ? n.perceivedRealm : null,
+      farBeyond: n.farBeyond,
+      certainty: n.certainty,
+      hops: n.hops,
+      text: n.text,
+    }));
+}
+
 /** Per county: what `viewer`'s people know of it. */
 /** `homes`: where the viewer's people are, if the caller already knows (it saves a pass over the living). */
 export function knowledgeOf(w: World, viewer: number, T: Tuning = DEFAULT_SIM_TUNING, homes?: Iterable<number>): Knowledge[] {
@@ -57,7 +80,8 @@ const SETTLEMENT = (w: World, county: number): ProjectedSettlement['kind'] => {
   return m >= 60000 ? 'city' : m >= 20000 ? 'town' : 'village';
 };
 
-function relationKind(w: World, a: number, b: number, T: Tuning): RelationKind | null {
+/** How faction `a` stands with `b`, as one word for the map and the screens. */
+export function relationKind(w: World, a: number, b: number, T: Tuning): RelationKind | null {
   const r = w.factions[a].relations[b];
   if (!r) return null;
   if (r.war) return 'war';
@@ -130,23 +154,7 @@ export function projectFor(w: World, viewer: number, T: Tuning = DEFAULT_SIM_TUN
     if (road) movers.push({ id: p.id, kind: 'cultivator', faction: own ? viewer : null, path: road.path, progress: road.progress });
   }
 
-  // What we heard lately (news.ts): the same reports and rumours our council weighs, wrong or not.
-  const heard: HeardItem[] = factionNews(w, viewer, { sinceYear: w.year - t(T, 'projection.heardYears') })
-    .slice(0, t(T, 'projection.heardMax'))
-    .map((n) => ({
-      id: n.id,
-      kind: n.kind,
-      year: n.year,
-      heard: n.heardYear,
-      county: n.county >= 0 ? n.county : null,
-      person: n.subjectPerson >= 0 ? n.subjectPerson : null,
-      faction: n.subjectFaction >= 0 ? n.subjectFaction : null,
-      realm: n.perceivedRealm >= 0 ? n.perceivedRealm : null,
-      farBeyond: n.farBeyond,
-      certainty: n.certainty,
-      hops: n.hops,
-      text: n.text,
-    }));
+  const heard = heardBy(w, viewer, T);
 
   // Layers the game defines; the map draws them without knowing what they mean.
   const ours = w.factions[viewer].relations;

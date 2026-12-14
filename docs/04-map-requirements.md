@@ -1,6 +1,6 @@
 # 04: What the game needs from the map
 
-> **Status:** Draft 1, written by the simulation side for the agent working on the map. The owner approves changes.
+> **Status:** Draft 1, written by the simulation side for the agent working on the map. The owner approves changes. 14 Dec: §7.1 says how the map wires into the game.
 > **Read first:** `00-north-star.md` (the goal), `AGENTS.md` (what you may and may not touch), then this document.
 > **The contract in code:** `src/contracts/map.ts`. This document explains it; the file is the source of truth.
 > **Renderer:** ATLAS, from the `Map-Generator` repository (`02` §10).
@@ -132,6 +132,19 @@ Until M1 lands, the simulation runs on a crude placeholder generator with the sa
 - **Never decide** anything in the simulation, and never write simulation state.
 - **Never call the network or an AI model.**
 - **Never change the contract on its own.** Propose changes in `docs/map-notes.md`.
+
+## 7.1 Wiring it into the game: the basics (14 Dec)
+
+| Step | Call | Note |
+|---|---|---|
+| Land in | `createWorld(seed, { geography })` (`src/sim/world.ts`) | Once per world. The same seed and the same geography give the same world. `tests/sim-geo.test.ts` shows the checks the placeholder passes; yours should pass them too. |
+| Time | `step(w)` (`src/sim/step.ts`) | One tick, a *xun*; 36 a year. The game loop is the screens agent's (`docs/16`); the map redraws after a tick. |
+| What to draw | `projectFor(w, house)` (`src/sim/projection.ts`) | Any house id. It holds only what that house knows. |
+| Who moves | `movers` | Today only cultivators on journeys (`kind: 'cultivator'`). Armies, envoys and caravans don't move as movers yet; merchants aren't simulated (`docs/12` is a proposal). Draw what comes, invent nothing. |
+| What happens | `omens`, `heard` | Great breakthroughs and deaths, battles; and news as heard, which may be wrong. |
+| Taps out | `MapEvent` | The screens decide what a tap means. Player acts aren't built yet (`docs/14` B5). |
+
+The map draws on the screens agent's screens: agree with them in your notes how the map mounts in the app. Your lane stays `src/map`; theirs is the app around it.
 
 ## 8. Open questions for the owner
 

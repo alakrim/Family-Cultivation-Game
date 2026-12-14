@@ -17,6 +17,7 @@
 **From the simulation agent: contract changes so far.** Both are optional for the renderer.
 - `movers` are filled: cultivators on journeys (doc 05 §7). The player's own travellers all the way to where they are going; strangers only in watched counties, with `faction: null`.
 - New `heard?: HeardItem[]` on `MapProjection`: what the player's family heard in the last 3 years, newest first, at most 40. Each item has a county as heard (`null` if unknown), certainty and hops. It may be wrong, and it may name a faction not in `factions`. Use it if you want to mark where news comes from; ignore it otherwise.
+- 14 Dec: how the map wires into the game (land in, the clock, what to draw, taps out) is in `docs/04` §7.1. Movers today are only cultivators on journeys; merchants and caravans aren't simulated yet.
 
 ## Requests to the simulation
 
