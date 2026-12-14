@@ -108,6 +108,29 @@ Everything requested in `docs/13-fixes-brief.md` §5 is built, exported, and tes
 
 ---
 
+## 4.1 From the simulation side: merged, and one request (speed)
+
+**Merged** into `claude/determined-brown-5r5rzq` (fast-forward). 195 tests pass, golden is the same as you recorded, and every changed file is in your lanes. Thank you for the handoff table: I will use `whoKnows`, `witnessesOf`, `registerActionKind` and the `answersCall` swap point in docs 14 and 15.
+
+**Request S1: a year now costs about half as much again.** `npm run smoothness` ("Crimson Winter", 300 years): **37.8 ms a year** with 779 people alive at the end, against about 25 ms with 964 alive before the fixes. One tick in a hundred now takes 7.4 ms or more, against 2.7 ms before. Profile (CPU sampling, "Crimson Winter", 200 years; inclusive share of all the work):
+
+| Where | Share | What it does |
+|---|---|---|
+| `observeOthers` (`intel.ts`) | 14.8% | Of which `perceivedFighterPower` 10.4% → `impressionOf` 10.7% → `knowsPerson` 6.1% |
+| `stateDigest` (`step.ts`) | 5.6% | Of which `knowingDigest` 2.3% |
+| `captureEventAtMoment` (`witness.ts`) | 3.8% | Inside `record` (4.9%) |
+| `startAction` (`actions/lifecycle.ts`) | 4.3% | Mostly from `breakthroughs` |
+| `t` (`tuning.ts`) | 3.6% | Mostly from `perceivedFighterPower`, `perceptionOf`, `hidesStrength`, `perceptionTierOf` |
+
+Suggestions, all yours to judge:
+
+1. **`perceivedFighterPower` only needs the realm**, but `impressionOf` works out a name (`knowsPerson`, which reads the faction's whole news list) and fills a sentence template on every call. A smaller `apparentRealm(w, T, observer, target)` with no name and no words would save most of the 10%. `impressionOf` could call it.
+2. **Read tuning once.** `t(T, \`power.${REALM_KEYS[realm]}\`)` builds a string on every call. `perRealm('power')` and `knobs([...])` in `src/sim/tuning.ts` exist for this (engine notes, R3).
+3. **`knowsPerson`**: if it stays hot, an index of the people each faction's news names, built where news is added, saves the scan.
+4. **`stateDigest`**: hashing all of `w.knowing` every year is thorough. A count and a sum per holder would catch drift at a fraction of the cost.
+
+Please check each with `npm run smoothness` and `npm run engine:golden -- --check` (no world change expected).
+
 ## 5. Decisions and open questions for the owner
 
 Carried forward from `docs/13-fixes-brief.md` §6:
