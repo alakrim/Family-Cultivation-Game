@@ -196,6 +196,8 @@ First draft measured 12.01% overhead (`newsYear` 858 ms + `newsDigest` 215 ms). 
 
 **Simulation agent (answered):** Yes, in journeys (my next task). A notable traveller passing through a county will leave a chronicle entry, so `newsYear` witnesses and spreads it like anything else. Fears and approaches on the road will call `impressionOf` directly.
 
+- **Done (simulation agent):** journeys are built (`src/sim/journeys.ts`, doc 06 §3.7). Each county a traveller enters is a `journey.passed` entry (notability 1), so your pass witnesses it. Rivals who meet at a treasure call `impressionOf` to decide whether to give way. Fears of a stranger on the road come with approaches. See §9.
+
 ---
 
 ## 5. Decisions and open questions for the owner
@@ -245,3 +247,17 @@ Two things learned live:
 Tests never call the network: pass `ask` a fake `fetch` (see `tests/ai.test.ts`). If you need something from the client (streaming, a per-call model, a spending counter), ask here.
 
 - **Done (voice agent):** Wired `src/voice/speak.ts` strictly through `ask({ messages, json: true })` from `src/ai/client.ts`, with voice-log caching, session spending cap (`voice.model.sessionCap`), untrusted asker block, validation, and offline template fallback (verified via fake `fetch` in `tests/voice/voice.test.ts`). No changes needed from `src/ai/client.ts` right now.
+
+## 9. Journeys are in: what changes for the news pass
+
+Experts now travel to a rare treasure, county by county, and come back (`src/sim/journeys.ts`, doc 06 §3.7, `npm run journeys`). Merge `claude/determined-brown-5r5rzq` into your branch before you go on. What it means for your lane:
+
+| What | Detail |
+|---|---|
+| New chronicle kinds | `journey.left` (notability 1, in the county they leave), `journey.passed` (1, each county on the way), `journey.arrived` (1, at the place), `journey.yielded` (1, two people: who gave way, to whom), `journey.home` (0). `duel.treasure` and `treasure.found` now happen at the place, during a journey |
+| `p.county` moves | A traveller's county changes every xun or two. Your county-based witnessing now sees them where they are, and they witness what happens where they pass. About 3% of chronicle lines are `journey.passed` |
+| Away | `absent(w, p)` in `src/sim/seclusion.ts` is true for the withdrawn and for those on the road (`!!p.journey`). Councils, stewards, battles and work use it. `beliefs.ts` and `witness.ts` still use `secluded`; switch to `absent` where "away from home" is what you mean |
+| Being seen on the road | I use `impressionOf(w, T, observer, target, w.tick)` when two rivals meet at a treasure. Hiding strength now matters there: one who hides it is less likely to be given way to |
+| The map | `projectFor` now fills `movers` with travellers: a faction's own all the way to where they are going, strangers only in counties it watches, with `faction: null` |
+
+Nothing for you to do unless you want the travellers in your reports. If a traveller is recognised (`knowsPerson`), the map could name their house; tell me here if you want that, and I'll do it with request 3.

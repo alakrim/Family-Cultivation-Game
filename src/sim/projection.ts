@@ -6,10 +6,11 @@
 // anyone else, since the player's faction is a faction like the others.
 
 import type { World } from './types.ts';
-import type { Knowledge, MapLayer, MapProjection, Omen, ProjectedFaction, ProjectedSettlement, RelationKind } from '../contracts/map.ts';
+import type { Knowledge, MapLayer, MapProjection, Mover, Omen, ProjectedFaction, ProjectedSettlement, RelationKind } from '../contracts/map.ts';
 import { div } from './util.ts';
 import { t, type Tuning, DEFAULT_SIM_TUNING } from './tuning.ts';
 import { ELEMENTS } from './people.ts';
+import { roadOf } from './journeys.ts';
 
 const WATCHED: Knowledge = 3;
 const KNOWN: Knowledge = 2;
@@ -117,6 +118,17 @@ export function projectFor(w: World, viewer: number, T: Tuning = DEFAULT_SIM_TUN
     else if (e.kind === 'battle.won' || e.kind === 'battle.lost' || e.kind === 'raid' || e.kind === 'raid.repelled') omens.push({ county: e.county, kind: 'battle', intensity: e.notability >= 2 ? 2 : 1 });
   }
 
+  // Travellers on the road (journeys.ts): our own wherever they are, all the way to where they
+  // are going; strangers only where we watch, and only the road they are on, with no colours.
+  const movers: Mover[] = [];
+  for (const p of w.living) {
+    if (!p.journey || p.died >= 0) continue;
+    const own = p.faction === viewer;
+    if (!own && knowledge[p.county] < WATCHED) continue;
+    const road = roadOf(w, T, p, own);
+    if (road) movers.push({ id: p.id, kind: 'cultivator', faction: own ? viewer : null, path: road.path, progress: road.progress });
+  }
+
   // Layers the game defines; the map draws them without knowing what they mean.
   const ours = w.factions[viewer].relations;
   const layers: MapLayer[] = [
@@ -153,5 +165,5 @@ export function projectFor(w: World, viewer: number, T: Tuning = DEFAULT_SIM_TUN
     },
   ];
 
-  return { year: w.year, term: div((w.tick % 36) * 2, 3), owners, factions, relations, settlements, movers: [], omens, knowledge, layers, focus: null };
+  return { year: w.year, term: div((w.tick % 36) * 2, 3), owners, factions, relations, settlements, movers, omens, knowledge, layers, focus: null };
 }

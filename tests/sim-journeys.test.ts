@@ -1,0 +1,196 @@
+// Journeys (docs/06 §3.5): set out for a reason, go county by county, do what one came
+// for, come back. The same rules for everyone: no one is sent, each decides from their
+// own wants, and rivals weigh each other by what they can see.
+
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createWorld } from '../src/sim/world.ts';
+import { runYears } from '../src/sim/step.ts';
+import { journeys, setOut } from '../src/sim/journeys.ts';
+import { speed } from '../src/sim/cultivation.ts';
+import { absent } from '../src/sim/seclusion.ts';
+import { travelDays, UNREACHABLE } from '../src/sim/reach.ts';
+import { DEFAULT_SIM_TUNING, t, type Tuning } from '../src/sim/tuning.ts';
+import type { Element, Person, Realm, World } from '../src/sim/types.ts';
+import { projectFor } from '../src/sim/projection.ts';
+
+// Everyone has heard of every treasure, and one who wants it always goes.
+const T: Tuning = { ...DEFAULT_SIM_TUNING, 'treasure.sight': 0, 'journey.goPercent': 200, 'treasure.findPercent': 100 };
+
+const lay = (w: World, county: number, element: Element) => {
+  const list = (w.treasures ??= []);
+  const tr = { id: list.length, element, county, appeared: w.year, holder: -1, keeper: -1, used: false };
+  list.push(tr);
+  return tr;
+};
+
+/** An expert at a wall only a thunder treasure opens, who wants one. */
+const seeker = (p: Person, realm: Realm = 4) => {
+  p.realm = realm;
+  p.layer = 1;
+  p.progress = 1000;
+  p.method = 'thunder';
+  p.rooted = true;
+  delete p.secluded;
+  delete p.woundedUntil;
+  p.wants = [{ kind: 'treasure', weight: 100, target: -1 }];
+};
+
+const grown = (w: World, f: number) => w.living.find((p) => p.faction === f && p.died < 0 && w.year - p.born >= 20 && p.id !== w.factions[f].leader);
+
+/** Run the road for up to `xun` xun, or until `p` is home. The counties they stood in, in order. */
+const walk = (w: World, p: Person, xun: number) => {
+  const path = [p.county];
+  for (let i = 0; i < xun && p.journey; i++) {
+    w.tick++;
+    journeys(w, T);
+    if (p.county !== path[path.length - 1]) path.push(p.county);
+  }
+  return path;
+};
+
+test('one who wants a treasure sets out, goes county by county, finds it and comes home', () => {
+  const w = createWorld('Journey Test');
+  w.treasures = [];
+  const f = w.factions.find((x) => x.ended < 0 && grown(w, x.id))!;
+  const p = grown(w, f.id)!;
+  seeker(p);
+  const start = p.county;
+  // A county at least two roads away.
+  const days = travelDays(w, start);
+  const far = w.counties
+    .map((c) => c.id)
+    .filter((c) => c !== start && !w.adjacency[start].includes(c) && days[c] < UNREACHABLE)
+    .sort((a, b) => days[a] - days[b] || a - b)[0];
+  const tr = lay(w, far, 'thunder');
+  setOut(w, T, [p]);
+  assert.ok(p.journey, 'they set out');
+  assert.equal(p.journey!.to, far);
+  assert.ok(absent(w, p), 'on the road, they are away');
+  assert.ok(w.chronicle.some((e) => e.kind === 'journey.left' && e.people[0] === p.id));
+  const path = walk(w, p, 36 * 5);
+  assert.equal(p.journey, undefined, 'they came home');
+  assert.equal(tr.holder, p.id, 'with the treasure');
+  assert.ok(path.includes(far), 'they went to where it lay');
+  for (let i = 1; i < path.length; i++) assert.ok(w.adjacency[path[i - 1]].includes(path[i]), 'one road at a time');
+  assert.ok(path.length >= 5, 'there and back, through at least one county each way');
+  assert.ok([start, f.seat].includes(p.county), 'home: where they set out from, or their seat');
+  assert.ok(w.chronicle.some((e) => e.kind === 'journey.passed' && e.people[0] === p.id), 'the counties they passed saw them');
+  assert.ok(w.chronicle.some((e) => e.kind === 'treasure.found' && e.people[0] === p.id));
+  assert.ok(w.chronicle.some((e) => e.kind === 'journey.home' && e.people[0] === p.id));
+});
+
+test('no one sets out after a treasure someone of their own faction is already going for', () => {
+  const w = createWorld('Journey Test');
+  w.treasures = [];
+  const f = w.factions.find((x) => x.ended < 0 && w.living.filter((p) => p.faction === x.id && p.died < 0 && w.year - p.born >= 20 && p.id !== x.leader).length >= 2)!;
+  const [a, b] = w.living.filter((p) => p.faction === f.id && p.died < 0 && w.year - p.born >= 20 && p.id !== f.leader);
+  seeker(a);
+  seeker(b);
+  const away = w.adjacency[a.county][0];
+  lay(w, away, 'thunder');
+  setOut(w, T, [a, b]);
+  assert.ok(a.journey, 'the first goes');
+  assert.equal(b.journey, undefined, 'the second does not race them');
+});
+
+test('rivals of different factions at the same treasure fight for it, and the land pays', () => {
+  const w = createWorld('Journey Test');
+  w.treasures = [];
+  const fs = w.factions.filter((x) => x.ended < 0 && grown(w, x.id));
+  const [a, b] = [grown(w, fs[0].id)!, grown(w, fs[1].id)!];
+  for (const p of w.living) if (p.realm >= 4 && p !== a && p !== b) p.realm = 3;
+  seeker(a);
+  seeker(b);
+  b.county = a.county;
+  const county = w.counties[a.county];
+  const tr = lay(w, a.county, 'thunder');
+  const before = county.mortals;
+  setOut(w, T, [a]);
+  assert.ok(a.journey && !a.journey.back, 'the first is searching');
+  setOut(w, T, [b]);
+  assert.ok(w.chronicle.some((e) => e.kind === 'duel.treasure'), 'they fought for it');
+  assert.ok(county.mortals < before, 'the land around was laid waste');
+  const loser = [a, b].find((p) => !p.journey || p.journey.back || p.died >= 0)!;
+  const winner = loser === a ? b : a;
+  assert.ok(winner.journey && !winner.journey.back, 'the winner searches on');
+  if (loser.died < 0) assert.ok(loser.memories.some((m) => m.kind === 'robbed' && m.person === winner.id), 'the loser remembers');
+  walk(w, winner, 36);
+  assert.equal(tr.holder, winner.id);
+});
+
+test('a prudent one lets a rival who seems stronger have it', () => {
+  const w = createWorld('Journey Test');
+  w.treasures = [];
+  const fs = w.factions.filter((x) => x.ended < 0 && grown(w, x.id));
+  const [a, b] = [grown(w, fs[0].id)!, grown(w, fs[1].id)!];
+  seeker(a, 5);
+  seeker(b, 4);
+  Object.assign(a.personality, { prudence: 0, guile: 0, pride: 100 }); // shows their strength
+  b.personality.prudence = 100;
+  b.county = a.county;
+  lay(w, a.county, 'thunder');
+  setOut(w, T, [a]);
+  setOut(w, T, [b]);
+  assert.ok(w.chronicle.some((e) => e.kind === 'journey.yielded' && e.people[0] === b.id && e.people[1] === a.id), 'they let it go');
+  assert.ok(!w.chronicle.some((e) => e.kind === 'duel.treasure'), 'without a fight');
+  assert.ok(!b.journey || b.journey.back, 'and turned for home');
+});
+
+test('the map shows our travellers all the way, and strangers only where we watch', () => {
+  const w = createWorld('Journey Test');
+  w.treasures = [];
+  const f = w.factions.find((x) => x.ended < 0 && grown(w, x.id))!;
+  const p = grown(w, f.id)!;
+  seeker(p);
+  const days = travelDays(w, p.county);
+  const far = w.counties
+    .map((c) => c.id)
+    .filter((c) => c !== p.county && !w.adjacency[p.county].includes(c) && days[c] < UNREACHABLE)
+    .sort((a, b) => days[a] - days[b] || a - b)[0];
+  lay(w, far, 'thunder');
+  setOut(w, T, [p]);
+  const ours = projectFor(w, f.id, T).movers.find((m) => m.id === p.id);
+  assert.ok(ours, 'their own house sees them');
+  assert.equal(ours!.faction, f.id);
+  assert.equal(ours!.path[0], p.county);
+  assert.equal(ours!.path[ours!.path.length - 1], far, 'all the way to where they are going');
+  for (let i = 1; i < ours!.path.length; i++) assert.ok(w.adjacency[ours!.path[i - 1]].includes(ours!.path[i]));
+  assert.ok(ours!.progress >= 0 && ours!.progress <= 1000);
+  for (const g of w.factions) {
+    if (g.ended >= 0 || g.id === f.id) continue;
+    const seen = projectFor(w, g.id, T);
+    const them = seen.movers.find((m) => m.id === p.id);
+    if (seen.knowledge[p.county] < 3) assert.equal(them, undefined, 'unwatched: unseen');
+    else {
+      assert.ok(them, 'watched: seen');
+      assert.equal(them!.faction, null, 'a stranger, of no known house');
+      assert.equal(them!.path.length, 2, 'only the road they are on');
+    }
+  }
+});
+
+test('on the road there is no vein, and cultivation is slower', () => {
+  const w = createWorld('Journey Test');
+  const p = w.living.find((x) => x.died < 0 && x.realm >= 2 && x.rooted)!;
+  const T0: Tuning = { ...DEFAULT_SIM_TUNING, 'journey.cultivation': 0 };
+  const home = speed(w, T0, p, null);
+  p.journey = { why: 'treasure', target: 0, to: p.county, home: p.county, back: false, next: w.tick, tries: 0, since: w.year };
+  assert.ok(absent(w, p));
+  assert.equal(speed(w, T0, p, null), t(T0, 'cultivation.minSpeed'));
+  assert.ok(home > t(T0, 'cultivation.minSpeed'));
+});
+
+test('in a running world, experts set out on their own, pass through counties and come home', () => {
+  const w = createWorld('Journey Test');
+  runYears(w, 60);
+  assert.ok((w.stats['journey.left'] ?? 0) > 0, 'someone set out');
+  assert.ok((w.stats['journey.home'] ?? 0) > 0, 'someone came home');
+  const passed = w.chronicle.filter((e) => e.kind === 'journey.passed');
+  assert.ok(passed.length > 0);
+  for (const e of passed) assert.ok(e.county >= 0);
+  // The same seed walks the same roads.
+  const v = createWorld('Journey Test');
+  runYears(v, 60);
+  assert.deepEqual(v.hashes, w.hashes);
+});

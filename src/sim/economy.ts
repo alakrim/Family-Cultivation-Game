@@ -10,7 +10,7 @@ import { t, type Tuning } from './tuning.ts';
 import { alive } from './people.ts';
 import { record } from './chronicle.ts';
 import { distanceToSeat } from './reach.ts';
-import { secluded } from './seclusion.ts';
+import { absent } from './seclusion.ts';
 
 /** Holding land takes a person: a steward calms a county, a county no one holds grows restless. */
 function stewardEffect(w: World, T: Tuning, c: World['counties'][number]): number {
@@ -74,7 +74,7 @@ export function economy(w: World, T: Tuning): void {
   const workers = new Map<number, Person[]>();
   for (const p of w.living) {
     p.working = false;
-    if (!alive(p) || p.faction < 0 || w.year - p.born < t(T, 'life.adultAge') || p.realm > t(T, 'work.maxRealm') || secluded(w, p)) continue;
+    if (!alive(p) || p.faction < 0 || w.year - p.born < t(T, 'life.adultAge') || p.realm > t(T, 'work.maxRealm') || absent(w, p)) continue;
     const f = w.factions[p.faction];
     if (f.kind === 'mercenary' || f.leader === p.id || holding.has(p.id) || (f.provision ?? 0) >= t(T, 'work.below')) continue;
     (workers.get(p.county) ?? workers.set(p.county, []).get(p.county)!).push(p);

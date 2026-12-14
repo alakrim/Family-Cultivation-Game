@@ -1,7 +1,7 @@
 # 06: Cultivators as People
 
-> **Status:** Draft 3. Draft 1 was a proposal; the owner answered questions 1–5 (§8). Built: temperament moved by experience (§3.1, `npm run temper`), wants and fears weighed each year but not yet acted on (§3.3–3.4, `npm run wants`), and seclusion (§3.6, `npm run seclusion`). The rest of §3–§6 is not built yet. §1 describes and measures what exists; its numbers come from `npm run lives` (6 seeds, 300 years). Read `00-north-star.md` first, especially §2: the world is a mystery to the player.
-> **Code that exists:** `src/sim/people.ts` (temperament at birth), `src/sim/temper.ts` (what life does to it), `src/sim/wants.ts` (wants and fears), `src/sim/life.ts` (memories), `src/sim/knowledge.ts` (beliefs), `src/sim/reports.ts` (what a leader has been told), `src/sim/seclusion.ts`, `tools/lives.ts`, `tools/temper.ts`, `tools/wants.ts`, `tools/seclusion.ts`.
+> **Status:** Draft 3. Draft 1 was a proposal; the owner answered questions 1–5 (§8). Built: temperament moved by experience (§3.1, `npm run temper`), wants and fears weighed each year (§3.3–3.4, `npm run wants`), seclusion (§3.6, `npm run seclusion`), and journeys after a treasure, the first want acted on (§3.7, `npm run journeys`). The rest of §3–§6 is not built yet. §1 describes and measures what exists; its numbers come from `npm run lives` (6 seeds, 300 years). Read `00-north-star.md` first, especially §2: the world is a mystery to the player.
+> **Code that exists:** `src/sim/people.ts` (temperament at birth), `src/sim/temper.ts` (what life does to it), `src/sim/wants.ts` (wants and fears), `src/sim/life.ts` (memories), `src/sim/knowledge.ts` (beliefs), `src/sim/reports.ts` (what a leader has been told), `src/sim/seclusion.ts`, `src/sim/journeys.ts`, `tools/lives.ts`, `tools/temper.ts`, `tools/wants.ts`, `tools/seclusion.ts`, `tools/journeys.ts`.
 
 The owner: "I think we should start focusing on the cultivators, personalities, goals, plans, traits, fears, etc." And: the player hears a rumour of a Spirit Refinement expert roaming two counties away. If they know who it is and are on very good terms with that expert's faction, gifts or an invitation to wine are an opportunity. If the expert is unknown, reaching out is more likely to end in death.
 
@@ -211,9 +211,9 @@ Two ways to do traits:
 
 **Owner's answer:** "Maybe predispositions rolled at birth, but individual experiences will do the heavy lifting." So: the eight traits drawn at birth are the predispositions, and what happens to someone moves them (built: §3.1). The names in B, describing what someone has become, are not built yet.
 
-### 3.3 Wants (built: weighed, not yet acted on)
+### 3.3 Wants (built: weighed; journeys act on one, §3.7)
 
-Each year, at its start, every grown person (16 and over) weighs a short list of wants and holds the strongest three. A want is a goal and, often, a target. Its weight is how much it matters to them (temperament), times how far they are from it (situation), times whether they believe it can be had. Code: `src/sim/wants.ts`; every number is a placeholder in `data/tuning/sim.json` (`want.*`). **Nothing acts on wants yet**: that is the next step (§7).
+Each year, at its start, every grown person (16 and over) weighs a short list of wants and holds the strongest three. A want is a goal and, often, a target. Its weight is how much it matters to them (temperament), times how far they are from it (situation), times whether they believe it can be had. Code: `src/sim/wants.ts`; every number is a placeholder in `data/tuning/sim.json` (`want.*`). **Journeys act on the want of a treasure (§3.7).** Other wants are not acted on yet (§7).
 
 | Want | Who weighs it | Its weight | Can lead to (later) |
 |---|---|---|---|
@@ -301,7 +301,7 @@ Plans are steps over years, as `02` §6.4 promised. The first ones, all general:
 | Plan | Steps | Who sees it |
 |---|---|---|
 | Seclusion (built, §3.6) | Withdraw for some years, for a reason. They miss councils and duties | Their household knows. A breakthrough omen tells everyone nearby (exists: omens) |
-| Journey | Travel to a county for a reason: a treasure, a master, a visit, flight. Come back, or not | Those who live where they pass (§4) |
+| Journey (built for a treasure, §3.7) | Travel to a county for a reason: a treasure, a master, a visit, flight. Come back, or not | Those who live where they pass (§4) |
 | Approach | Go, or send someone, to a person with an offer and an ask (§5) | Those present |
 | Vengeance | Wait until stronger, then strike or plot | Those who are told |
 
@@ -346,6 +346,52 @@ What it does:
 - **A withdrawn expert leaves their people open.** 22 battles were fought at home while the defenders' expert was away.
 - **One-sided caution.** A council whose only expert is withdrawn sees itself outmatched and starts no fight. Its rivals do not know (nothing tells them yet), so they stay deterred too. In one seed, eight powers, each with an expert, kept to themselves for a century (`05` §8). Once a seclusion can be seen or rumoured (§4), it becomes an opening.
 - **Bottlenecks at the heights are rare** because from Spirit Refinement up, what stands at the wall is the missing treasure, not the heart.
+
+### 3.7 Journeys (built)
+
+The owner: experts travel for their wants, but rarely, and are usually occupied (`05` §6.2). The first reason to travel is a rare treasure (`05` §6.3), because it is the one want that only travel can meet. The other reasons in §3.5 (a master, a visit, flight) come with approaches (§5). Code: `src/sim/journeys.ts`; every number is a placeholder in `data/tuning/sim.json` (`journey.*`).
+
+| Step | What happens | Placeholders |
+|---|---|---|
+| Setting out | On their own xun, someone who wants a treasure (§3.3) and has heard of one of their element may set out for the nearest. Not while withdrawn or wounded. No one goes after a treasure that someone of their own faction is already on the road for | Chance a year: half of how much they want it (30–55%). While their faction is at war, 30% of that. For a faction's leader, half of it |
+| The road | County by county along the shortest road. Each county takes at least a xun; a longer road takes more | 10 days of road a xun |
+| Away | They sit in no council, fight in no battle, are given no county and do no work. They cultivate at half speed, with no vein, and attempt no crossing. A faction's store gives its treasures only to those at hand | Half speed |
+| Seen | Each county they enter is in the chronicle, so those who live there may see them pass (news lane). The map shows a faction its own travellers all the way to where they are going, and strangers only where it watches (`05` §7) | |
+| At the place | Each search takes 9 xun and finds the treasure 40% of the time. After 4 searches they give up. If it is gone, they turn back | 9 xun, 40%, 4 searches |
+| A rival there | Someone of another faction is already searching for the same treasure. Each weighs the other by what they can see (`impressionOf`, doc 08). Someone facing a rival who seems stronger (a higher realm, or "far beyond me") may let them have it, with a chance equal to their prudence. Otherwise they fight (`05` §6.1). A loser who lives remembers it and goes home | Chance to give way: prudence × 100% |
+| Home | Where they set out from, or their faction's seat if that land is no longer theirs | |
+
+`npm run journeys` (6 seeds, 200 years) runs the same worlds as tuned, and with people half as likely and twice as likely to set out:
+
+| | As tuned | Half as likely | Twice as likely |
+|---|---|---|---|
+| Journeys set out | 163 | 141 | 183 |
+| …by a faction's leader | 29% | 30% | 37% |
+| Xun on the road, per journey | 29 | 31 | 28 |
+| Counties entered, per journey (there and back) | 9.8 | 9.9 | 9.8 |
+| Found what they went for | 75% | 77% | 73% |
+| Found it gone | 2% | 3% | 3% |
+| Gave up the search | 11% | 13% | 7% |
+| Fights at the place | 20 | 10 | 27 |
+| Gave way to a rival who seemed stronger | 0 | 0 | 0 |
+| Died before coming home | 4% | 1% | 5% |
+| Expert time spent on the road | 1% | 1% | 1% |
+| Expert-years waiting at home for a treasure | 40% | 45% | 39% |
+| Treasures used | 121 | 109 | 133 |
+| Spirit Refinement alive at the end | 153 | 156 | 137 |
+| …their average layer | 1.5 | 1.5 | 1.7 |
+| "Passed through" lines, share of the chronicle | 3% | 2% | 3% |
+| Seconds per world | 4.7 | 4.9 | 4.9 |
+
+What it shows:
+- **Rare, and the rest of the time occupied.** Experts spend about 1% of their time on the road. A journey takes most of a year (29 xun), through about ten counties there and back.
+- **Most find what they went for.** Three in four come home with it. One in nine gives up. One in twenty-five dies before coming home, most of them in a fight at the place.
+- **Leaders go too.** 29% of journeys are a leader's, even at half the chance: many families and small sects are led by their only expert. While away they still lead, as one in seclusion does (§8 Q10).
+- **No one has given way yet.** Rivals for the same treasure are nearly always of the same realm, so neither can see that the other is stronger. Giving way will matter higher up, or once marks and news tell people who is dangerous (§8 Q11).
+- **Setting out more often costs lives.** Twice as likely: 27 fights against 20, and 137 experts alive at the end against 153, though a little higher in their layers.
+- **Fewer fights than before journeys.** When a treasure was found without travel, there were 102 fights over 2,400 world-years (`npm run treasures`); now 41. Rivals must be at the same place at the same time (`05` §6.3).
+
+**Not built yet:** strangers on the road noticed and feared by those they pass (§3.4, through `impressionOf`) and robbing a traveller who carries a treasure home. Both come with approaches (§5).
 
 ## 4. Being seen: the mystery from the inside
 
@@ -395,7 +441,7 @@ What the player does day to day comes from the same rules as everyone: cultivate
 Seclusion came first, because the owner answered it (§3.6). Then temperament moved by life (§3.1), because the owner's answer on traits needs it before wants and fears can read from who someone has become.
 
 1. **Wants and fears**, weighed each year, with no new behaviour yet (built, §3.3–3.4). A script shows what people want and fear by realm, age and temperament. The choices people already make then read from them (next).
-2. **Journeys.** Experts travel for their wants: rare, and usually occupied (owner, `05` §6.2).
+2. **Journeys** (built for treasures, §3.7). Experts travel for their wants: rare, and usually occupied (owner, `05` §6.2). Other reasons come with approaches.
 3. **Being seen.** Strangers noticed, reports, rumours that spread with doubt.
 4. **Approaches.** Gifts, invitations and requests, answered by the one approached.
 5. **Marks.** Life moves temperament (built, §3.1); names for what people are (not yet).
@@ -416,3 +462,6 @@ Each step gets a test, a script, a section here and a commit.
 | 6 | 45% of cultivators die of illness or accident, and 6% of age (§1.1). Is that the world you want? | Keep it for now; it is merciless, and it makes the heights rare |
 | 7 | Are these the lessons you want (§3.1)? For example: a humiliation makes the humble careful and the proud hard; grief makes the proud more ambitious; a child makes a parent gentler and more careful | **Decided:** yes |
 | 8 | Hard times wear loyalty down over the centuries, and coups double (§3.1). Is that the world you want? | **Decided:** hard times erode loyalty, but slowly; betraying family members and public humiliation should have a more drastic effect. Built: hard times −1 a year, wrongs by close kin −25 on top, humiliation −15 (−20 for the proud) |
+| 9 | Do higher realms travel faster? Now everyone covers 10 days of road a xun, whatever their realm (§3.7) | Your call, since it is a law of the world. Everyone travels at the same speed until you decide |
+| 10 | Who leads a faction while its leader is away, on a journey or in seclusion? Now they still decide from afar (§3.7) | Keep it for short absences. For an absence of years, let the council or the heir act |
+| 11 | Should equals ever give way to each other at a treasure? Now only someone who sees the rival as stronger may. Between equals it is always a fight, and a third of those fights are fatal (§3.7) | Let the prudent sometimes give way to an equal too, at a lower chance |

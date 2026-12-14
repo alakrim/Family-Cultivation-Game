@@ -94,6 +94,7 @@ export function speed(w: World, T: Tuning, p: Person, vein: Element | null, ruli
   if (short) s = div(s * t(T, 'cultivation.shortage'), 100);
   s = div(s * (100 - ruling), 100);
   if (secluded(w, p) && p.secluded!.why === 'gains') s = div(s * (100 + t(T, 'seclusion.gains.speed')), 100);
+  if (p.journey) s = div(s * t(T, 'journey.cultivation'), 100);
   return Math.max(t(T, 'cultivation.minSpeed'), div(s * (100 + p.comprehension * t(T, 'cultivation.perComprehension')), 100));
 }
 
@@ -102,7 +103,7 @@ export function cultivate(w: World, T: Tuning, who: Person[] = w.living): void {
   for (const p of who) {
     if (!alive(p) || p.realm < 1 || !p.rooted) continue;
     if (p.realm >= 6) continue;
-    const vein = p.realm >= 2 ? chosenVein(w, p) : null;
+    const vein = p.realm >= 2 && !p.journey ? chosenVein(w, p) : null; // no vein on the road
     observeYear(w, T, p, vein);
     const key = REALM_KEYS[p.realm];
     const layers = t(T, `layers.${key}`);
@@ -166,7 +167,7 @@ function wantsToTry(w: World, T: Tuning, p: Person, chance: number): boolean {
 /** Those at the wall try to cross, on their own xun, after cultivating. `who`: as for `cultivate`. */
 export function breakthroughs(w: World, T: Tuning, who: Person[] = w.living): void {
   for (const p of who) {
-    if (!alive(p) || !p.rooted || p.realm < 1 || p.realm >= 6) continue;
+    if (!alive(p) || !p.rooted || p.realm < 1 || p.realm >= 6 || p.journey) continue; // no crossing on the road
     const layers = t(T, `layers.${REALM_KEYS[p.realm]}`);
     if (p.layer < layers || p.progress < 1000 || w.year < p.nextAttempt) continue;
     const target = (p.realm + 1) as Realm;

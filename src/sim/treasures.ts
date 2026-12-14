@@ -2,30 +2,26 @@
 //
 // Rare treasures: each of one element, appearing now and then in some county, heard of by
 // those who know that land. From Spirit Refinement up, every layer and every crossing needs
-// one of the cultivator's own element. Experts seek them in person; when two go for the same
-// one, they fight for it, and the land around pays. A faction keeps the treasures of its dead
-// and its leader gives them to whom they favour.
+// one of the cultivator's own element. Experts go for them in person, on a journey
+// (journeys.ts); when two go for the same one, they may fight for it, and the land around pays.
+// A faction keeps the treasures of its dead and its leader gives them to whom they favour.
 //
 // Seats: few, by element (the gap filled from The Mirror Legacy, docs/90 §6). To stand at Yang
 // Spirit one must hold a seat of one's element: the main seat, open only while no one holds it,
 // or one of a few lesser seats, granted by the main holder's leave. Return to the Void needs
 // the main seat itself.
 
-import type { Element, Faction, Person, SeatHolders, Treasure, World } from './types.ts';
+import type { Element, Person, SeatHolders, Treasure, World } from './types.ts';
 import { REALM_KEYS } from './types.ts';
 import { rand } from './util.ts';
 import { t, type Tuning } from './tuning.ts';
 import { alive, ELEMENTS } from './people.ts';
 import { record } from './chronicle.ts';
 import { remember } from './life.ts';
-import { duel } from './conflict.ts';
 import { opinion } from './factions.ts';
-import { knowledgeOf } from './projection.ts';
-import { travelDays } from './reach.ts';
-import { personPower } from './power.ts';
-import { secluded } from './seclusion.ts';
 
-const lying = (tr: Treasure) => !tr.used && tr.holder < 0 && tr.keeper < 0;
+/** Lying somewhere, unclaimed: no one holds it, no faction keeps it, and it is not used up. */
+export const lying = (tr: Treasure) => !tr.used && tr.holder < 0 && tr.keeper < 0;
 
 /** The unused treasure of their own element a cultivator holds, if any. */
 export function heldTreasure(w: World, p: Person): Treasure | undefined {
@@ -130,7 +126,7 @@ export function takeSeat(w: World, p: Person, kind: 'main' | 'lesser'): void {
 
 // ------------------------------------------------------------------ the year
 
-/** Once a year, before cultivation: treasures pass on from the dead, appear, are given out, sought and fought over. */
+/** Once a year: treasures pass on from the dead, wither, appear and are given out. They are sought on journeys (journeys.ts). */
 export function treasureYear(w: World, T: Tuning): void {
   const list = (w.treasures ??= []);
   // From the dead: to whoever killed them, else to their faction's store, else where they fell.
@@ -156,71 +152,19 @@ export function treasureYear(w: World, T: Tuning): void {
     if (rand(w.seed, 'TREASURE', w.year, c.id) % 1000 >= t(T, 'treasure.perMille')) continue;
     appear(w, c.id, ELEMENTS[rand(w.seed, 'TREASURE/element', w.year, c.id) % ELEMENTS.length]);
   }
-  // A faction's store: the leader gives each treasure to the member they favour who needs it.
+  // A faction's store: the leader gives each treasure to the member they favour who needs it
+  // and is at hand (not away on a journey).
   for (const tr of list) {
     if (tr.used || tr.keeper < 0) continue;
     const f = w.factions[tr.keeper];
     const leader = f.leader >= 0 ? w.people[f.leader] : null;
-    const want = w.living.filter((q) => q.faction === f.id && q.method === tr.element && needsTreasure(w, T, q));
+    const want = w.living.filter((q) => q.faction === f.id && q.method === tr.element && !q.journey && needsTreasure(w, T, q));
     if (!want.length || !leader) continue;
     const to = want.find((q) => q.id === leader.id) ?? want.sort((a, b) => opinion(w, leader, b) - opinion(w, leader, a) || a.id - b.id)[0];
     tr.holder = to.id;
     tr.keeper = -1;
     if (to.id !== leader.id) record(w, 'treasure.given', { people: [to.id, leader.id], factions: [f.id], x: tr.element, notability: 1 });
   }
-  seek(w, T, list);
-}
-
-/**
- * Those who need a treasure go after the nearest unclaimed one of their element that they have
- * heard of. A faction does not send two of its own after the same one: the one the leader
- * favours goes. A lone seeker may take a while to find it; rivals fight for it.
- */
-function seek(w: World, T: Tuning, list: Treasure[]): void {
-  const seekers = w.living.filter((p) => needsTreasure(w, T, p) && !secluded(w, p));
-  if (!seekers.length || !list.some(lying)) return;
-  const sight = new Map<number, number[]>();
-  const knows = (p: Person, tr: Treasure) => {
-    if (p.faction < 0) return travelDays(w, p.county)[tr.county] <= t(T, 'treasure.rogueDays');
-    if (!sight.has(p.faction)) sight.set(p.faction, knowledgeOf(w, p.faction, T));
-    return sight.get(p.faction)![tr.county] >= t(T, 'treasure.sight');
-  };
-  const going = new Map<number, Person[]>();
-  for (const p of seekers) {
-    const days = travelDays(w, p.county);
-    const known = list.filter((tr) => lying(tr) && tr.element === p.method && knows(p, tr)).sort((a, b) => days[a.county] - days[b.county] || a.id - b.id);
-    if (known.length) (going.get(known[0].id) ?? going.set(known[0].id, []).get(known[0].id)!).push(p);
-  }
-  for (const [id, all] of [...going].sort((a, b) => a[0] - b[0])) {
-    const tr = list[id];
-    // One per faction: the leader goes if they want it, else the one the leader favours.
-    const byFaction = new Map<number, Person[]>();
-    const rivals: Person[] = [];
-    for (const p of all) if (p.faction < 0) rivals.push(p);
-    else (byFaction.get(p.faction) ?? byFaction.set(p.faction, []).get(p.faction)!).push(p);
-    for (const [fid, ps] of byFaction) rivals.push(chosenOf(w, w.factions[fid], ps));
-    rivals.sort((a, b) => personPower(w, T, b) - personPower(w, T, a) || a.id - b.id);
-    let holder = rivals[0];
-    if (rivals.length === 1) {
-      if (rand(w.seed, 'TREASURE/find', w.year, tr.id) % 100 >= t(T, 'treasure.findPercent')) continue;
-    } else {
-      for (const rival of rivals.slice(1)) {
-        if (!alive(holder)) break;
-        const r = duel(w, T, holder, rival, tr.county, rand(w.seed, 'TREASURE/duel', w.year, tr.id, rival.id));
-        record(w, 'duel.treasure', { people: [r.winner.id, r.loser.id], county: tr.county, x: r.outcome, y: tr.element, notability: 3 });
-        if (alive(r.loser)) remember(T, r.loser, { year: w.year, kind: 'robbed', person: r.winner.id, faction: r.winner.faction, weight: -t(T, 'treasure.robbedGrudge') });
-        holder = r.winner;
-      }
-    }
-    tr.holder = holder.id;
-    record(w, 'treasure.found', { people: [holder.id], county: tr.county, x: tr.element, notability: 2 });
-  }
-}
-
-function chosenOf(w: World, f: Faction, ps: Person[]): Person {
-  const leader = f.leader >= 0 ? w.people[f.leader] : null;
-  if (!leader) return ps[0];
-  return ps.find((q) => q.id === leader.id) ?? ps.slice().sort((a, b) => opinion(w, leader, b) - opinion(w, leader, a) || a.id - b.id)[0];
 }
 
 export const treasureCounts = (w: World) => {

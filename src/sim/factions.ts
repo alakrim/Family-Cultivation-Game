@@ -21,7 +21,7 @@ import { acclaim, fadeRenown, renownRegard } from './standing.ts';
 import { personPower } from './power.ts';
 import type { Plot } from './types.ts';
 import { hear } from './reports.ts';
-import { secluded } from './seclusion.ts';
+import { absent } from './seclusion.ts';
 import { undergo } from './temper.ts';
 
 const living = (w: World, f: number) => w.living.filter((p) => p.faction === f && alive(p));
@@ -76,7 +76,7 @@ const LEADER_TITLE: Record<string, string> = { family: 'the head', sect: 'the se
 export function council(w: World, T: Tuning, f: Faction, people: Person[]): { p: Person; weight: number }[] {
   const leader = f.leader >= 0 ? w.people[f.leader] : null;
   const elders = people
-    .filter((p) => p.id !== f.leader && p.realm >= 2 && age(w, p) >= t(T, 'council.minAge') && !secluded(w, p))
+    .filter((p) => p.id !== f.leader && p.realm >= 2 && age(w, p) >= t(T, 'council.minAge') && !absent(w, p))
     .sort((a, b) => b.realm - a.realm || b.layer - a.layer || a.born - b.born || a.id - b.id)
     .slice(0, t(T, 'council.size'));
   const out = elders.map((p) => ({ p, weight: 1 }));
@@ -685,7 +685,7 @@ function appointStewards(w: World, T: Tuning, f: Faction, people: Person[]): voi
   }
   for (const c of held) if (hasSteward(w, c)) busy.add(c.steward);
   const pool = people
-    .filter((p) => p.id !== f.leader && p.realm >= 2 && p.realm < expert && age(w, p) >= t(T, 'steward.minAge') && !busy.has(p.id) && p.id !== f.archivist && !secluded(w, p))
+    .filter((p) => p.id !== f.leader && p.realm >= 2 && p.realm < expert && age(w, p) >= t(T, 'steward.minAge') && !busy.has(p.id) && p.id !== f.archivist && !absent(w, p))
     .map((p) => ({ p, trust: opinion(w, leader, p) + p.realm * t(T, 'steward.perRealm') }))
     .sort((a, b) => b.trust - a.trust || a.p.id - b.p.id);
   for (const c of held) {

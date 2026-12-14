@@ -18,6 +18,7 @@ import { treasureYear } from './treasures.ts';
 import { seclusion } from './seclusion.ts';
 import { temperYear } from './temper.ts';
 import { wantsYear } from './wants.ts';
+import { journeys, setOut } from './journeys.ts';
 import * as news from './news/index.ts';
 
 /**
@@ -33,7 +34,7 @@ export const WORLD_XUN = { lives: 0, marriages: 9, intel: 18, treasures: 22, eco
 
 /** A compact, stable picture of the state, hashed once a year to catch any drift. */
 export function stateDigest(w: World): string {
-  const people = w.living.map((p) => `${p.id}:${p.died}:${p.faction}:${p.county}:${p.realm}.${p.layer}.${p.progress}:${p.spouse}:${p.dissent}:${p.memories.length}`).join('|');
+  const people = w.living.map((p) => `${p.id}:${p.died}:${p.faction}:${p.county}:${p.realm}.${p.layer}.${p.progress}:${p.spouse}:${p.dissent}:${p.memories.length}${p.journey ? `:${p.journey.to}.${p.journey.back ? 1 : 0}.${p.journey.next}.${p.journey.tries}` : ''}`).join('|');
   const factions = w.factions.map((f) => `${f.id}:${f.ended}:${f.leader}:${f.seat}:${f.stones}:${f.grain}:${f.archivist}:${Object.entries(f.relations).map(([k, r]) => `${k}=${r.value}${r.war ? 'w' : ''}${r.alliance ? 'a' : ''}`).join(',')}`).join('|');
   const counties = w.counties.map((c) => `${c.owner}:${c.mortals}:${c.unrest}`).join('|');
   const treasures = (w.treasures ?? []).map((tr) => `${tr.id}:${tr.county}:${tr.holder}:${tr.keeper}:${tr.used ? 1 : 0}`).join('|');
@@ -58,14 +59,17 @@ export function step(w: World, T: Tuning = DEFAULT_SIM_TUNING): void {
   if (xun === WORLD_XUN.treasures) treasureYear(w, T);
   if (xun === WORLD_XUN.economy) economy(w, T);
   // Each person's year, on their own xun: take in the year, let memories fade, weigh
-  // wants and fears, withdraw or come out, cultivate, try to cross.
+  // wants and fears, set out on a journey, withdraw or come out, cultivate, try to cross.
   const due = w.living.filter((p) => ownXun(p) === xun);
   temperYear(w, T, due);
   fadeMemories(w, T, due);
   wantsYear(w, T, due);
+  setOut(w, T, due);
   seclusion(w, T, due);
   cultivate(w, T, due);
   breakthroughs(w, T, due);
+  // Those on the road take their next step, every xun.
+  journeys(w, T);
   // Each faction's year, on its own xun: settle its house, then decide.
   factionYear(w, T, xun);
   factionDecisions(w, T, xun);

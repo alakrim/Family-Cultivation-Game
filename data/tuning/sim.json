@@ -3421,7 +3421,7 @@
    "status": "placeholder"
   },
   "treasure.findPercent": {
-   "label": "Chance a lone seeker finds the treasure they seek in a year (percent)",
+   "label": "Chance a search at the place finds the treasure sought (percent a search)",
    "value": 40,
    "min": 0,
    "max": 100,
@@ -3481,6 +3481,62 @@
    "value": 30,
    "min": 1,
    "max": 1000,
+   "status": "placeholder"
+  },
+  "journey.goPercent": {
+   "label": "Chance a year that one who wants a treasure, and has heard of one, sets out for it, in percent of how much they want it",
+   "value": 50,
+   "min": 0,
+   "max": 200,
+   "status": "placeholder"
+  },
+  "journey.atWarPercent": {
+   "label": "While their faction is at war, the chance to set out is this share of the usual (percent)",
+   "value": 30,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "journey.leaderPercent": {
+   "label": "For a faction's leader, the chance to set out is this share of the usual (percent)",
+   "value": 50,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "journey.daysPerXun": {
+   "label": "Days of road a traveller covers in a xun (a xun is ten days); each county is at least a xun",
+   "value": 10,
+   "min": 1,
+   "max": 40,
+   "status": "placeholder"
+  },
+  "journey.cultivation": {
+   "label": "Cultivation speed on the road, with no vein (percent of the usual)",
+   "value": 50,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "journey.searchXun": {
+   "label": "Xun one search at the place takes",
+   "value": 9,
+   "min": 1,
+   "max": 36,
+   "status": "placeholder"
+  },
+  "journey.searchTries": {
+   "label": "Searches made at the place before giving up",
+   "value": 4,
+   "min": 1,
+   "max": 12,
+   "status": "placeholder"
+  },
+  "journey.yieldPercent": {
+   "label": "Chance one lets a rival who seems stronger have the treasure, in percent of their prudence",
+   "value": 100,
+   "min": 0,
+   "max": 200,
    "status": "placeholder"
   },
   "provision.fall": {

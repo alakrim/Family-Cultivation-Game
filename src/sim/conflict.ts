@@ -12,7 +12,7 @@ import { learnFromBattle } from './intel.ts';
 import { acclaim, acclaimBattle } from './standing.ts';
 import { personPower } from './power.ts';
 import { travelDays } from './reach.ts';
-import { secluded } from './seclusion.ts';
+import { absent, secluded } from './seclusion.ts';
 import { undergo } from './temper.ts';
 
 export interface Force {
@@ -35,8 +35,8 @@ export interface Muster {
  * and march only to a fight they chose. Levies come from the side's counties near the battle.
  */
 export function force(w: World, T: Tuning, f: number, at?: Muster): Force {
-  // The secluded fight in no battle: their people are without them (docs/06 §3.6).
-  let fighters = w.living.filter((p) => p.faction === f && alive(p) && p.realm >= 1 && age(w, p) >= t(T, 'life.adultAge') && !secluded(w, p));
+  // The secluded and those on the road fight in no battle: their people are without them (docs/06 §3.5–3.6).
+  let fighters = w.living.filter((p) => p.faction === f && alive(p) && p.realm >= 1 && age(w, p) >= t(T, 'life.adultAge') && !absent(w, p));
   const near = at ? travelDays(w, at.county) : null;
   if (at && near) {
     const expert = t(T, 'duel.minRealm');

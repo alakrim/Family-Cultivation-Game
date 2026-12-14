@@ -20,6 +20,9 @@ export type SeclusionWhy = 'wounds' | 'bottleneck' | 'art' | 'gains';
 
 export const secluded = (w: World, p: Person): boolean => !!p.secluded && p.secluded.until > w.year;
 
+/** Away: withdrawn, or on the road (journeys.ts). Their people are without them. */
+export const absent = (w: World, p: Person): boolean => secluded(w, p) || !!p.journey;
+
 const atWall = (T: Tuning, p: Person) => p.layer >= t(T, `layers.${REALM_KEYS[p.realm]}`) && p.progress >= 1000;
 
 /** Leaders and stewards: those whose people need them at hand. */
@@ -80,7 +83,7 @@ export function seclusion(w: World, T: Tuning, who: Person[] = w.living): void {
         continue;
       }
     }
-    if (!p.rooted || p.realm < 2 || p.realm >= 6 || age(w, p) < t(T, 'life.adultAge')) continue;
+    if (!p.rooted || p.journey || p.realm < 2 || p.realm >= 6 || age(w, p) < t(T, 'life.adultAge')) continue;
     const why = reason(w, T, p, held.has(p.id));
     if (!why) continue;
     const until = w.year + years(w, T, p, why);

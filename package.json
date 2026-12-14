@@ -23,6 +23,7 @@
     "provision": "node tools/provision.ts",
     "lives": "node tools/lives.ts",
     "seclusion": "node tools/seclusion.ts",
+    "journeys": "node tools/journeys.ts",
     "temper": "node tools/temper.ts",
     "wants": "node tools/wants.ts",
     "smoothness": "node tools/smoothness.ts",

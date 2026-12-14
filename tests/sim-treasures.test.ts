@@ -41,24 +41,16 @@ test('from Spirit Refinement up, a layer needs a treasure of one\'s own element'
   assert.ok(tr.used, 'the treasure is used up');
 });
 
-test('two experts after the same treasure fight for it, and the land pays', () => {
+test('a treasure lying unclaimed is not handed to anyone: it must be gone for (journeys.ts)', () => {
   const w = createWorld('Treasure Test B');
   runYears(w, 5);
-  const fs = w.factions.filter((f) => f.ended < 0 && w.living.some((p) => p.faction === f.id && p.died < 0 && w.year - p.born >= 20));
-  const [a, b] = fs.map((f) => w.living.find((p) => p.faction === f.id && p.died < 0 && w.year - p.born >= 20 && p.id !== f.leader) ?? w.people[f.leader]);
-  for (const p of w.living) if (p.realm >= 4 && p !== a && p !== b) p.realm = 3;
-  for (const p of [a, b]) {
-    expert(p);
-    p.method = 'thunder';
-  }
-  const county = w.counties[a.county];
-  b.county = a.county;
-  const tr = give(w, a, 'thunder', -1);
-  const before = county.mortals;
+  const p = w.living.find((x) => x.died < 0 && x.faction >= 0 && w.year - x.born >= 20)!;
+  expert(p);
+  p.method = 'thunder';
+  const tr = give(w, p, 'thunder', -1);
   treasureYear(w, T);
-  assert.ok(tr.holder === a.id || tr.holder === b.id, 'one of them holds it');
-  assert.ok(w.chronicle.some((e) => e.kind === 'duel.treasure'), 'they fought for it');
-  assert.ok(county.mortals < before, 'the land around was laid waste');
+  assert.equal(tr.holder, -1, 'it lies where it is');
+  assert.ok(!w.chronicle.some((e) => e.kind === 'treasure.found'));
 });
 
 test('seats: one main seat while it is free; lesser seats by the main holder\'s leave; Return to the Void needs the main seat', () => {

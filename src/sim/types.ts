@@ -45,6 +45,25 @@ export interface Memory {
   weight: number; // -100..100, negative is a grievance
 }
 
+/** A journey under way (journeys.ts, docs/06 §3.5). */
+export interface Journey {
+  why: 'treasure';
+  /** What they went for: a treasure's id. */
+  target: number;
+  /** The county they are making for: the target's, or home on the way back. */
+  to: number;
+  /** The county they set out from. */
+  home: number;
+  /** On the way back. */
+  back: boolean;
+  /** The tick of their next step: reaching the next county, or the end of a search. */
+  next: number;
+  /** Searches made at the place. */
+  tries: number;
+  /** The year they set out. */
+  since: number;
+}
+
 export interface Person {
   id: number;
   name: string; // given name
@@ -77,6 +96,8 @@ export interface Person {
   working?: boolean; // spent part of last year working for stones
   /** Withdrawn from the world for a while, and why (seclusion.ts, docs/06 §3.6). */
   secluded?: { why: 'wounds' | 'bottleneck' | 'art' | 'gains'; since: number; until: number };
+  /** On the road, and why (journeys.ts, docs/06 §3.5). */
+  journey?: Journey;
   arts?: number; // percent added to their strength in a fight, from arts honed in seclusion
   lifespan: number; // years
   personality: Personality;
