@@ -40,7 +40,8 @@
     "engine:golden": "node tools/engine/golden.ts",
     "engine:build": "node tools/engine/build.mjs",
     "engine:browser": "node tools/engine/browser.mjs",
-    "engine:save": "node tools/engine/save-stats.ts"
+    "engine:save": "node tools/engine/save-stats.ts",
+    "engine:profile": "node tools/engine/profile.ts"
   },
   "engines": {
     "node": ">=22.18"
