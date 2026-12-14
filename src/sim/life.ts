@@ -13,6 +13,8 @@ import { surname, givenName } from './names.ts';
 import { undergo } from './temper.ts';
 import { forgetBonds } from './bonds.ts';
 import { mintStones } from './actions/index.ts';
+import { believed } from './intel.ts';
+import { getBelief } from './knowing/index.ts';
 
 // The numbers read most here, once per tuning (engine-notes R3).
 const DEATH = perRealm('death');
@@ -250,21 +252,45 @@ function household(w: World, a: Person, b: Person): number | null {
   return null;
 }
 
-/** How the head of `judge`'s faction values a match for their member `own` with `other`. */
-function matchScore(w: World, T: Tuning, own: Person, other: Person, judge: Person | null, keyBase: number, power: number[], doctrine = own.faction >= 0 ? factionInheritance(w.factions[own.faction]) : 'father'): number {
+/** How the head of `judge`'s faction values a match for their member `own` with `other` (Fix 1: subjective beliefs only). */
+export function matchScore(
+  w: World,
+  T: Tuning,
+  own: Person,
+  other: Person,
+  judge: Person | null,
+  keyBase: number,
+  ownPower: number,
+  doctrine = own.faction >= 0 ? factionInheritance(w.factions[own.faction]) : 'father',
+): number {
   const K = knob(T);
   const pers = judge?.personality ?? own.personality;
   const f = own.faction >= 0 ? w.factions[own.faction] : null;
   const passes = doctrine === 'father' ? !other.female : doctrine === 'mother' ? other.female : true;
   let s = rootCount(other) * t(T, passes ? 'marriage.rootPass' : 'marriage.rootOther') + other.realm * K['marriage.perRealm'] - div(Math.abs(age(w, own) - age(w, other)), K['marriage.ageGapStep']);
-  if (other.faction >= 0 && other.faction !== own.faction && f) {
-    const rel = f.relations[other.faction]?.value ?? 0;
-    s += div(rel, K['marriage.relationStep']) + div(pers.ambition, K['marriage.ambitionStep']);
-    if (power[other.faction] * 100 < power[own.faction] * K['marriage.weakerPercent']) s -= div(pers.pride, K['marriage.prideStep']);
+  if (other.faction >= 0 && other.faction !== own.faction) {
+    if (f) {
+      const rel = f.relations[other.faction]?.value ?? 0;
+      s += div(rel, K['marriage.relationStep']) + div(pers.ambition, K['marriage.ambitionStep']);
+      const est = believed(w, T, f, other.faction);
+      if (est.known) {
+        if (est.power * 100 < ownPower * K['marriage.weakerPercent']) s -= div(pers.pride, K['marriage.prideStep']);
+        // Believed prosperity inferred strictly from believed wealth, never reading true `other.provision`.
+        const believedProv = clamp(div((est.stones - 200) * 100, 400), -100, 100);
+        s += div(believedProv * K['marriage.prosperityPull'], 100);
+      } else {
+        // Unobserved house: mild pride caution without peeking at true power or provision.
+        s -= div(pers.pride, K['marriage.prideStep'] * 2);
+      }
+    } else {
+      const bStones = getBelief(w, 'person', own.id, 'faction', other.faction, 'stones');
+      if (bStones) {
+        const believedProv = clamp(div((Number(bStones.value) - 200) * 100, 400), -100, 100);
+        s += div(believedProv * K['marriage.prosperityPull'], 100);
+      }
+    }
   }
   if (other.faction < 0 && other.realm < 2) s -= div(pers.pride, K['marriage.commonerPrideStep']); // a commoner
-  // A prospering house draws suitors; one in hard times does not.
-  if (other.faction >= 0 && other.faction !== own.faction) s += div((w.factions[other.faction].provision ?? 0) * K['marriage.prosperityPull'], 100);
   const noise = K['marriage.noise'];
   return s + (rand(w.seed, 'MATCH/noise', keyBase, other.id) % (2 * noise + 1)) - noise;
 }
@@ -337,7 +363,7 @@ export function marriages(w: World, T: Tuning): void {
   const K = knob(T);
   const single = w.living.filter((p) => canMarry(w, T, p));
   const taken = new Set<number>();
-  const power = powers(w, T);
+  const ownPowers = powers(w, T); // each faction knows only its own strength; others are weighed via `believed()`
   const bar = (h: Faction | null) => K['marriage.acceptAbove'] + (h ? div(Math.max(0, h.provision ?? 0) * K['marriage.namePride'], 100) : 0);
   for (const f of w.factions) {
     if (f.ended >= 0) continue;
@@ -357,7 +383,7 @@ export function marriages(w: World, T: Tuning): void {
           if (r && (r.war || r.value < 0)) continue;
         }
         if (isCloseKin(w, own, other)) continue;
-        const s = matchScore(w, T, own, other, judge, key, power, doctrine);
+        const s = matchScore(w, T, own, other, judge, key, ownPowers[f.id], doctrine);
         if (s > bestScore) {
           best = other;
           bestScore = s;
@@ -368,7 +394,8 @@ export function marriages(w: World, T: Tuning): void {
       if (best && bestScore >= bar(f)) {
         const theirJudge = best.faction >= 0 && w.factions[best.faction].leader >= 0 ? w.people[w.factions[best.faction].leader] : best;
         const home = household(w, own, best);
-        if (home !== null && matchScore(w, T, best, own, theirJudge, key + 1, power) >= bar(best.faction >= 0 ? w.factions[best.faction] : null)) {
+        const theirOwnPower = best.faction >= 0 ? ownPowers[best.faction] : 0;
+        if (home !== null && matchScore(w, T, best, own, theirJudge, key + 1, theirOwnPower) >= bar(best.faction >= 0 ? w.factions[best.faction] : null)) {
           taken.add(own.id);
           taken.add(best.id);
           wed(w, T, own, best, home);

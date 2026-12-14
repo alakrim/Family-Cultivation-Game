@@ -102,10 +102,13 @@ export function factionKnowsExpert(
   };
 
   // 1. Direct sightings: own living members in the same county as a target faction member.
+  const realmGap = t(T, 'news.perception.realmGap');
   const watchedCounties = new Map<number, number>(); // county -> strongest observer person id
   const viewers = members(w, viewerId);
+  let viewerBest = 0;
   for (let i = 0; i < viewers.length; i++) {
     const p = viewers[i];
+    if (p.realm > viewerBest) viewerBest = p.realm;
     if (age(w, p) < minAge || secluded(w, p)) continue;
     const prevId = watchedCounties.get(p.county);
     if (prevId === undefined || p.realm > w.people[prevId].realm) {
@@ -120,13 +123,18 @@ export function factionKnowsExpert(
     if (obsId === undefined) continue;
     const obs = w.people[obsId];
     const imp = impressionOf(w, T, obs, target, w.year);
-    const rank = imp.farBeyond ? obs.realm + t(T, 'news.perception.realmGap') + 1 : imp.apparentRealm;
+    const lowerBound = Math.min(6, obs.realm + realmGap + 1);
+    // A mortal or weak member seeing someone beyond them only proves `>= lowerBound`,
+    // not that the target is far beyond the whole faction's strongest elders.
+    const beyondFaction = imp.farBeyond && lowerBound > viewerBest;
+    const effectiveRealm = imp.farBeyond ? (beyondFaction ? -1 : lowerBound) : imp.apparentRealm;
+    const rank = beyondFaction ? 99 : effectiveRealm;
     const curRank = best.farBeyond ? 99 : best.bestRealm;
     if (!best.known || rank > curRank || (rank === curRank && best.source !== 'direct')) {
       best = {
         known: true,
-        bestRealm: imp.farBeyond ? -1 : imp.apparentRealm,
-        farBeyond: imp.farBeyond,
+        bestRealm: effectiveRealm,
+        farBeyond: beyondFaction,
         certainty: t(T, 'news.rumour.certaintyStart'),
         source: 'direct',
         year: w.year,
@@ -139,12 +147,26 @@ export function factionKnowsExpert(
   const items = factionNews(w, viewerId);
   for (const it of items) {
     if (it.subjectFaction !== targetFactionId) continue;
+    if (it.kind.startsWith('death.')) continue; // a report of someone dying is never evidence of a living expert
     if (!it.farBeyond && it.perceivedRealm < 0) continue;
     // Skip dead subjects only if the viewer has ALSO heard of their death.
     if (it.subjectPerson >= 0 && items.some((d) => d.kind.startsWith('death.') && d.subjectPerson === it.subjectPerson && d.year >= it.year)) {
       continue;
     }
-    const candidateRank = it.farBeyond ? 99 : it.perceivedRealm;
+    // If our own direct witness reported "far beyond me", weigh it against their own realm.
+    let itemBeyond = it.farBeyond;
+    let itemRealm = it.perceivedRealm;
+    if (itemBeyond && it.hops === 0 && it.teller >= 0 && it.teller < w.people.length) {
+      const teller = w.people[it.teller];
+      if (teller && teller.faction === viewerId) {
+        const lb = Math.min(6, teller.realm + realmGap + 1);
+        if (lb <= viewerBest) {
+          itemBeyond = false;
+          itemRealm = lb;
+        }
+      }
+    }
+    const candidateRank = itemBeyond ? 99 : itemRealm;
     const curRank = best.known ? (best.farBeyond ? 99 : best.bestRealm) : -1;
     const better =
       !best.known ||
@@ -153,8 +175,8 @@ export function factionKnowsExpert(
     if (better) {
       best = {
         known: true,
-        bestRealm: it.farBeyond ? -1 : it.perceivedRealm,
-        farBeyond: it.farBeyond,
+        bestRealm: itemBeyond ? -1 : itemRealm,
+        farBeyond: itemBeyond,
         certainty: it.certainty,
         source: it.hops === 0 ? 'direct' : 'rumour',
         year: it.heardYear,

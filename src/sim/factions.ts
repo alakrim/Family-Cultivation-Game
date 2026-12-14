@@ -24,6 +24,9 @@ import { hear } from './reports.ts';
 import { absent, awayYears } from './seclusion.ts';
 import { undergo } from './temper.ts';
 import { burnStones, transferStones } from './actions/index.ts';
+import { knowledgeOf } from './projection.ts';
+import { factionNews } from './news/index.ts';
+import { getBelief, recordBelief } from './knowing/index.ts';
 
 // The numbers the council and the year read most, once per tuning (engine-notes R3).
 const knob = knobs([
@@ -89,6 +92,8 @@ const knob = knobs([
   'decision.ally.relation',
   'decision.ally.pride',
   'decision.recruit.ambition',
+  'intel.unknownCaution',
+  'intel.unknownCountyValue',
   'reach.freeDays',
   'schism.minRealm',
   'dissent.unheard',
@@ -119,6 +124,57 @@ const countyValue = (w: World, T: Tuning, id: number) => {
   const worth = veinWorth(T)['vein.worth'];
   return w.geo.counties[id].fertility + w.counties[id].veins.reduce((a, v) => a + v.grade * v.grade * worth, 0);
 };
+
+/**
+ * Fix 1: What faction `f` believes a county is worth, strictly from what it owns, sees, or
+ * remembers in `w.knowing`. Unseen counties never leak true fertility or hidden spirit veins.
+ */
+export function believedCountyValue(
+  w: World,
+  T: Tuning,
+  f: Faction,
+  id: number,
+  k?: number[],
+): number {
+  const c = w.counties[id];
+  if (!c) return t(T, 'intel.unknownCountyValue');
+  if (c.owner === f.id) return countyValue(w, T, id);
+  const sight = k ? k[id] : knowledgeOf(w, f.id, T)[id];
+  const worth = veinWorth(T)['vein.worth'];
+  if (sight >= 3) {
+    // Directly watched by our people: see fertility and spirit veins, record belief.
+    const val = countyValue(w, T, id);
+    recordBelief(w, 'faction', f.id, {
+      subjectKind: 'county',
+      subjectId: id,
+      aspect: 'county_value',
+      value: val,
+      source: 'direct',
+      confidence: 90,
+      year: w.year,
+    });
+    return val;
+  }
+  if (sight === 2) {
+    // Border or ally land: surface fertility and prominent veins (grade >= 2); small veins stay hidden until surveyed.
+    const surface = w.geo.counties[id].fertility + c.veins.reduce((a, v) => a + (v.grade >= 2 ? v.grade * v.grade * worth : 0), 0);
+    const existing = getBelief(w, 'faction', f.id, 'county', id, 'county_value');
+    if (existing && existing.confidence >= 80 && w.year - existing.year <= 15) return Number(existing.value);
+    recordBelief(w, 'faction', f.id, {
+      subjectKind: 'county',
+      subjectId: id,
+      aspect: 'county_value',
+      value: surface,
+      source: 'inference',
+      confidence: 60,
+      year: w.year,
+    });
+    return surface;
+  }
+  const b = getBelief(w, 'faction', f.id, 'county', id, 'county_value');
+  if (b) return Number(b.value);
+  return t(T, 'intel.unknownCountyValue');
+}
 
 // ------------------------------------------------------------------ people
 
@@ -198,7 +254,7 @@ interface Situation {
   champion: number; // our strongest fighter
   fields: Map<number, number>; // where a fight with each neighbour would be
   powers: Map<number, number>;
-  prizes: Map<number, number>; // the best county each neighbour holds within our reach, by value
+  prizes: Map<number, number>; // the best county each neighbour holds within our reach, by believed value
   threat: number; // the worst power edge a hostile neighbour has over us, in tens of percent
   unrest: number; // the most restless county we hold
   intel: Map<number, Estimate>; // what we believe of each neighbour, looked up once per council
@@ -206,6 +262,7 @@ interface Situation {
   prior: number; // of the factions we know of, the share we believe have an expert (percent)
   here: Set<number>; // counties our people are in now, and so see
   cultivators: number; // our cultivators past Body Constitution
+  k: number[]; // what we can see of each county (cached for this council)
 }
 
 function neighbours(w: World, f: Faction, people: Person[]): number[] {
@@ -222,11 +279,13 @@ function neighbours(w: World, f: Faction, people: Person[]): number[] {
   return [...ids].sort((a, b) => a - b);
 }
 
-function options(w: World, T: Tuning, f: Faction, people: Person[], near: number[]): DecisionOption[] {
+function options(w: World, T: Tuning, f: Faction, people: Person[], near: number[], k: number[]): DecisionOption[] {
   const out: DecisionOption[] = [{ kind: 'consolidate', target: -1, label: 'keep to itself' }];
   const mine = ownCounties(w, f.id);
   const base = mine.length ? mine : [...new Set(people.map((p) => p.county))];
-  const free = [...new Set(base.flatMap((c) => [c, ...w.adjacency[c]]))].filter((c) => w.counties[c].owner < 0).sort((a, b) => countyValue(w, T, b) - countyValue(w, T, a) || a - b);
+  const free = [...new Set(base.flatMap((c) => [c, ...w.adjacency[c]]))]
+    .filter((c) => w.counties[c].owner < 0)
+    .sort((a, b) => believedCountyValue(w, T, f, b, k) - believedCountyValue(w, T, f, a, k) || a - b);
   const fighters = people.filter((p) => p.realm >= 2).length;
   if (free.length && fighters >= t(T, 'decision.expand.fightersPerCounty') * (mine.length + 1)) out.push({ kind: 'expand', target: free[0], label: `claim ${w.geo.counties[free[0]].name}` });
   for (const g of near) {
@@ -252,7 +311,14 @@ function score(w: World, T: Tuning, f: Faction, p: Person, o: DecisionOption, s:
   const q = p.personality;
   const pc = (trait: number, id: keyof typeof K) => div(trait * K[id], 100);
   const noise = (rand(w.seed, 'COUNCIL/noise', key, p.id, o.kind, o.target) % (2 * K['council.noise'] + 1)) - K['council.noise'];
-  const theirs = o.target >= 0 && o.kind !== 'expand' ? s.powers.get(o.target) ?? 0 : 0;
+  const est = o.target >= 0 && o.kind !== 'expand' ? s.intel.get(o.target) ?? believed(w, T, f, o.target) : undefined;
+  // Unknown rival: estimate cautiously by temperament (never peaking at true strength).
+  const theirs =
+    o.target >= 0 && o.kind !== 'expand'
+      ? est && !est.known
+        ? Math.max(1, div(s.own * (K['intel.unknownCaution'] + div(q.prudence - 50, 2)), 100))
+        : s.powers.get(o.target) ?? 0
+      : 0;
   // Strength says whether a fight can be won, not whether it is worth having: its pull is capped, its warning is not.
   const edge = Math.min(K['decision.edgeCap'], theirs + s.own > 0 ? div(div(s.own * 1000, s.own + theirs) - 500, 100) : 0);
   const share = theirs + s.own > 0 ? div(s.own * 100, s.own + theirs) : 50;
@@ -277,7 +343,7 @@ function score(w: World, T: Tuning, f: Faction, p: Person, o: DecisionOption, s:
     const home = s.fields.get(o.target) === seat;
     if (theirBest < K['duel.minRealm'] && !s.here.has(seat)) {
       peril = div(s.prior * pc(q.prudence, 'decision.peril.unknown'), 100);
-      if (!home) peril = div(peril * K['decision.peril.away'], 100);
+      if (!home && peril > 0) peril = Math.max(K['decision.peril.away'] > 0 ? 1 : 0, div(peril * K['decision.peril.away'], 100));
     } else if (theirBest >= K['duel.minRealm']) {
       if (s.best < theirBest) peril = K['decision.peril.outmatched'] + pc(q.prudence, 'decision.peril.prudence');
       else if (s.best === theirBest) {
@@ -299,14 +365,15 @@ function score(w: World, T: Tuning, f: Faction, p: Person, o: DecisionOption, s:
       u = K['decision.consolidate.base'] + pc(q.prudence, 'decision.consolidate.prudence') + s.losses * K['decision.consolidate.lossPerDeath'] + div(s.unrest * K['decision.consolidate.unrest'], 100);
       break;
     case 'expand':
-      u = pc(q.ambition, 'decision.expand.ambition') + pc(q.greed, 'decision.expand.greed') + pc(q.prudence, 'decision.expand.prudence') + div(countyValue(w, T, o.target), 10) * K['decision.expand.value'];
+      u = pc(q.ambition, 'decision.expand.ambition') + pc(q.greed, 'decision.expand.greed') + pc(q.prudence, 'decision.expand.prudence') + div(believedCountyValue(w, T, f, o.target, s.k), 10) * K['decision.expand.value'];
       break;
-    case 'raid':
-      // Loot within reach, as far as the raider can guess it, times the chance of getting it.
-      const loot = div(Math.min((s.intel.get(o.target) ?? believed(w, T, f, o.target)).stones, K['decision.raid.lootCap']) * K['decision.raid.loot'] * share, 100000);
+    case 'raid': {
+      // Loot within reach, as far as the raider actually has evidence of it (0 if rival is unknown).
+      const loot = est && est.known ? div(Math.min(est.stones, K['decision.raid.lootCap']) * K['decision.raid.loot'] * share, 100000) : 0;
       u += K['decision.raid.base'] + loot + pc(q.greed, 'decision.raid.greed') + pc(q.ruthlessness, 'decision.raid.ruthlessness') + pc(q.prudence, 'decision.raid.prudence') + pc(g, 'decision.raid.grudge') + edge * K['decision.raid.edge'] + pc(rel, 'decision.raid.relation') + (s.shortage ? K['decision.raid.shortage'] : 0);
       if (share < K['decision.acceptRatio']) u -= 1000;
       break;
+    }
     case 'war': {
       const ongoing = f.relations[o.target]?.war ? K['decision.war.ongoing'] : 0;
       // What could be won, less what a fight between experts would leave of it.
@@ -332,14 +399,18 @@ function score(w: World, T: Tuning, f: Faction, p: Person, o: DecisionOption, s:
 }
 
 /** `targets`: the factions we might strike, whose greatest cultivator we weigh. `people`: our living members. */
-function situation(w: World, T: Tuning, f: Faction, near: number[], targets: number[], people: Person[]): Situation {
+function situation(w: World, T: Tuning, f: Faction, near: number[], targets: number[], people: Person[], k?: number[]): Situation {
+  const sight = k ?? knowledgeOf(w, f.id, T, people.map((p) => p.county));
+  const mineForce = force(w, T, f.id);
+  const own = mineForce.total;
+  const unknownCaution = t(T, 'intel.unknownCaution');
   const powers = new Map<number, number>();
   const intel = new Map<number, Estimate>();
   // Others' strength as we believe it; our own we know.
   for (const g of near) {
     const e = believed(w, T, f, g);
     intel.set(g, e);
-    powers.set(g, e.power);
+    powers.set(g, e.known ? e.power : div(own * unknownCaution, 100));
   }
   const experts = new Map<number, RivalExpert>();
   const heard = {}; // what we have heard, read once for every target
@@ -350,12 +421,10 @@ function situation(w: World, T: Tuning, f: Faction, near: number[], targets: num
   for (const [id, e] of Object.entries(f.intel ?? {})) {
     if (w.factions[Number(id)].ended >= 0) continue;
     known++;
-    if (e.best !== undefined && (e.best === -1 || e.best >= t(T, 'duel.minRealm')) && w.year - (e.bestYear ?? e.year) <= t(T, 'intel.expertYears')) great++;
+    if (e.best !== undefined && (e.best === -1 || e.best >= t(T, 'duel.minRealm')) && w.year - (e.bestYear ?? (e.year >= 0 ? e.year : w.year)) <= t(T, 'intel.expertYears')) great++;
   }
   const here = new Set<number>();
   for (const p of people) if (!absent(w, p)) here.add(p.county);
-  const mineForce = force(w, T, f.id);
-  const own = mineForce.total;
   let threat = 0;
   for (const g of near) if ((f.relations[g]?.value ?? 0) < 0) threat = Math.max(threat, div(((powers.get(g) ?? 0) - own) * 10, Math.max(1, own)));
   const losses = (f.fallen ?? []).filter((y) => y > w.year - t(T, 'council.lossYears')).length;
@@ -365,23 +434,24 @@ function situation(w: World, T: Tuning, f: Faction, near: number[], targets: num
   for (const c of w.counties) {
     if (c.owner < 0 || c.owner === f.id || !near.includes(c.owner)) continue;
     if (mine.size && !w.adjacency[c.id].some((nb) => mine.has(nb))) continue;
-    prizes.set(c.owner, Math.max(prizes.get(c.owner) ?? 0, countyValue(w, T, c.id)));
+    prizes.set(c.owner, Math.max(prizes.get(c.owner) ?? 0, believedCountyValue(w, T, f, c.id, sight)));
   }
   const champ = mineForce.fighters.slice().sort((x, y) => personPower(w, T, y) - personPower(w, T, x) || x.id - y.id)[0];
   const fields = new Map<number, number>();
-  for (const g of near) fields.set(g, battlefield(w, T, f, w.factions[g]));
+  for (const g of near) fields.set(g, battlefield(w, T, f, w.factions[g], sight));
   let cultivators = 0;
   for (const x of people) if (x.realm >= 2) cultivators++;
-  return { own, losses, shortage: !!f.shortage, powers, prizes, threat: clamp(threat, 0, 10), unrest, best: mineForce.best, champion: champ ? champ.id : -1, fields, intel, experts, prior: known ? div(great * 100, known) : 0, here, cultivators };
+  return { own, losses, shortage: !!f.shortage, powers, prizes, threat: clamp(threat, 0, 10), unrest, best: mineForce.best, champion: champ ? champ.id : -1, fields, intel, experts, prior: known ? div(great * 100, known) : 0, here, cultivators, k: sight };
 }
 
 /** Run a council: every voice scores every option; the weighted sum decides. */
 export function decide(w: World, T: Tuning, f: Faction): Decision | null {
   const people = living(w, f.id);
   if (!people.length) return null;
+  const sight = knowledgeOf(w, f.id, T, people.map((p) => p.county));
   const near = neighbours(w, f, people);
-  const opts = options(w, T, f, people, near);
-  const s = situation(w, T, f, near, opts.filter((o) => o.kind === 'raid' || o.kind === 'war').map((o) => o.target), people);
+  const opts = options(w, T, f, people, near, sight);
+  const s = situation(w, T, f, near, opts.filter((o) => o.kind === 'raid' || o.kind === 'war').map((o) => o.target), people, sight);
   const key = rand(w.seed, 'COUNCIL', w.year, f.id);
   const seats = council(w, T, f, people);
   const head = actingHead(w, T, f);
@@ -450,9 +520,12 @@ function recruit(w: World, T: Tuning, f: Faction): number {
 
 /** What the weaker side offers for peace: the county the other wants most, or else a share of its stones. */
 function offerTerms(w: World, T: Tuning, f: Faction, g: Faction): { county: number; tribute: number } {
-  if (force(w, T, f.id).total >= believed(w, T, f, g.id).power) return { county: -1, tribute: 0 };
-  const theirs = new Set(ownCounties(w, g.id));
-  const border = ownCounties(w, f.id).filter((c) => c !== f.seat && w.adjacency[c].some((nb) => theirs.has(nb)));
+  const own = force(w, T, f.id).total;
+  const est = believed(w, T, f, g.id);
+  const theirs = est.known ? est.power : div(own * t(T, 'intel.unknownCaution'), 100);
+  if (own >= theirs) return { county: -1, tribute: 0 };
+  const theirsLand = new Set(ownCounties(w, g.id));
+  const border = ownCounties(w, f.id).filter((c) => c !== f.seat && w.adjacency[c].some((nb) => theirsLand.has(nb)));
   if (border.length) return { county: border.sort((a, b) => countyValue(w, T, a) - countyValue(w, T, b) || a - b)[0], tribute: 0 };
   return { county: -1, tribute: div(f.stones * t(T, 'peace.tributePercent'), 100) };
 }
@@ -462,7 +535,9 @@ function accepts(w: World, T: Tuning, g: Faction, kind: 'peace' | 'ally', other:
   if (!people.length) return false;
   const near = neighbours(w, g, people);
   const s = situation(w, T, g, near, kind === 'peace' ? [other] : [], people);
-  s.powers.set(other, believed(w, T, g, other).power);
+  const est = believed(w, T, g, other);
+  s.intel.set(other, est);
+  s.powers.set(other, est.known ? est.power : div(s.own * t(T, 'intel.unknownCaution'), 100));
   const key = rand(w.seed, 'ANSWER', w.year, g.id, other, kind);
   let yes = 0;
   let no = 0;
@@ -477,23 +552,36 @@ function accepts(w: World, T: Tuning, g: Faction, kind: 'peace' | 'ally', other:
 }
 
 /**
- * Where a raid or war on `g` would be fought: its most valuable county next to ours, preferring
- * those our people can march to. A landless enemy is fought where most of its people are.
+ * Where a raid or war on `g` would be fought: its most valuable county (as `f` believes it) next
+ * to ours, preferring those our people can march to. A landless enemy is fought only where `f`
+ * has seen or heard its people to be (Fix 1: never omnisciently located across the map).
  */
-export function battlefield(w: World, T: Tuning, f: Faction, g: Faction): number {
+export function battlefield(w: World, T: Tuning, f: Faction, g: Faction, k?: number[]): number {
+  const sight = k ?? knowledgeOf(w, f.id, T, living(w, f.id).map((p) => p.county));
   const theirs = w.counties.filter((c) => c.owner === g.id).map((c) => c.id);
   if (!theirs.length) {
     const where = new Map<number, number>();
-    for (const p of living(w, g.id)) where.set(p.county, (where.get(p.county) ?? 0) + 1);
-    if (!where.size) return -1;
-    return [...where].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0][0];
+    for (const p of living(w, g.id)) {
+      if (!absent(w, p) && sight[p.county] >= 2) {
+        where.set(p.county, (where.get(p.county) ?? 0) + 1);
+      }
+    }
+    if (where.size) return [...where].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0][0];
+    const loc = getBelief(w, 'faction', f.id, 'faction', g.id, 'location');
+    if (loc) return Number(loc.value);
+    const reports = factionNews(w, f.id);
+    for (let i = reports.length - 1; i >= 0; i--) {
+      const n = reports[i];
+      if (n.subjectFaction === g.id && n.county >= 0) return n.county;
+    }
+    return -1;
   }
   const mine = new Set(ownCounties(w, f.id));
   const reach = theirs.filter((c) => mine.has(c) || w.adjacency[c].some((nb) => mine.has(nb)));
   const from = f.seat >= 0 ? travelDays(w, f.seat) : null;
   const marchable = from ? reach.filter((c) => from[c] <= t(T, 'muster.marchDays')) : reach;
   const pool = marchable.length ? marchable : reach.length ? reach : theirs;
-  return pool.sort((a, b) => countyValue(w, T, b) - countyValue(w, T, a) || a - b)[0];
+  return pool.sort((a, b) => believedCountyValue(w, T, f, b, sight) - believedCountyValue(w, T, f, a, sight) || a - b)[0];
 }
 
 export function act(w: World, T: Tuning, f: Faction, d: Decision): void {

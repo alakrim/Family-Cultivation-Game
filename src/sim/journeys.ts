@@ -28,12 +28,12 @@ import { alive, insertById } from './people.ts';
 import { record } from './chronicle.ts';
 import { remember } from './life.ts';
 import { duel } from './conflict.ts';
-import { knowledgeOf } from './projection.ts';
 import { nextCounty, travelDays, UNREACHABLE } from './reach.ts';
 import { secluded } from './seclusion.ts';
-import { lying, needsTreasure } from './treasures.ts';
+import { knowsOfTreasure, lying, needsTreasure } from './treasures.ts';
 import { impressionOf } from './news/index.ts';
 import { activeActionsOf, finishAction, startAction } from './actions/index.ts';
+import { forgetBelief } from './knowing/index.ts';
 
 const count = (w: World, k: string, by = 1) => (w.stats[k] = (w.stats[k] ?? 0) + by);
 
@@ -80,14 +80,15 @@ function travellers(w: World): Person[] {
   return list;
 }
 
-/** Who sees a treasure: a faction through what it knows of the land, a loner what lies near. */
+/**
+ * Fix 1: Who has heard of a treasure: strictly those who witnessed its omen, spotted it, or
+ * whose faction received word of it in `w.knowing` (never omniscient land knowledge).
+ * Honour `treasure.sight <= 0` as the hear-all test override.
+ */
 function hearsOf(w: World, T: Tuning) {
-  const sight = new Map<number, number[]>();
-  return (p: Person, tr: Treasure, days: number[]) => {
-    if (p.faction < 0) return days[tr.county] <= t(T, 'treasure.rogueDays');
-    if (!sight.has(p.faction)) sight.set(p.faction, knowledgeOf(w, p.faction, T));
-    return sight.get(p.faction)![tr.county] >= t(T, 'treasure.sight');
-  };
+  const sight = t(T, 'treasure.sight');
+  if (sight <= 0) return () => true;
+  return (p: Person, tr: Treasure, _days: number[]) => knowsOfTreasure(w, p, tr);
 }
 
 /**
@@ -180,6 +181,8 @@ function yields(w: World, T: Tuning, p: Person, q: Person): boolean {
 function arrive(w: World, T: Tuning, p: Person, j: Journey): void {
   const tr = (w.treasures ?? [])[j.target];
   if (!tr || !lying(tr)) {
+    forgetBelief(w, 'person', p.id, 'treasure', j.target, 'known');
+    if (p.faction >= 0) forgetBelief(w, 'faction', p.faction, 'treasure', j.target, 'known');
     count(w, 'journey.gone');
     turnHome(w, T, p, j);
     return;
@@ -216,6 +219,8 @@ function arrive(w: World, T: Tuning, p: Person, j: Journey): void {
 function search(w: World, T: Tuning, p: Person, j: Journey): void {
   const tr = (w.treasures ?? [])[j.target];
   if (!tr || !lying(tr)) {
+    forgetBelief(w, 'person', p.id, 'treasure', j.target, 'known');
+    if (p.faction >= 0) forgetBelief(w, 'faction', p.faction, 'treasure', j.target, 'known');
     count(w, 'journey.gone');
     turnHome(w, T, p, j);
     return;
@@ -223,6 +228,8 @@ function search(w: World, T: Tuning, p: Person, j: Journey): void {
   j.tries++;
   if (below(100, w.seed, 'JOURNEY/search', w.tick, p.id) < t(T, 'treasure.findPercent')) {
     tr.holder = p.id;
+    forgetBelief(w, 'person', p.id, 'treasure', tr.id, 'known');
+    if (p.faction >= 0) forgetBelief(w, 'faction', p.faction, 'treasure', tr.id, 'known');
     count(w, 'journey.found');
     record(w, 'treasure.found', { people: [p.id], county: tr.county, x: tr.element, notability: 2 });
     turnHome(w, T, p, j);

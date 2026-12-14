@@ -19,6 +19,9 @@ import { grievance, grudgesAgainst } from './grudges.ts';
 import { legitimacy } from './lineage.ts';
 import { speed } from './cultivation.ts';
 import { heldTreasure, needsTreasure } from './treasures.ts';
+import { impressionOf } from './news/index.ts';
+import { getBelief } from './knowing/index.ts';
+import { knowledgeOf } from './projection.ts';
 
 export type WantKind = 'realm' | 'treasure' | 'standing' | 'revenge' | 'heirs' | 'stones' | 'bond' | 'safety';
 export type FearKind = 'early_death' | 'enemy' | 'heart' | 'loss';
@@ -119,7 +122,109 @@ function aboveOf(w: World, cx: Context, method: string, realm: number): number {
   return at ? at[Math.max(0, Math.min(realm, at.length - 1))] : 0;
 }
 
-function fearsOf(w: World, T: Tuning, K: Knobs, p: Person, cx: Context): Held<FearKind>[] {
+// Direct personal wrongs where the wrongdoer (`p`) was face-to-face with the victim (`e`) and knows they wronged them.
+const DIRECT_WRONG_KINDS = new Set([
+  'humiliated',
+  'robbed',
+  'refused_seat',
+  'betrayed',
+  'killed_me_nearly',
+  'turned_out',
+  'overruled',
+]);
+
+/** True if `m` on `holder` appears to have been silently inherited from a dead parent (Fix 1). */
+function isInheritedMemory(w: World, holder: Person, m: Person['memories'][number]): boolean {
+  if (m.year < holder.born) return true;
+  for (const pid of [holder.father, holder.mother]) {
+    if (pid < 0) continue;
+    const par = w.people[pid];
+    if (!par || alive(par)) continue;
+    if (
+      par.memories.some(
+        (pm) => pm.person === m.person && pm.kind === m.kind && pm.year === m.year && pm.weight < 0 && Math.abs(pm.weight) >= Math.abs(m.weight),
+      )
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * Fix 1: How strong a grudge does `p` have reason to believe `e` holds against `p`?
+ * Returns 0 if `e`'s grudge is hidden (silently inherited from a dead parent, private plot enmity,
+ * or unknown distant kin) and `p` has no belief about it in `w.knowing`.
+ */
+function knownGrudgeFrom(w: World, p: Person, e: Person): number {
+  let known = 0;
+  // 1. Explicit belief recorded in `w.knowing` (from testimony, threat, witness, rumour).
+  const b = getBelief(w, 'person', p.id, 'person', e.id, 'grudge');
+  if (b && Number(b.value) > 0) {
+    known = Math.max(known, b.confidence >= 80 ? Number(b.value) : Math.max(1, div(Number(b.value) * b.confidence, 100)));
+  }
+  // 2. Overt personal wrongs `p` themselves inflicted face-to-face on `e` (excluding inherited memories).
+  let directSum = 0;
+  const knowsPerson =
+    e.county === p.county ||
+    (p.faction >= 0 && e.faction === p.faction) ||
+    p.memories.some((m) => m.person === e.id);
+  for (let i = 0; i < e.memories.length; i++) {
+    const m = e.memories[i];
+    if (m.person !== p.id || m.weight >= 0) continue;
+    if (isInheritedMemory(w, e, m)) continue;
+    if (DIRECT_WRONG_KINDS.has(m.kind)) {
+      directSum -= m.weight;
+    } else if (m.kind === 'killed_kin' && knowsPerson) {
+      directSum -= m.weight;
+    }
+    // Hidden kinds like `conspired` (privately reported enmity) remain unknown unless recorded in `w.knowing`.
+  }
+  return Math.max(known, directSum);
+}
+
+/** Believed strength factor of `e` as `p` perceives or has heard of them (Fix 1). */
+function perceivedEnemyStrength(w: World, T: Tuning, K: Knobs, p: Person, e: Person): number {
+  if (e.county === p.county || (p.faction >= 0 && e.faction === p.faction)) {
+    const imp = impressionOf(w, T, p, e, w.tick);
+    if (imp.farBeyond) return 100;
+    return imp.apparentRealm > p.realm ? 100 : imp.apparentRealm === p.realm ? K['fear.enemy.equal'] : K['fear.enemy.weaker'];
+  }
+  const pb =
+    getBelief(w, 'person', p.id, 'person', e.id, 'realm') ??
+    (p.faction >= 0 ? getBelief(w, 'faction', p.faction, 'person', e.id, 'realm') : undefined);
+  if (pb) {
+    const r = Number(pb.value);
+    if (r < 0 || pb.extra?.farBeyond) return 100;
+    return r > p.realm ? 100 : r === p.realm ? K['fear.enemy.equal'] : K['fear.enemy.weaker'];
+  }
+  // Unseen distant enemy with no known cultivation report: treat cautiously as equal.
+  return K['fear.enemy.equal'];
+}
+
+/** Believed proximity factor of `e` to `p`, using only observable presence or recorded beliefs (Fix 1). */
+function knownEnemyProximity(w: World, T: Tuning, K: Knobs, p: Person, e: Person, sightCache: Map<number, number[]>): number {
+  if (e.county === p.county) return 100;
+  const isAdj = w.adjacency[p.county].includes(e.county);
+  if (isAdj) {
+    if (p.faction >= 0 && e.faction === p.faction) return 100;
+    if (p.faction >= 0) {
+      let k = sightCache.get(p.faction);
+      if (!k) sightCache.set(p.faction, (k = knowledgeOf(w, p.faction, T)));
+      if (k[e.county] >= 2) return 100;
+    }
+  }
+  const loc =
+    getBelief(w, 'person', p.id, 'person', e.id, 'location') ??
+    (p.faction >= 0 ? getBelief(w, 'faction', p.faction, 'person', e.id, 'location') : undefined);
+  if (loc) {
+    const cid = Number(loc.value);
+    if (cid === p.county || w.adjacency[p.county].includes(cid)) return 100;
+  }
+  return K['fear.enemy.far'];
+}
+
+function fearsOf(w: World, T: Tuning, K: Knobs, p: Person, cx: Context, sightCache: Map<number, number[]>): Held<FearKind>[] {
   const q = p.personality;
   const out: Held<FearKind>[] = [];
   const care = (v: number) => div(v * (K['fear.base'] + pc(q.prudence, K['fear.prudence'])), 100);
@@ -134,14 +239,34 @@ function fearsOf(w: World, T: Tuning, K: Knobs, p: Person, cx: Context): Held<Fe
       out.push({ kind: 'early_death', weight: div(short * (K['fear.death.base'] + pc(q.ambition, K['fear.death.ambition'])), 100), target: -1 });
     }
   }
-  // An enemy: someone who holds a grudge against them, as strong or stronger, and near.
+  // An enemy: someone `p` has reason to know holds a grudge against them (Fix 1: never hidden/inherited grudges).
   let enemy: Held<FearKind> | null = null;
-  for (const [e, g] of cx.grudges.get(p.id) ?? []) {
+  const seenEnemies = new Set<number>();
+  for (const [e] of cx.grudges.get(p.id) ?? []) {
     if (e.id === p.id) continue;
-    const strength = e.realm > p.realm ? 100 : e.realm === p.realm ? K['fear.enemy.equal'] : K['fear.enemy.weaker'];
-    const near = e.county === p.county || w.adjacency[p.county].includes(e.county) ? 100 : K['fear.enemy.far'];
-    const weight = care(div(Math.min(g, K['fear.enemy.cap']) * strength * near, 10000));
+    seenEnemies.add(e.id);
+    const knownG = knownGrudgeFrom(w, p, e);
+    if (knownG <= 0) continue;
+    const strength = perceivedEnemyStrength(w, T, K, p, e);
+    const near = knownEnemyProximity(w, T, K, p, e, sightCache);
+    const weight = care(div(Math.min(knownG, K['fear.enemy.cap']) * strength * near, 10000));
     if (!enemy || weight > enemy.weight) enemy = { kind: 'enemy', weight, target: e.id };
+  }
+  // Also honour explicit `grudge` beliefs in `w.knowing` even if `e` has no matching memory (e.g. false rumours / paranoia).
+  const pBucket = w.knowing?.byHolder[`person:${p.id}`];
+  if (pBucket) {
+    for (const key of Object.keys(pBucket).sort()) {
+      const b = pBucket[key];
+      if (b.subjectKind !== 'person' || b.aspect !== 'grudge' || b.subjectId === p.id || seenEnemies.has(b.subjectId)) continue;
+      const e = w.people[b.subjectId];
+      if (!e || !alive(e)) continue;
+      const knownG = b.confidence >= 80 ? Number(b.value) : Math.max(1, div(Number(b.value) * b.confidence, 100));
+      if (knownG <= 0) continue;
+      const strength = perceivedEnemyStrength(w, T, K, p, e);
+      const near = knownEnemyProximity(w, T, K, p, e, sightCache);
+      const weight = care(div(Math.min(knownG, K['fear.enemy.cap']) * strength * near, 10000));
+      if (!enemy || weight > enemy.weight) enemy = { kind: 'enemy', weight, target: e.id };
+    }
   }
   if (enemy) out.push(enemy);
   // Heart demons running high: they matter at a breakthrough, so to cultivators.
@@ -227,6 +352,7 @@ const strongest = <K extends string>(list: Held<K>[], min: number, n: number): H
  */
 export function wantsYear(w: World, T: Tuning, who: readonly Person[] = w.living): void {
   const cx: Context = { grudges: grudgesAgainst(w, who === w.living ? null : who), leaders: new Set(w.factions.filter((f) => f.ended < 0 && f.leader >= 0).map((f) => f.leader)) };
+  const sightCache = new Map<number, number[]>();
   const K = knobs(T);
   const grown = K['want.age'];
   for (const p of who) {
@@ -235,7 +361,7 @@ export function wantsYear(w: World, T: Tuning, who: readonly Person[] = w.living
       delete p.fears;
       continue;
     }
-    const fears = fearsOf(w, T, K, p, cx);
+    const fears = fearsOf(w, T, K, p, cx, sightCache);
     p.fears = strongest(fears, K['fear.min'], K['fear.held']);
     p.wants = strongest(wantsOf(w, T, K, p, fears, cx), K['want.min'], K['want.held']);
   }

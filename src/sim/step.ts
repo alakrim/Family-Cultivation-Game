@@ -22,7 +22,7 @@ import { journeys, setOut } from './journeys.ts';
 import { bondsYear } from './bonds.ts';
 import { setActiveTuning } from './chronicle.ts';
 import { actionsDigest, ensureAccounting, stepActions } from './actions/index.ts';
-import { knowingDigest } from './knowing/index.ts';
+import { ensureKnowingSync, knowingDigest } from './knowing/index.ts';
 import * as news from './news/index.ts';
 
 /**
@@ -48,6 +48,7 @@ export function stateDigest(w: World): string {
 }
 
 export function step(w: World, T: Tuning = DEFAULT_SIM_TUNING): void {
+  ensureKnowingSync();
   setActiveTuning(w, T);
   if (w.tick === 0) ensureAccounting(w);
   const xun = w.tick % XUN_PER_YEAR;

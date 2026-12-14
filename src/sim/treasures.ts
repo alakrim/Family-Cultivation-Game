@@ -19,9 +19,22 @@ import { alive, ELEMENTS } from './people.ts';
 import { record } from './chronicle.ts';
 import { remember } from './life.ts';
 import { actingHead, opinion } from './factions.ts';
+import { absent } from './seclusion.ts';
+import { ensureKnowingSync, forgetSubject, getBelief, recordBelief } from './knowing/index.ts';
 
 /** Lying somewhere, unclaimed: no one holds it, no faction keeps it, and it is not used up. */
 export const lying = (tr: Treasure) => !tr.used && tr.holder < 0 && tr.keeper < 0;
+
+/**
+ * Fix 1: Does `p` know that `tr` lies unclaimed? Only if `p` personally witnessed/spotted it,
+ * or `p`'s faction has a belief about it from witnesses, scouts or news in `w.knowing`.
+ */
+export function knowsOfTreasure(w: World, p: Person, tr: Treasure): boolean {
+  ensureKnowingSync();
+  if (getBelief(w, 'person', p.id, 'treasure', tr.id, 'known')) return true;
+  if (p.faction >= 0 && getBelief(w, 'faction', p.faction, 'treasure', tr.id, 'known')) return true;
+  return false;
+}
 
 /** The unused treasure of their own element a cultivator holds, if any. */
 export function heldTreasure(w: World, p: Person): Treasure | undefined {
@@ -34,6 +47,7 @@ export function useTreasure(w: World, p: Person): boolean {
   if (!tr) return false;
   tr.used = true;
   tr.holder = -1;
+  forgetSubject(w, 'treasure', tr.id);
   w.stats['treasure.used'] = (w.stats['treasure.used'] ?? 0) + 1;
   return true;
 }
@@ -48,9 +62,67 @@ export function needsTreasure(w: World, T: Tuning, p: Person): boolean {
 }
 
 function appear(w: World, county: number, element: Element): void {
+  ensureKnowingSync();
   const list = (w.treasures ??= []);
   list.push({ id: list.length, element, county, appeared: w.year, holder: -1, keeper: -1, used: false });
   record(w, 'treasure.omen', { county, x: element, notability: 1 });
+}
+
+/**
+ * Fix 1: People physically living in a county where an unclaimed treasure lies have a yearly
+ * chance (`treasure.spotChance`) to spot signs of it and report it to their faction.
+ */
+function discoverTreasures(w: World, T: Tuning): void {
+  const list = (w.treasures ?? []).filter(lying);
+  if (!list.length) return;
+  const spotChance = t(T, 'treasure.spotChance');
+  if (spotChance <= 0) return;
+  const grown = t(T, 'life.adultAge');
+
+  // Group lying treasures by county so we scan `w.living` only once.
+  const byCounty = new Map<number, Treasure[]>();
+  for (let i = 0; i < list.length; i++) {
+    const tr = list[i];
+    let bucket = byCounty.get(tr.county);
+    if (!bucket) byCounty.set(tr.county, (bucket = []));
+    bucket.push(tr);
+  }
+
+  for (let i = 0; i < w.living.length; i++) {
+    const p = w.living[i];
+    if (!alive(p) || absent(w, p) || w.year - p.born < grown) continue;
+    const here = byCounty.get(p.county);
+    if (!here) continue;
+    for (let ti = 0; ti < here.length; ti++) {
+      const tr = here[ti];
+      if (getBelief(w, 'person', p.id, 'treasure', tr.id, 'known')) continue;
+      if (rand(w.seed, 'TREASURE/spot', w.year, tr.id, p.id) % 100 >= spotChance) continue;
+      recordBelief(w, 'person', p.id, {
+        subjectKind: 'treasure',
+        subjectId: tr.id,
+        aspect: 'known',
+        value: 1,
+        extra: { county: tr.county, element: tr.element },
+        source: 'direct',
+        sourceId: p.id,
+        confidence: 90,
+        year: w.year,
+      });
+      if (p.faction >= 0 && w.factions[p.faction].ended < 0) {
+        recordBelief(w, 'faction', p.faction, {
+          subjectKind: 'treasure',
+          subjectId: tr.id,
+          aspect: 'known',
+          value: 1,
+          extra: { county: tr.county, element: tr.element },
+          source: 'testimony',
+          sourceId: p.id,
+          confidence: 85,
+          year: w.year,
+        });
+      }
+    }
+  }
 }
 
 /** At the world's start, a few treasures already lie somewhere, unclaimed. */
@@ -126,7 +198,7 @@ export function takeSeat(w: World, p: Person, kind: 'main' | 'lesser'): void {
 
 // ------------------------------------------------------------------ the year
 
-/** Once a year: treasures pass on from the dead, wither, appear and are given out. They are sought on journeys (journeys.ts). */
+/** Once a year: treasures pass on from the dead, wither, appear, are spotted, and are given out. They are sought on journeys (journeys.ts). */
 export function treasureYear(w: World, T: Tuning): void {
   const list = (w.treasures ??= []);
   // From the dead: to whoever killed them, else to their faction's store, else where they fell.
@@ -146,12 +218,19 @@ export function treasureYear(w: World, T: Tuning): void {
   }
   tendSeats(w, T);
   // An unclaimed treasure does not wait forever: in time it withers, or someone from beyond takes it.
-  for (const tr of list) if (lying(tr) && w.year - tr.appeared >= t(T, 'treasure.fadeYears')) tr.used = true;
+  for (const tr of list) {
+    if (lying(tr) && w.year - tr.appeared >= t(T, 'treasure.fadeYears')) {
+      tr.used = true;
+      forgetSubject(w, 'treasure', tr.id);
+    }
+  }
   // New treasures: anywhere, owned land or not.
   for (const c of w.counties) {
     if (rand(w.seed, 'TREASURE', w.year, c.id) % 1000 >= t(T, 'treasure.perMille')) continue;
     appear(w, c.id, ELEMENTS[rand(w.seed, 'TREASURE/element', w.year, c.id) % ELEMENTS.length]);
   }
+  // Local people physically present in a county may spot signs of unclaimed treasures lying there.
+  discoverTreasures(w, T);
   // A faction's store: the leader, or whoever acts for one long away, gives each treasure to the
   // member they favour who needs it and is at hand (not away on a journey).
   for (const tr of list) {

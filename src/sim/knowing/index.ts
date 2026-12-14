@@ -13,6 +13,8 @@ export {
 } from './store.ts';
 export type { BeliefInput } from './store.ts';
 
+export { ensureKnowingSync, forgetGoneTreasure } from './sync.ts';
+
 export type {
   Belief,
   BeliefSource,
