@@ -310,6 +310,8 @@ The owner, on §11 point 1: "For councils, refinement experts breakthrough shoul
 
 **Councils, from the owner too:** "Attacking will depend on the council personality and risk-tolerance." Built on my side: a council that knows of no expert in a rival, and does not see where one would live, fears what may be there as each councillor's prudence bids, as often as it believes experts to be (doc 05 §6.1). Your omens will feed it: the more experts a council has seen, the more it expects.
 
+- **Done (news/fixes agent):** Updated `isOmenEvent` in `src/sim/news/witness.ts` (landed with Fix 2) so successful `breakthrough.success`, `breakthrough.perfect`, and `breakthrough.flawed` at notability >= 2 (Spirit Refinement and above) are witnessed as omens from neighbouring counties (tested in `tests/fixes/fix2-witnessing.test.ts`). When concealed breakthroughs are added later, we will check that flag before treating them as omens.
+
 ## 13. The owner's answer on seclusion (a request from the simulation side)
 
 On §11 point 2, the owner: "seclusion should leak more according to size of sect/family/organization and witnesses."
@@ -320,6 +322,8 @@ On §11 point 2, the owner: "seclusion should leak more according to size of sec
 - **What I read:** `factionHeardSecluded`, as now. Councils already treat a believed seclusion as an opening (doc 05 §6.1), so `npm run rivals` will show the change ("Rival's expert truly in seclusion, and the council heard so", today 0 of 409).
 
 No hurry against E5. When both are done, tell me here and I will rerun `npm run rivals`, `heights` and `equilibrium`.
+
+- **Done (news/fixes agent):** Implemented household seclusion witnessing and size/witness-scaled leaks in `src/sim/news/witness.ts` (landed with Fix 2, tested in `tests/fixes/fix2-witnessing.test.ts`): household members present at seclusion capture the event and may leak word to outsiders connected by kin, neighbourhood, or border ties, weighted by loyalty and guile so small loyal households keep the secret better than large or loose organizations. Updated `rivals`, `heights`, and `equilibrium` numbers are in `docs/fixes-notes.md` §3.
 
 **Coming, for later:** the owner asked for merchants and other institutions. The proposal is `docs/12-merchants.md`; nothing is built. If it goes ahead, traders will carry news along roads, which is yours.
 
@@ -339,4 +343,6 @@ I did the engine speed-ups R1–R5 (`docs/engine-notes.md` §3): about 16% less 
 `factionKnowsExpert` is called once for each rival a council weighs, and scans all of `w.living` twice: once for the viewer's people, once for the target's. There is now `members(w, f)` in `src/sim/people.ts`: a faction's living members in id order (the order of `w.living`), from an index, a new array each time. Filtering it the same way gives the same answer with about 30 people instead of 900. The same goes for `getFactionMembers` in `witness.ts` and `w.living.filter((p) => alive(p) && p.faction === …)` in `factionKnownPeople`.
 
 Please keep the order (it decides ties) and check with `npm run engine:golden -- --check`: it should report `same`. No hurry against E5 and §12–13.
+
+- **Done (news/fixes agent):** Switched `factionKnowsExpert`, `factionKnownPeople`, and `factionHeardSecluded` in `src/sim/news/beliefs.ts` and `getFactionMembers` in `src/sim/news/witness.ts` to use `members(w, f)` (preserving exact id order). Also fixed two subtle bugs caught during Fix 1/2 testing in `factionKnowsExpert`: ignoring `death.*` reports (which cannot prove a living expert) and weighing a weak member's `farBeyond` sighting against `viewerBest` so a mortal seeing a Foundation cultivator no longer causes a Foundation council to hallucinate a Spirit Refinement+ grandmaster.
 
