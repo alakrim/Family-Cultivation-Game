@@ -1,0 +1,46 @@
+# 99. Questions waiting for the owner
+
+> **Status:** A list kept by the simulation agent. The owner asked (14 Dec) to save these and answer them later. None blocks the work in hand. Each says where it comes from; the answer goes back into that doc. New questions are added at the end of their group.
+
+## Institutions and the economy
+
+| # | Question | From | My suggestion |
+|---|---|---|---|
+| 1 | Should one **contract** mechanism (who asks, who does, for what pay, by when, what happens if it fails) underlie escorts, assassins, information houses and crafts' alliances? Or should each institution be built on its own? | `91` §5 | One mechanism. Addition 3 in the owner's list of 14 Dec asks for the same |
+| 2 | Which institution comes first, after merchants? | `91` §5 | Escort contracts, then information for pay, then killing for pay |
+| 3 | Is killing for pay hidden and shameful (a discovered assassins' house is hunted by all), or tolerated? It is about the world's customs | `91` §5 | Yours to decide |
+| 4 | Shall I write the brief for the other agent to draft the **catalogue** of items and manuals (where each comes from, what it does), on the three conditions in `12` §8? | `12` §8 | Yes, when the fixes now with the other agent are done |
+
+## Players and the AI voice
+
+| # | Question | From | My suggestion |
+|---|---|---|---|
+| 5 | A spending cap for the language model: lines per play session, or money a month? | `10` §8 | A cap on lines per session in `data/tuning/voice.json` |
+| 6 | Which are the "few cases to be decided" for the AI besides dialogue? | `10` §8 | Wait until the voice layer is in play |
+| 7 | What tone for voiced lines: plain modern English, or a period flavour? | `09` §7 | Plain, short, in character, unless you give sample lines |
+| 8 | Should dialogue be on by default (it needs a key and a connection), or off with templated lines until the player turns it on? | `02` §15 | Off until turned on |
+
+## Saves
+
+| # | Question | From | My suggestion |
+|---|---|---|---|
+| 9 | Clear dead people's unused fields (beliefs, wants, fears) to halve the raw save? Gzip already brings year 300 to about 1 MB | `engine-notes` R7 | Not yet: check first who reads the dead (voice, marks, family trees) |
+
+## The world (early drafts; some may be settled by now)
+
+| # | Question | From |
+|---|---|---|
+| 10 | Can the rootless train Body Constitution (to layer 5) and serve as guards and soldiers? | `01` §12 |
+| 11 | Void leads to Spatial and Soul Arts; Light to Exorcism, which can sometimes cure qi deviation. Does that fit? | `01` §12 |
+| 12 | Mixed roots: more options but more clashes at a crossing; "one deep root beats many shallow ones". Is that the trade-off? | `01` §12 |
+| 13 | Spirit stones as the currency: keep them? | `01` §12 |
+| 14 | The questions on world laws | `03` §15 |
+| 15 | Sea travel in the first worlds, or one landmass? | `04` §8 |
+| 16 | Place names: placeholder syllables, or will you give name lists? | `04` §8 |
+| 17 | Which Android phone to test the map's speed on? | `02` §15 |
+
+## Deferred by the owner
+
+| # | Question | From |
+|---|---|---|
+| 18 | Should equals ever give way to each other at a treasure? The owner: it should come from a fuller mind of each cultivator. Addition 1 (minds, `docs/15-minds.md`) is where it will be answered | `06` §8 Q11 |

@@ -42,3 +42,17 @@ test('lanes: the dashboard agent stays in its own lane, and never commits tuning
   assert.deepEqual(outsideLane('dashboard', ['src/dashboard/server.mjs', 'src/dashboard/page/index.html', 'tests/dashboard/save.test.mjs', 'docs/dashboard-notes.md']), []);
   assert.deepEqual(outsideLane('dashboard', ['data/tuning/sim.json', 'src/sim/tuning.ts', 'tools/experiments.json', 'src/map/render.ts', 'docs/07-dashboard-brief.md']), ['data/tuning/sim.json', 'src/sim/tuning.ts', 'tools/experiments.json', 'src/map/render.ts', 'docs/07-dashboard-brief.md']);
 });
+
+test('lanes: the fixes lane (the news agent\'s) has its own files, files on loan and files shared with the simulation agent', () => {
+  const own = ['src/sim/actions/action.ts', 'src/sim/knowing/store.ts', 'tests/fixes/elixir.test.ts', 'tools/fixes/stones.ts', 'docs/fixes-notes.md', 'tools/experiments.json'];
+  const lent = ['src/sim/intel.ts', 'src/sim/economy.ts', 'src/sim/conflict.ts', 'src/sim/treasures.ts'];
+  const shared = ['src/sim/factions.ts', 'src/sim/cultivation.ts', 'src/sim/life.ts', 'src/sim/wants.ts', 'src/sim/journeys.ts', 'src/sim/chronicle.ts', 'src/sim/types.ts', 'src/sim/step.ts', 'data/tuning/sim.json', 'data/content/chronicle.json', 'tools/engine/golden.json'];
+  assert.deepEqual(outsideLane('fixes', [...own, ...lent, ...shared]), []);
+  assert.deepEqual(outsideLane('news,voice,engine,fixes', [...own, 'src/sim/news/index.ts', 'src/voice/frame.ts', 'src/engine/save.ts']), []);
+  // Not the rest of the simulation, nor its docs.
+  const not = ['src/sim/people.ts', 'src/sim/grudges.ts', 'src/sim/tuning.ts', 'tools/rng.mjs', 'tests/sim-speed.test.ts', 'docs/14-relationships.md', 'AGENTS.md'];
+  assert.deepEqual(outsideLane('fixes', not), not);
+  // The simulation agent may still change the shared files (the functions it has named).
+  assert.deepEqual(outsideLane('sim', shared), []);
+  assert.deepEqual(outsideLane('sim', own), own.filter((f) => f !== 'tools/experiments.json'));
+});
