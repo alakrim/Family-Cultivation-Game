@@ -22,15 +22,20 @@ import { cursor } from './rng.mjs';
 const SUMS = new Array(61).fill(0);
 for (let a = 1; a <= 20; a++) for (let b = 1; b <= 20; b++) for (let c = 1; c <= 20; c++) SUMS[a + b + c]++;
 
-/** Chance (0..1) to advance (Perfect, Success or Flawed) and to die, for a modifier total. */
+// BELOW[k]: how many of the 8000 rolls sum to less than k (k = 3..61).
+const BELOW = new Array(62).fill(0);
+for (let k = 4; k <= 61; k++) BELOW[k] = BELOW[k - 1] + SUMS[k - 1];
+const below = (k) => BELOW[Math.max(3, Math.min(61, k))];
+
+/**
+ * Chance (0..1) to advance (Perfect, Success or Flawed) and to die, for a modifier total.
+ * A roll s advances when total + s - difficulty >= band.flawed, and kills when it falls
+ * below band.death (and does not advance): counted from BELOW, not roll by roll.
+ */
 export function odds(total, crossing, t = BT) {
-  let advance = 0;
-  let death = 0;
-  for (let s = 3; s <= 60; s++) {
-    const m = total + s - t[`difficulty.${crossing}`];
-    if (m >= t['band.flawed']) advance += SUMS[s];
-    else if (m < t['band.death']) death += SUMS[s];
-  }
+  const shift = t[`difficulty.${crossing}`] - total; // m = s - shift
+  const advance = 8000 - below(t['band.flawed'] + shift);
+  const death = below(Math.min(t['band.death'], t['band.flawed']) + shift);
   return { advance: advance / 8000, death: death / 8000 };
 }
 

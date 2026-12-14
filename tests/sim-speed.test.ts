@@ -114,3 +114,29 @@ test('evidence is weighed as before: the quick read of the current answer matche
     }
   }
 });
+
+test('breakthrough odds counted from running totals are the odds counted roll by roll', async () => {
+  // @ts-ignore: plain JavaScript modules
+  const { odds } = await import('../tools/ascent.mjs');
+  // @ts-ignore: plain JavaScript modules
+  const { DEFAULT_TUNING: BT } = await import('../tools/breakthrough.mjs');
+  const sums = new Array(61).fill(0);
+  for (let a = 1; a <= 20; a++) for (let b = 1; b <= 20; b++) for (let c = 1; c <= 20; c++) sums[a + b + c]++;
+  const byRoll = (total: number, crossing: string, t: Record<string, number>) => {
+    let advance = 0;
+    let death = 0;
+    for (let s = 3; s <= 60; s++) {
+      const m = total + s - t[`difficulty.${crossing}`];
+      if (m >= t['band.flawed']) advance += sums[s];
+      else if (m < t['band.death']) death += sums[s];
+    }
+    return { advance: advance / 8000, death: death / 8000 };
+  };
+  const crossings = Object.keys(BT).filter((k) => k.startsWith('difficulty.')).map((k) => k.slice('difficulty.'.length));
+  assert.ok(crossings.length > 0);
+  for (const crossing of crossings) {
+    for (const t of [BT, { ...BT, 'band.death': BT['band.flawed'] + 3 }]) {
+      for (let total = -80; total <= 80; total++) assert.deepEqual(odds(total, crossing, t), byRoll(total, crossing, t), `${crossing} ${total}`);
+    }
+  }
+});
