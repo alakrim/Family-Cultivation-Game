@@ -1,6 +1,6 @@
 # 12: Merchants and Other Institutions
 
-> **Status:** Proposal, December 2026, for the owner's review. Nothing here is built. The owner: "we should probably add other institutions, such as merchants (could be a single person to a multi county powerful institution)". This doc proposes how, as mechanisms rather than types, and asks what is the owner's to decide (§7).
+> **Status:** Proposal, December 2026. The owner has answered the first questions (§7); nothing is built yet. Speed-ups come first. The owner: "we should probably add other institutions, such as merchants (could be a single person to a multi county powerful institution)". This doc proposes how, as mechanisms rather than types, and asks what is the owner's to decide (§7).
 > **Read first:** `00-north-star.md`, `05-simulation-core.md` §4 (economy), `01-cultivation-system.md` §3 and §4 (roots and careers, elixirs), `06-cultivators-as-people.md` §3.5 (journeys).
 
 ---
@@ -87,12 +87,44 @@ The owner: "seclusion should leak more according to size of sect/family/organiza
 
 ## 7. Decisions and questions for the owner
 
-| # | Question | My recommendation |
-|---|---|---|
-| 1 | **Which goods?** Doc 01 names spirit herbs, beast cores, minerals and elixirs. Where do herbs and beast cores come from: land (forests, mountains), spirit farming (Wood roots), hunting beasts? Do beasts exist in the world? | Start with what exists (grain, timber, ore, stones), then add herbs and elixirs with alchemy. I need your answer before cultivator goods |
-| 2 | **Is a merchant house a new kind of faction?** Or a family or company that lives by trade? | Not a new kind: a family or a company whose income is mostly trade. Its succession follows how it grew (blood or hired) |
-| 3 | **Land.** May a house hold counties, or only branches in others' counties with the lord's leave? | Either: branches are the usual way; a house may still buy or take land, and then bears its burden (doc 05 §6.2) |
-| 4 | **Mortals and cultivators.** Do mortal merchants and cultivator merchants trade in the same markets? Can a mortal house deal with sects? | One market for mortal goods; cultivator goods (stones, herbs, elixirs) mostly between cultivators, but a mortal house may carry them if it dares |
-| 5 | **How powerful may a house become?** Can it keep experts and rival a sect, or does it always need a patron? | It can keep an expert if it can pay one, like anyone. Measure whether that breaks the balance |
-| 6 | **Other institutions.** You said "other institutions, such as merchants". Which others? Doc 02 already plans mortal dynasties and demonic cults. Do you want others (for example, crafts such as alchemists or formation masters as their own houses, or auction houses)? | Name them, and I will propose each the same way: a livelihood and its conditions, not a type |
-| 7 | **Order.** Merchants before or after the speed-ups the engine agent proposed (doc 11, `docs/engine-notes.md`)? | Speed-ups first: same world, about 35–45% less time, and trade will add work to every year |
+**The owner's answers (December 2026):**
+
+| # | Question | Answer | What it means here |
+|---|---|---|---|
+| 1 | Which goods? | The owner is thinking of having the other agent write "a list of items, manuals, where they come from, a short description for each" | My view and a proposed shape: §8 |
+| 2 | Is a merchant house a new kind of faction? | "It could be both." A family sells its own goods, in the right market: "it wouldn't make sense to sell cultivator loot in a mortal market, you'd need to go to a bigger city". And "there should be proper merchant houses behind auctions, who hire powerful swords, and even give you the possibility to work for them (for instance, being security for their shipment)" | Any house trades its own goods; houses that live by trade run auctions, hire strong guards and offer work (an escort contract, doc 91 §2) |
+| 3 | May a house hold land? | "Both, but for a merchant to hold even a bit of land, they'd need to be very powerful (otherwise, with riches and land at a play, a family would just take it)" | No rule forbids it: land plus riches is a prize, and councils already weigh prizes and believed strength (doc 05 §5). A weak house that takes land should lose it. To be measured in step M3 |
+| 4 | Same markets for mortals and cultivators? | No | Two tiers of market. Cultivator markets gather where cultivators are, in bigger places |
+| 5 | Can a house rival a sect? | "Yes, but it should be somewhat rare" | Measured in M3; tuned if it is common |
+| 6 | Other institutions? | "Do some research on typical cultivation institutions, alchemy institutions, assassination organizations, etc." | Done: `docs/91-research-institutions.md`. Most of them live by being paid for a service, so one mechanism, the **contract**, could carry escorts, assassins, information houses and crafts' alliances (doc 91 §2). Questions there |
+| 7 | Merchants or speed-ups first? | Speed-ups | The engine agent's R1–R5 come first |
+
+## 8. The catalogue of items and manuals (the owner's idea, question 1)
+
+**My view: yes, it is a good task for the other agent, with three conditions.**
+
+1. **Every item is a mechanism, not just flavour.** Each entry says where it comes from and what it does in terms the simulation already has (or will have): cultivation speed, the odds at a crossing, healing a wound, strength in a fight, hiding a breakthrough. An item that does nothing the world can feel is decoration, and decoration can wait.
+2. **It grows from what doc 01 already decided:** roots and arts (alchemy is Fire, formations Earth, talismans Thunder), methods graded Ninth to First with completeness, elixirs for each crossing, herbs, beast cores, minerals, veins, relic bones. No new cosmology, no named sects, places or people.
+3. **You approve it before it becomes data.** It is lore, so it is yours.
+
+**A shape for each entry** (so I can wire it without rewriting it):
+
+| Field | What |
+|---|---|
+| Id, name | A plain English name, and the Chinese where it helps |
+| Kind | Herb, beast part, mineral, elixir, talisman, formation, artifact, method (manual), technique, material… |
+| Grade | Its tier, in the grades doc 01 uses |
+| Element | If any |
+| Where it comes from | Found (which land: biome, relief, a vein's element), grown (spirit farming), taken (from beasts, if beasts exist), or made (which art, which root, from which inputs) |
+| What it does | In the simulation's terms, with the size left as a placeholder in `data/tuning` |
+| Market | Mortal or cultivator |
+| Rarity | How often it appears |
+| Description | One or two plain sentences |
+
+The owner's earlier answer belongs in it too: items that **hide** a breakthrough (talismans, formations; doc 05 §12, question 9).
+
+If you agree, I will write the brief and give the other agent a lane for it (a content file and a notes file), as for the news and the engine work.
+
+## 9. Open questions
+
+- The three in doc 91 §5: the contract as the common mechanism; which institution after merchants; and whether killing for pay is hidden and shameful in this world, or tolerated.

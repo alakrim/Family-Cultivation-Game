@@ -26,6 +26,7 @@ The project is between design and its first playable core. **The simulation core
 | [`docs/10-ai.md`](docs/10-ai.md) | **The language model:** OpenRouter and NanoGPT, `z-ai/glm-5.3-flash`. How to set a key, check it works, and what it costs |
 | [`docs/11-engine-brief.md`](docs/11-engine-brief.md) | **Brief for engine work** (the news agent's next tasks): check the world part by part, run it in a browser, save and load it, and find where the time goes. None of it changes the world |
 | [`docs/12-merchants.md`](docs/12-merchants.md) | **Merchants and other institutions (proposal).** Trade as a way of making a living, from a peddler to a house with branches across many counties; goods and prices first. Questions for the owner |
+| [`docs/91-research-institutions.md`](docs/91-research-institutions.md) | **Research: institutions in cultivation stories.** Sects, families, rogues, markets, auction houses, crafts' alliances, escorts, information houses, assassins: how each lives. Reference, not design |
 
 ## Working with several agents
 
