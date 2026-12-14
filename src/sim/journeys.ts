@@ -33,6 +33,7 @@ import { nextCounty, travelDays, UNREACHABLE } from './reach.ts';
 import { secluded } from './seclusion.ts';
 import { lying, needsTreasure } from './treasures.ts';
 import { impressionOf } from './news/index.ts';
+import { activeActionsOf, finishAction, startAction } from './actions/index.ts';
 
 const count = (w: World, k: string, by = 1) => (w.stats[k] = (w.stats[k] ?? 0) + by);
 
@@ -123,6 +124,15 @@ export function setOut(w: World, T: Tuning, who: readonly Person[]): void {
     if (below(100, w.seed, 'JOURNEY/go', w.year, p.id) >= chance) continue;
     const j: Journey = { why: 'treasure', target: tr.id, to: tr.county, home: p.county, back: false, next: w.tick, road: 0, tries: 0, since: w.year };
     p.journey = j;
+    startAction(w, T, {
+      kind: 'journey',
+      actorKind: 'person',
+      actorId: p.id,
+      targetKind: 'treasure',
+      targetId: tr.id,
+      durationXun: -1,
+      data: { county: tr.county },
+    });
     insertById(travellers(w), p);
     if (p.faction >= 0) taken.add(`${p.faction}:${tr.id}`);
     count(w, 'journey.left');
@@ -148,6 +158,7 @@ function turnHome(w: World, T: Tuning, p: Person, j: Journey): void {
 
 function home(w: World, p: Person): void {
   delete p.journey;
+  for (const act of activeActionsOf(w, 'person', p.id, 'journey')) finishAction(w, act.id, 'returned_home');
   count(w, 'journey.home');
   record(w, 'journey.home', { people: [p.id], factions: [p.faction], county: p.county, notability: 0 });
 }

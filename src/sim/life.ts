@@ -12,6 +12,7 @@ import { upbringing, observeBirthOf, factionInheritance, raiseBeliefs } from './
 import { surname, givenName } from './names.ts';
 import { undergo } from './temper.ts';
 import { forgetBonds } from './bonds.ts';
+import { mintStones } from './actions/index.ts';
 
 // The numbers read most here, once per tuning (engine-notes R3).
 const DEATH = perRealm('death');
@@ -472,7 +473,7 @@ export function foundFamily(w: World, T: Tuning, head: Person, county: number, p
     leader: head.id,
     succession: 'eldest',
     seat: county,
-    stones: t(T, 'family.startStones'),
+    stones: 0,
     grain: 0,
     colour: ['#b0413e', '#3e6db0', '#4f8f4a', '#c08a2e', '#7a4fa0', '#2e9c9c', '#a05a2c', '#5c6b7a', '#c25b8a', '#6f8f2e'][id % 10],
     archive: { tides: {}, inheritance: null, veins: {} },
@@ -484,6 +485,7 @@ export function foundFamily(w: World, T: Tuning, head: Person, county: number, p
   f.founder = head.id;
   if (w.factions.some((x) => x.name === f.name && x.ended < 0)) f.name = county >= 0 ? `${head.surname} family of ${w.geo.counties[county].name}` : `${head.surname} family of ${fullName(head).split(' ')[1]}`;
   w.factions.push(f);
+  if (how === 'founded') mintStones(w, { kind: 'faction', id }, t(T, 'family.startStones'), 'family_founded');
   if (county >= 0) w.counties[county].owner = id;
   const household = [head, ...[head.spouse, ...head.children].filter((x) => x >= 0).map((x) => w.people[x]).filter((p) => alive(p) && (p.faction === head.faction || p.faction < 0)), ...followers];
   const seen = new Set<number>();

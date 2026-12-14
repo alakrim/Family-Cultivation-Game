@@ -1,8 +1,12 @@
-// Battles, raids and conquest (docs/02 §7.7). Abstract: power is dominated by
+// Battles, raids and conquest (docs/02 §7.7, Fix 3). Abstract: power is dominated by
 // realm, each realm about four times the one below; numbers and home ground help.
+//
+// Fix 3: Allies no longer add phantom strength without deciding or marching. Each ally
+// decides whether to answer the call (`answersCall`), and only free fighters who can
+// physically march the travel distance in time arrive and fight (tracked via `src/sim/actions/`).
+// Raid loot and destroyed faction treasuries move strictly through conserved stone accounting.
 
 import type { Faction, Person, World } from './types.ts';
-import { REALM_KEYS } from './types.ts';
 import { cursor, div, clamp, rand } from './util.ts';
 import { t, type Tuning } from './tuning.ts';
 import { age, alive, members, fullName } from './people.ts';
@@ -11,9 +15,10 @@ import { die, relation, remember } from './life.ts';
 import { learnFromBattle } from './intel.ts';
 import { acclaim, acclaimBattle } from './standing.ts';
 import { personPower } from './power.ts';
-import { travelDays } from './reach.ts';
+import { travelDays, UNREACHABLE } from './reach.ts';
 import { absent, secluded } from './seclusion.ts';
 import { undergo } from './temper.ts';
+import { isCommitted, startAction, transferStones } from './actions/index.ts';
 
 export interface Force {
   fighters: Person[];
@@ -62,15 +67,133 @@ export function force(w: World, T: Tuning, f: number, at?: Muster): Force {
 
 export const powerOf = (w: World, T: Tuning, f: number) => force(w, T, f).total;
 
-/** Allies who come to a defender's aid: sworn allies not at war with the attacker. */
-function allyPower(w: World, T: Tuning, defender: Faction, attacker: number): number {
-  let s = 0;
-  for (const [k, r] of Object.entries(defender.relations)) {
-    const id = Number(k);
-    if (!r.alliance || w.factions[id].ended >= 0 || w.factions[id].relations[attacker]?.alliance) continue;
-    s += div(powerOf(w, T, id) * t(T, 'combat.allyShare'), 100);
+/**
+ * Does `ally` decide to answer `caller`'s call to defend against `against`?
+ * Placeholder decision from relation, war obligations and leader temperament until
+ * the simulation agent provides `answersCall(w, T, ally, caller, against)` in docs/14 B4.
+ */
+export function answersCall(w: World, T: Tuning, ally: Faction, caller: Faction, against: number): boolean {
+  if (ally.ended >= 0 || ally.id === caller.id || ally.id === against) return false;
+  const relToCaller = ally.relations[caller.id];
+  if (!relToCaller?.alliance) return false;
+  // Will not march against another sworn ally.
+  if (ally.relations[against]?.alliance) return false;
+  if (relToCaller.war) return false;
+  const minRel = t(T, 'combat.allyMinRelation');
+  const leader = ally.leader >= 0 ? w.people[ally.leader] : null;
+  // Loyal leaders stand by allies more readily; prudent leaders in shortage hesitate.
+  const loyaltyShift = leader ? div(leader.personality.loyalty - 50, 2) : 0;
+  const shortagePenalty = ally.shortage ? 15 : 0;
+  return relToCaller.value + loyaltyShift - shortagePenalty >= minRel;
+}
+
+export interface AlliedMobilization {
+  power: number;
+  fighters: Person[];
+  aidedFactions: number[];
+  lateFactions: number[];
+  refusedFactions: number[];
+}
+
+/**
+ * Fix 3: Ask each sworn ally to aid `defender` at `county`.
+ * Each ally decides (`answersCall`), and only free, non-steward, non-absent fighters who can
+ * physically march the road distance within the warning window (`allyRaidDays` / `allyWarDays`)
+ * actually arrive and contribute power. Allies too far away arrive too late and add 0 power.
+ */
+export function mobilizeAllies(
+  w: World,
+  T: Tuning,
+  defender: Faction,
+  attacker: number,
+  county: number,
+  kind: 'raid' | 'war',
+): AlliedMobilization {
+  const out: AlliedMobilization = {
+    power: 0,
+    fighters: [],
+    aidedFactions: [],
+    lateFactions: [],
+    refusedFactions: [],
+  };
+
+  const allyIds = Object.entries(defender.relations)
+    .filter(([k, r]) => r.alliance && w.factions[Number(k)]?.ended < 0 && Number(k) !== attacker)
+    .map(([k]) => Number(k))
+    .sort((a, b) => a - b);
+
+  if (allyIds.length === 0) return out;
+
+  const near = travelDays(w, county);
+  const maxDays = t(T, kind === 'raid' ? 'combat.allyRaidDays' : 'combat.allyWarDays');
+  const grown = t(T, 'life.adultAge');
+  const expert = t(T, 'duel.minRealm');
+  const share = t(T, 'combat.allyShare');
+
+  for (let i = 0; i < allyIds.length; i++) {
+    const ally = w.factions[allyIds[i]];
+    if (ally.relations[attacker]?.alliance) continue;
+
+    let arrived: Person[] = [];
+    const rec = startAction(
+      w,
+      T,
+      {
+        kind: 'ally_march',
+        actorKind: 'faction',
+        actorId: ally.id,
+        targetKind: 'county',
+        targetId: county,
+        durationXun: 0,
+        data: { caller: defender.id, attacker, kind },
+      },
+      {
+        evaluate(world, tuning) {
+          return answersCall(world, tuning, ally, defender, attacker);
+        },
+        checkInterrupt(world) {
+          const holding = new Set(world.counties.filter((c) => c.owner === ally.id && c.steward >= 0).map((c) => c.steward));
+          // Only free, non-absent, non-steward, non-expert fighters within marching distance arrive in time.
+          arrived = members(world, ally.id).filter(
+            (p) =>
+              p.realm >= 1 &&
+              p.realm < expert &&
+              age(world, p) >= grown &&
+              !absent(world, p) &&
+              !holding.has(p.id) &&
+              !isCommitted(world, 'person', p.id) &&
+              near[p.county] < UNREACHABLE &&
+              near[p.county] <= maxDays,
+          );
+          if (arrived.length === 0) return 'arrived_too_late';
+          return null;
+        },
+        resolve(world, tuning) {
+          let rawPower = 0;
+          for (let j = 0; j < arrived.length; j++) rawPower += personPower(world, tuning, arrived[j]);
+          out.power += div(rawPower * share, 100);
+          out.fighters.push(...arrived);
+          out.aidedFactions.push(ally.id);
+          return 'aided';
+        },
+        consequences(world) {
+          record(world, 'ally.aided', { factions: [ally.id, defender.id], county, x: arrived.length, notability: 1 });
+        },
+        onInterrupt(world, _tuning, _r, reason) {
+          if (reason === 'declined') {
+            out.refusedFactions.push(ally.id);
+            record(world, 'ally.refused', { factions: [ally.id, defender.id], county, notability: 1 });
+          } else if (reason === 'arrived_too_late') {
+            out.lateFactions.push(ally.id);
+            record(world, 'ally.late', { factions: [ally.id, defender.id], county, notability: 1 });
+          }
+        },
+      },
+    );
+    void rec;
   }
-  return s;
+
+  return out;
 }
 
 function casualties(w: World, T: Tuning, side: Force, lost: boolean, enemy: Force, enemyFaction: number, county: number, key: number): number {
@@ -167,14 +290,21 @@ export function battle(w: World, T: Tuning, a: Faction, d: Faction, county: numb
   const aBest = A.best;
   const dBest = D.best;
   if (A.best >= minRealm && D.best >= minRealm) highDuel(w, T, a, d, A, D, county, key);
+  const allied = mobilizeAllies(w, T, d, a.id, county, kind);
   const home = w.counties[county].owner === d.id ? 100 + t(T, 'combat.defence') : 100;
   const attack = Math.max(1, A.total);
-  const defend = Math.max(1, div(D.total * home, 100) + allyPower(w, T, d, a.id));
+  const defend = Math.max(1, div(D.total * home, 100) + allied.power);
   const aChance = div(attack * 1000, attack + defend);
   const won = rand(w.seed, 'BATTLE/roll', key) % 1000 < aChance;
   learnFromBattle(w, a, d, A.total, D.total, aBest, dBest, T);
   const attackerDead = casualties(w, T, A, !won, D, d.id, county, key);
   const defenderDead = casualties(w, T, D, won, A, a.id, county, key + 1);
+  // Marched allied fighters face real battle experience and risks too.
+  if (allied.fighters.length > 0) {
+    const allyForce: Force = { fighters: allied.fighters, total: allied.power, best: allied.fighters.reduce((m, p) => Math.max(m, p.realm), 0) };
+    casualties(w, T, allyForce, won, A, a.id, county, key + 2);
+    for (const p of allied.fighters) if (alive(p)) undergo(p, won ? 'battle.lost' : 'battle.won');
+  }
   acclaimBattle(T, a, d, won, kind, aChance, attackerDead, defenderDead);
   // Each side thinks worse of the other, and worse still for its own dead.
   for (const [x, y, ownDead] of [
@@ -195,9 +325,8 @@ export function battle(w: World, T: Tuning, a: Faction, d: Faction, county: numb
   w.counties[county].lastRaided = w.year;
   if (kind === 'raid') {
     if (won) {
-      const loot = div(d.stones * t(T, 'combat.loot'), 100);
-      d.stones -= loot;
-      a.stones += loot;
+      const requestedLoot = div(d.stones * t(T, 'combat.loot'), 100);
+      const loot = transferStones(w, { kind: 'faction', id: d.id }, { kind: 'faction', id: a.id }, requestedLoot, 'raid_loot');
       record(w, 'raid', { factions: [a.id, d.id], county, x: loot ? `, carrying off ${loot} spirit stones${toll}` : toll, why, notability });
     } else record(w, 'raid.repelled', { factions: [a.id, d.id], county, why, notability });
     return { won, attackerDead, defenderDead };
@@ -226,6 +355,9 @@ export function takeCounty(w: World, T: Tuning, a: Faction, d: Faction, county: 
   if (d.seat < 0 && left.fighters.length === 0) {
     d.ended = w.year;
     d.endReason = `destroyed by ${a.name}`;
+    if (d.stones > 0) {
+      transferStones(w, { kind: 'faction', id: d.id }, { kind: 'faction', id: a.id }, d.stones, 'conquest_treasury');
+    }
     for (const p of w.living) if (alive(p) && p.faction === d.id) p.faction = -1;
     record(w, 'absorbed', { factions: [d.id, a.id], county, notability: 3 });
   }

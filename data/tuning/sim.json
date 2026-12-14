@@ -5318,6 +5318,68 @@
    "min": 0,
    "max": 200,
    "status": "placeholder"
+  },
+  "economy.mortalSurplusPercent": {
+   "label": "Share of untaxed mortal harvest traded into local spirit-stone surplus that funds work and escorts (docs/13 §3)",
+   "value": 80,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder",
+   "unit": "%"
+  },
+  "economy.mortalReserveYears": {
+   "label": "Years of mortal stone surplus a county keeps on hand before excess is consumed (docs/13 §3)",
+   "value": 4,
+   "min": 1,
+   "max": 20,
+   "status": "placeholder",
+   "unit": "years"
+  },
+  "combat.allyMinRelation": {
+   "label": "Minimum relation value for an ally to answer a defensive call to arms (docs/13 §3)",
+   "value": 30,
+   "min": -100,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "combat.allyWarDays": {
+   "label": "Maximum travel days for allied fighters to march and reach a war battle in time (docs/13 §3)",
+   "value": 30,
+   "min": 0,
+   "max": 120,
+   "status": "placeholder",
+   "unit": "days"
+  },
+  "combat.allyRaidDays": {
+   "label": "Maximum travel days for allied fighters to reach a sudden raid in time (docs/13 §3)",
+   "value": 8,
+   "min": 0,
+   "max": 60,
+   "status": "placeholder",
+   "unit": "days"
+  },
+  "intel.unknownCountyValue": {
+   "label": "Neutral baseline value assumed for an unsurveyed county without reading hidden land quality (docs/13 §1)",
+   "value": 50,
+   "min": 0,
+   "max": 500,
+   "status": "placeholder"
+  },
+  "intel.unknownCaution": {
+   "label": "Assumed rival strength as percent of own strength when no evidence exists (docs/13 §1)",
+   "value": 100,
+   "min": 50,
+   "max": 200,
+   "status": "placeholder",
+   "unit": "%"
+  },
+  "treasure.spotChance": {
+   "label": "Yearly chance a living person physically in a county spots signs of an undiscovered treasure there (docs/13 §1)",
+   "value": 15,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder",
+   "unit": "%"
   }
  }
 }

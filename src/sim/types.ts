@@ -4,6 +4,8 @@
 
 import type { Geography } from '../contracts/map.ts';
 import type { NewsState } from './news/types.ts';
+import type { KnowingState } from './knowing/types.ts';
+import type { ActionState, StoneAccounting } from './actions/types.ts';
 
 /** Ticks in a year: one tick is a xun, ten days (docs/02 §4). */
 export const XUN_PER_YEAR = 36;
@@ -234,6 +236,8 @@ export interface CountyState {
   veins: Vein[];
   lastRaided: number; // year
   steward: number; // the member who holds it for its owner, or -1
+  /** Spirit stones circulating in this county's mortal economy (Fix 3 accounting). */
+  mortalStones?: number;
 }
 
 export interface DecisionOption {
@@ -283,6 +287,12 @@ export interface World {
   treasures?: Treasure[]; // rare treasures the heights need (docs/05 §6.3)
   news?: NewsState; // who saw what, what has been heard, impressions: the news agent's (docs/08)
   seats?: Partial<Record<Element, SeatHolders>>;
+  /** Unified subjective belief store for factions and individuals (Fix 1, docs/13 §1). */
+  knowing?: KnowingState;
+  /** Active and recent actions under the universal action lifecycle (Fix 3, docs/13 §3). */
+  actions?: ActionState;
+  /** Conserved spirit-stone accounting and escrow reservations (Fix 3, docs/13 §3). */
+  ledger?: StoneAccounting;
 }
 
 /** A rare treasure of one element: lying somewhere, held by someone, kept in a faction's store, or used up. */

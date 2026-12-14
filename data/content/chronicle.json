@@ -76,6 +76,9 @@
     "absorbed": "{f0} was destroyed by {f1}; its survivors scattered.",
     "archivist": "{f0} appointed {p0} to keep its records.",
     "doctrine": "{f0} now teaches that roots pass through {x}, where it taught {y}.",
-    "policy": "Under {p0}, {f0} turned from {y} to {x}."
+    "policy": "Under {p0}, {f0} turned from {y} to {x}.",
+    "ally.aided": "{f0} marched {x} fighters to aid {f1} in {c}.",
+    "ally.late": "{f0} set out to aid {f1} in {c}, but could not reach the field in time.",
+    "ally.refused": "{f0} declined to answer {f1}'s call to defend {c}."
   }
 }

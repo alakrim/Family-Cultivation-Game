@@ -21,6 +21,8 @@ import { wantsYear } from './wants.ts';
 import { journeys, setOut } from './journeys.ts';
 import { bondsYear } from './bonds.ts';
 import { setActiveTuning } from './chronicle.ts';
+import { actionsDigest, ensureAccounting, stepActions } from './actions/index.ts';
+import { knowingDigest } from './knowing/index.ts';
 import * as news from './news/index.ts';
 
 /**
@@ -40,13 +42,14 @@ export const BOND_XUNS: readonly number[] = [4, 13, 22, 31];
 export function stateDigest(w: World): string {
   const people = w.living.map((p) => `${p.id}:${p.died}:${p.faction}:${p.county}:${p.realm}.${p.layer}.${p.progress}:${p.spouse}:${p.dissent}:${p.memories.length}${p.journey ? `:${p.journey.to}.${p.journey.back ? 1 : 0}.${p.journey.next}.${p.journey.road}.${p.journey.tries}` : ''}`).join('|');
   const factions = w.factions.map((f) => `${f.id}:${f.ended}:${f.leader}:${f.seat}:${f.stones}:${f.grain}:${f.archivist}:${Object.entries(f.relations).map(([k, r]) => `${k}=${r.value}${r.war ? 'w' : ''}${r.alliance ? 'a' : ''}`).join(',')}`).join('|');
-  const counties = w.counties.map((c) => `${c.owner}:${c.mortals}:${c.unrest}`).join('|');
+  const counties = w.counties.map((c) => `${c.owner}:${c.mortals}:${c.unrest}:${c.mortalStones ?? 0}`).join('|');
   const treasures = (w.treasures ?? []).map((tr) => `${tr.id}:${tr.county}:${tr.holder}:${tr.keeper}:${tr.used ? 1 : 0}`).join('|');
-  return `${w.year}#${w.people.length}#${w.chronicle.length}#${people}#${factions}#${counties}#${treasures}#${news.newsDigest(w)}`;
+  return `${w.year}#${w.people.length}#${w.chronicle.length}#${people}#${factions}#${counties}#${treasures}#${news.newsDigest(w)}#${actionsDigest(w)}#${knowingDigest(w)}`;
 }
 
 export function step(w: World, T: Tuning = DEFAULT_SIM_TUNING): void {
   setActiveTuning(w, T);
+  if (w.tick === 0) ensureAccounting(w);
   const xun = w.tick % XUN_PER_YEAR;
   // The world's year, one pass to a xun.
   if (xun === WORLD_XUN.lives) {
@@ -77,6 +80,8 @@ export function step(w: World, T: Tuning = DEFAULT_SIM_TUNING): void {
   breakthroughs(w, T, due);
   // Those on the road take their next step, every xun.
   journeys(w, T);
+  // Advance multi-xun actions and check interruptions (death, faction end, custom hooks).
+  stepActions(w, T);
   // Each faction's year, on its own xun: settle its house, then decide.
   factionYear(w, T, xun);
   factionDecisions(w, T, xun);

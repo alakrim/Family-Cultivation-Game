@@ -12,6 +12,7 @@ import { useTreasure, heldTreasure, seatGate, takeSeat } from './treasures.ts';
 import { chosenVein, believedVein, believedPeak, observeYear, type VeinMemo } from './knowledge.ts';
 import { secluded } from './seclusion.ts';
 import { undergo } from './temper.ts';
+import { commitReservation, reserveStones, startAction } from './actions/index.ts';
 // @ts-ignore: plain JavaScript modules
 import { applyLaws, veinRelation } from '../../tools/laws.mjs';
 // @ts-ignore
@@ -154,17 +155,30 @@ export function cultivate(w: World, T: Tuning, who: readonly Person[] = w.living
 
 // ------------------------------------------------------------ breakthroughs
 
-function elixirFor(w: World, T: Tuning, p: Person, crossing: string): string {
+/**
+ * Reserve the best elixir available for `p`'s crossing, holding stones in escrow under `actionId`
+ * until the cultivator decides whether to attempt. If they decline, the action lifecycle releases
+ * the reservation back to the faction untouched (Fix 3).
+ */
+function reserveElixirFor(
+  w: World,
+  T: Tuning,
+  p: Person,
+  crossing: string,
+  actionId: number,
+  reservationIds: number[],
+): string {
   const cost = t(T, `elixirCost.${crossing}`);
   if (p.faction >= 0) {
-    const f = w.factions[p.faction];
-    if (f.stones >= cost) {
-      f.stones -= cost;
+    const proper = reserveStones(w, { kind: 'faction', id: p.faction }, cost, actionId, 'elixir');
+    if (proper) {
+      reservationIds.push(proper.id);
       return 'proper';
     }
     const lesser = div(cost, t(T, 'elixirCost.lesserShare'));
-    if (f.stones >= lesser) {
-      f.stones -= lesser;
+    const partial = reserveStones(w, { kind: 'faction', id: p.faction }, lesser, actionId, 'elixir');
+    if (partial) {
+      reservationIds.push(partial.id);
       return 'lesser';
     }
     return 'none';
@@ -214,58 +228,88 @@ export function breakthroughs(w: World, T: Tuning, who: readonly Person[] = w.li
       continue;
     }
     const vein = p.realm >= 2 ? chosenVein(w, p, veins) : null;
-    const elixir = elixirFor(w, T, p, crossing);
-    const believed = believedChance(T, p, crossing, elixir, vein);
-    if (!wantsToTry(w, T, p, believed)) {
-      p.nextAttempt = w.year + 1;
-      continue;
-    }
-    // Acted out on beliefs: at the solar term they believe is their peak, on the vein they chose.
-    if (needsItem) useTreasure(w, p); // spent, whatever comes of it
-    const term = believedPeak(p) >= 0 ? believedPeak(p) : 0;
-    const region = w.geo.counties[p.county].region;
-    const occupants = w.living.filter((q) => alive(q) && q.realm >= target && w.geo.counties[q.county].region === region).length;
-    const kin = [p.father, p.mother, p.spouse, ...p.children].some((k) => k >= 0 && alive(w.people[k]) && w.people[k].county === p.county);
-    const guard = p.faction >= 0 ? members(w, p.faction).find((q) => q.realm > p.realm && q.county === p.county && q.id !== p.id) : undefined;
-    const candidate = { roots: p.roots, method: p.method ?? 'earth', elixir, heartDemons: p.heartDemons, daoInjuries: p.daoInjuries, comprehension: p.comprehension, fortune: p.fortune, protector: guard ? guard.method ?? 'earth' : undefined };
-    const c = applyLaws(w.laws, candidate, { crossing, term, year: w.year, veinElement: vein, recipe: null, occupants, kin, protector: candidate.protector });
-    const d = cursor(w.seed, 'BREAKTHROUGH', p.id, w.year);
-    const r = resolveBreakthrough(c, crossing, [d.range(1, 20), d.range(1, 20), d.range(1, 20)], d.range(1, 20));
-    w.stats[`attempt.${crossing}`] = (w.stats[`attempt.${crossing}`] ?? 0) + 1;
-    w.stats[`attempt.${crossing}.${r.outcome}`] = (w.stats[`attempt.${crossing}.${r.outcome}`] ?? 0) + 1;
-    const notability = target >= 5 ? 3 : target === 4 ? 2 : target === 3 ? 1 : 0;
-    const realmName = REALM_NAMES[target];
-    if (r.outcome === 'death') {
-      die(w, T, p, 'breakthrough', { crossing: realmName });
-      continue;
-    }
-    if (r.outcome === 'perfect' || r.outcome === 'success' || r.outcome === 'flawed') {
-      p.realm = target;
-      p.layer = 1;
-      p.progress = 0;
-      p.lifespan = Math.max(p.lifespan, age(w, p) + K['attempt.lifeLeftOnCrossing'], lifespanFor(w, T, target, p.id, 'ascend'));
-      if (r.outcome === 'flawed') p.daoInjuries++;
-      if (seat === 'main' || seat === 'lesser') takeSeat(w, p, seat);
-      undergo(p, 'breakthrough.crossed');
-      if (notability) record(w, r.outcome === 'flawed' ? 'breakthrough.flawed' : r.outcome === 'perfect' ? 'breakthrough.perfect' : 'breakthrough.success', { people: [p.id], county: p.county, x: realmName, y: target >= 4 ? 'Heaven and earth stirred for days.' : '', notability });
-    } else if (r.outcome === 'backlash') {
-      p.progress = K['attempt.backlash.progress'];
-      p.heartDemons = clamp(p.heartDemons + K['attempt.backlash.heartDemons'], 0, 100);
-      p.nextAttempt = w.year + K['attempt.retryYears'];
-      undergo(p, 'breakthrough.failed');
-      if (notability) record(w, 'breakthrough.backlash', { people: [p.id], county: p.county, x: realmName, notability: notability - 1 || 1 });
-    } else {
-      p.daoInjuries += K['attempt.crippled.daoInjuries'];
-      p.layer = Math.max(1, p.layer - K['attempt.crippled.layers']);
-      p.progress = 0;
-      p.nextAttempt = w.year + K['attempt.crippled.retryTimes'] * K['attempt.retryYears'];
-      undergo(p, 'breakthrough.crippled');
-      if (notability) record(w, 'breakthrough.crippled', { people: [p.id], county: p.county, x: realmName, notability });
-    }
-    if (r.deviated) {
-      p.heartDemons = clamp(p.heartDemons + K['attempt.deviation.heartDemons'], 0, 100);
-      undergo(p, 'deviation'); // the mind goes astray: harder and rasher (temper.deviation.*)
-      w.stats.deviations = (w.stats.deviations ?? 0) + 1;
-    }
+    let elixir = 'none';
+
+    startAction(
+      w,
+      T,
+      {
+        kind: 'breakthrough',
+        actorKind: 'person',
+        actorId: p.id,
+        targetKind: 'county',
+        targetId: p.county,
+        durationXun: 0,
+        data: { targetRealm: target, crossing },
+      },
+      {
+        reserve(world, tuning, rec) {
+          elixir = reserveElixirFor(world, tuning, p, crossing, rec.id, rec.reservationIds);
+          return true;
+        },
+        evaluate(world, tuning) {
+          const believed = believedChance(tuning, p, crossing, elixir, vein);
+          if (!wantsToTry(world, tuning, p, believed)) {
+            p.nextAttempt = world.year + 1;
+            return false;
+          }
+          return true;
+        },
+        resolve(world, tuning, rec) {
+          // Commit the reserved elixir stones into a real consumption sink only now that the attempt proceeds.
+          for (const resId of rec.reservationIds) commitReservation(world, resId, 'burn', 'elixir');
+          rec.reservationIds.length = 0;
+
+          // Acted out on beliefs: at the solar term they believe is their peak, on the vein they chose.
+          if (needsItem) useTreasure(world, p); // spent, whatever comes of it
+          const term = believedPeak(p) >= 0 ? believedPeak(p) : 0;
+          const region = world.geo.counties[p.county].region;
+          const occupants = world.living.filter((q) => alive(q) && q.realm >= target && world.geo.counties[q.county].region === region).length;
+          const kin = [p.father, p.mother, p.spouse, ...p.children].some((k) => k >= 0 && alive(world.people[k]) && world.people[k].county === p.county);
+          const guard = p.faction >= 0 ? members(world, p.faction).find((q) => q.realm > p.realm && q.county === p.county && q.id !== p.id) : undefined;
+          const candidate = { roots: p.roots, method: p.method ?? 'earth', elixir, heartDemons: p.heartDemons, daoInjuries: p.daoInjuries, comprehension: p.comprehension, fortune: p.fortune, protector: guard ? guard.method ?? 'earth' : undefined };
+          const c = applyLaws(world.laws, candidate, { crossing, term, year: world.year, veinElement: vein, recipe: null, occupants, kin, protector: candidate.protector });
+          const d = cursor(world.seed, 'BREAKTHROUGH', p.id, world.year);
+          const r = resolveBreakthrough(c, crossing, [d.range(1, 20), d.range(1, 20), d.range(1, 20)], d.range(1, 20));
+          world.stats[`attempt.${crossing}`] = (world.stats[`attempt.${crossing}`] ?? 0) + 1;
+          world.stats[`attempt.${crossing}.${r.outcome}`] = (world.stats[`attempt.${crossing}.${r.outcome}`] ?? 0) + 1;
+          const notability = target >= 5 ? 3 : target === 4 ? 2 : target === 3 ? 1 : 0;
+          const realmName = REALM_NAMES[target];
+          if (r.outcome === 'death') {
+            die(world, tuning, p, 'breakthrough', { crossing: realmName });
+            return r.outcome;
+          }
+          if (r.outcome === 'perfect' || r.outcome === 'success' || r.outcome === 'flawed') {
+            p.realm = target;
+            p.layer = 1;
+            p.progress = 0;
+            p.lifespan = Math.max(p.lifespan, age(world, p) + K['attempt.lifeLeftOnCrossing'], lifespanFor(world, tuning, target, p.id, 'ascend'));
+            if (r.outcome === 'flawed') p.daoInjuries++;
+            if (seat === 'main' || seat === 'lesser') takeSeat(world, p, seat);
+            undergo(p, 'breakthrough.crossed');
+            if (notability) record(world, r.outcome === 'flawed' ? 'breakthrough.flawed' : r.outcome === 'perfect' ? 'breakthrough.perfect' : 'breakthrough.success', { people: [p.id], county: p.county, x: realmName, y: target >= 4 ? 'Heaven and earth stirred for days.' : '', notability });
+          } else if (r.outcome === 'backlash') {
+            p.progress = K['attempt.backlash.progress'];
+            p.heartDemons = clamp(p.heartDemons + K['attempt.backlash.heartDemons'], 0, 100);
+            p.nextAttempt = world.year + K['attempt.retryYears'];
+            undergo(p, 'breakthrough.failed');
+            if (notability) record(world, 'breakthrough.backlash', { people: [p.id], county: p.county, x: realmName, notability: notability - 1 || 1 });
+          } else {
+            p.daoInjuries += K['attempt.crippled.daoInjuries'];
+            p.layer = Math.max(1, p.layer - K['attempt.crippled.layers']);
+            p.progress = 0;
+            p.nextAttempt = world.year + K['attempt.crippled.retryTimes'] * K['attempt.retryYears'];
+            undergo(p, 'breakthrough.crippled');
+            if (notability) record(world, 'breakthrough.crippled', { people: [p.id], county: p.county, x: realmName, notability });
+          }
+          if (r.deviated) {
+            p.heartDemons = clamp(p.heartDemons + K['attempt.deviation.heartDemons'], 0, 100);
+            undergo(p, 'deviation'); // the mind goes astray: harder and rasher (temper.deviation.*)
+            world.stats.deviations = (world.stats.deviations ?? 0) + 1;
+          }
+          return r.outcome;
+        },
+      },
+    );
   }
 }

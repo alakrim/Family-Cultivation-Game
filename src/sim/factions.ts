@@ -23,6 +23,7 @@ import type { Plot } from './types.ts';
 import { hear } from './reports.ts';
 import { absent, awayYears } from './seclusion.ts';
 import { undergo } from './temper.ts';
+import { burnStones, transferStones } from './actions/index.ts';
 
 // The numbers the council and the year read most, once per tuning (engine-notes R3).
 const knob = knobs([
@@ -443,7 +444,7 @@ function recruit(w: World, T: Tuning, f: Faction): number {
     const p = newPerson(w, T, { surname: surname(w.seed, 'recruit', w.year, f.id, i), female: c.chance(t(T, 'recruit.femalePercent')), born: w.year - c.range(t(T, 'recruit.ageMin'), t(T, 'recruit.ageMax')), faction: f.id, county: c.pick(counties.length ? counties : [home]), roots, realm: 1, layer: c.range(t(T, 'recruit.layerMin'), t(T, 'recruit.layerMax')) });
     upbringing(w, T, p);
   }
-  f.stones -= afford * t(T, 'recruit.cost');
+  burnStones(w, { kind: 'faction', id: f.id }, afford * t(T, 'recruit.cost'), 'recruit');
   return afford;
 }
 
@@ -565,9 +566,8 @@ export function act(w: World, T: Tuning, f: Faction, d: Decision): void {
           w.counties[terms.county].owner = g.id;
           record(w, 'peace.county', { factions: [f.id, g.id], county: terms.county, why: reason, notability: 2 });
         } else if (terms.tribute > 0) {
-          f.stones -= terms.tribute;
-          g.stones += terms.tribute;
-          record(w, 'peace.tribute', { factions: [f.id, g.id], x: terms.tribute, why: reason, notability: 2 });
+          const paid = transferStones(w, { kind: 'faction', id: f.id }, { kind: 'faction', id: g.id }, terms.tribute, 'peace_tribute');
+          record(w, 'peace.tribute', { factions: [f.id, g.id], x: paid, why: reason, notability: 2 });
         } else record(w, 'peace', { factions: [f.id, g.id], why: reason, notability: 2 });
       } else record(w, 'peace.refused', { factions: [f.id, g.id], notability: 1 });
       break;
@@ -694,6 +694,10 @@ function nameHeir(w: World, T: Tuning, f: Faction, people: Person[]): void {
 function endFaction(w: World, f: Faction, reason: string): void {
   f.ended = w.year;
   f.endReason = reason;
+  if (f.stones > 0) {
+    if (f.seat >= 0) transferStones(w, { kind: 'faction', id: f.id }, { kind: 'county', id: f.seat }, f.stones, 'faction_dissolved');
+    else burnStones(w, { kind: 'faction', id: f.id }, f.stones, 'faction_dissolved');
+  }
   for (const c of w.counties) if (c.owner === f.id) c.owner = -1;
   for (const p of w.living) if (alive(p) && p.faction === f.id) p.faction = -1;
   for (const other of w.factions) {
@@ -1074,8 +1078,8 @@ function breakAway(w: World, T: Tuning, f: Faction, p: Person, followers: Person
     for (const q of [p, ...followers]) raiseBeliefs(w, T, q, []);
     // The breakaway starts with the parent's records, copied or stolen.
     g.archive = JSON.parse(JSON.stringify(f.archive));
-    g.stones = div(f.stones * t(T, 'schism.stonesPercent'), 100);
-    f.stones -= g.stones;
+    const share = div(f.stones * t(T, 'schism.stonesPercent'), 100);
+    if (share > 0) transferStones(w, { kind: 'faction', id: f.id }, { kind: 'faction', id: g.id }, share, 'schism_share');
     for (const [x, y] of [
       [f.id, g.id],
       [g.id, f.id],
