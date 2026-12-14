@@ -476,7 +476,7 @@ export function applyLaws(world, candidate, s, T = DEFAULT_TUNING) {
   return { ...candidate, world: e.world, vein: e.vein, elixir, noRoom: e.noRoom, voidLight: e.voidLight, noDeviation: e.noDeviation, lawScale };
 }
 
-const isMain = process.argv[1] && import.meta.url.endsWith(process.argv[1].split('/').pop());
+const isMain = typeof process !== 'undefined' && process.argv?.[1] && import.meta.url.endsWith(process.argv[1].split('/').pop()); // safe in a browser
 if (isMain) {
   const { distribution } = await import('./breakthrough.mjs');
   const seeds = process.argv.length > 2 ? process.argv.slice(2).map((s) => (/^\d+$/.test(s) ? Number(s) : s)) : ['Crimson Winter', 'Moon Crane', 'Ashen Peak'];

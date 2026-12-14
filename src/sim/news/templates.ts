@@ -1,6 +1,7 @@
 // Template loader for data/content/news.json. Plain text, zero invented lore.
 
-import { readFileSync } from 'node:fs';
+// JSON import, not the file system, so the simulation also runs in a browser (docs/11 E2).
+import newsContent from '../../../data/content/news.json' with { type: 'json' };
 
 interface MarkTemplate {
   label: string;
@@ -13,9 +14,7 @@ interface NewsContent {
   marks: Record<string, MarkTemplate>;
 }
 
-export const NEWS_CONTENT: NewsContent = JSON.parse(
-  readFileSync(new URL('../../../data/content/news.json', import.meta.url), 'utf8'),
-);
+export const NEWS_CONTENT: NewsContent = newsContent as NewsContent;
 
 type Segment = { literal: boolean; text: string };
 const COMPILED = new Map<string, Segment[]>();

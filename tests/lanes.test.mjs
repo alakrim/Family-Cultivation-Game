@@ -24,7 +24,8 @@ test('lanes: the engine lane is the news agent\'s too, and the simulation agent 
   assert.deepEqual(outsideLane('engine', engine), []);
   assert.deepEqual(outsideLane('news,voice,engine', [...engine, 'src/voice/frame.ts', 'src/sim/news/index.ts']), []);
   assert.deepEqual(outsideLane('engine', ['src/sim/step.ts', 'src/sim/tuning.ts', 'tools/rng.mjs', 'docs/11-engine-brief.md', '.gitignore']), ['src/sim/step.ts', 'src/sim/tuning.ts', 'tools/rng.mjs', 'docs/11-engine-brief.md', '.gitignore']);
-  assert.deepEqual(outsideLane('sim', engine), engine.filter((f) => f !== 'tools/experiments.json'));
+  // The golden hashes are re-recorded by script (`npm run engine:golden -- --update`) by whoever changes the world on purpose.
+  assert.deepEqual(outsideLane('sim', engine), engine.filter((f) => f !== 'tools/experiments.json' && f !== 'tools/engine/golden.json'));
 });
 
 test('lanes: the voice layer has its own lane; the news agent, who owns it too, may check both at once', () => {

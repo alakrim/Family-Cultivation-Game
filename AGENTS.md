@@ -110,7 +110,7 @@ The news agent also does engine work: tasks that carry the world without changin
 **You may create and change only:**
 - `src/engine/**`: save and load, the browser entry, and anything else that carries the world without being one of its rules.
 - `tests/engine/**`: your tests. Name them `*.test.mjs` or `*.test.ts` so `npm test` runs them.
-- `tools/engine/**`: your build, check and measurement scripts, and the golden hashes file.
+- `tools/engine/**`: your build, check and measurement scripts, and the golden hashes file. The simulation agent re-records `tools/engine/golden.json` when it changes the world on purpose, with `npm run engine:golden -- --update` and never by hand, and says so in the commit.
 - `docs/engine-notes.md`: your progress, measurements, decisions, questions for the owner, and requests to the simulation side.
 - In `package.json`: only the script `engine` and scripts whose names start with `engine:`.
 - In `tools/experiments.json`: only entries for your own measurement scripts (`tools/engine/…`).
@@ -127,7 +127,7 @@ The news agent also does engine work: tasks that carry the world without changin
 ### Simulation agent
 
 The simulation agent owns the simulation, the rules and the world laws.
-- **Lane:** `src/sim/**` except `src/sim/news/**`, `src/ai/**` (the language-model client), `src/contracts/**`, `tools/**` except `tools/news/**`, `tools/voice/**` and `tools/engine/**`, `data/**` except `data/tuning/news.json`, `data/content/news.json`, `data/tuning/voice.json` and `data/content/voice.json`, `tests/*`, the numbered docs (`docs/00-…`, `docs/01-…`, …), `README.md`, `CLAUDE.md`, `AGENTS.md`, and `package.json` except `map:`, `dashboard`, `news` and `voice` scripts.
+- **Lane:** `src/sim/**` except `src/sim/news/**`, `src/ai/**` (the language-model client), `src/contracts/**`, `tools/**` except `tools/news/**`, `tools/voice/**` and `tools/engine/**`, `data/**` except `data/tuning/news.json`, `data/content/news.json`, `data/tuning/voice.json` and `data/content/voice.json`, `tests/*`, the numbered docs (`docs/00-…`, `docs/01-…`, …), `README.md`, `CLAUDE.md`, `AGENTS.md`, `package.json` except `map:`, `dashboard`, `news`, `voice` and `engine` scripts, and `tools/engine/golden.json`, re-recorded by script after a change to the world made on purpose.
 - **It does not touch** the map agent's lane (`src/map/**`, `tests/map/**`, `demo/map/**`, `vendor/atlas/**`, `docs/map-notes.md`), the dashboard agent's (`src/dashboard/**`, `tests/dashboard/**`, `docs/dashboard-notes.md`), the news lane, the voice lane or the engine lane (above).
 - **It answers requests** in `docs/map-notes.md`, `docs/dashboard-notes.md`, `docs/news-notes.md`, `docs/voice-notes.md` and `docs/engine-notes.md`, under the request.
 - **It keeps `tools/experiments.json` complete:** every new measurement script goes in it (`tests/experiments.test.mjs` checks).

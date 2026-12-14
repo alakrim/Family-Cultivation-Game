@@ -275,7 +275,7 @@ export function sampleCast(world, element = 'water', T = DEFAULT_TUNING) {
   ].map((p) => ({ ...p, beliefs: live(world, p, T) }));
 }
 
-const isMain = process.argv[1] && import.meta.url.endsWith(process.argv[1].split('/').pop());
+const isMain = typeof process !== 'undefined' && process.argv?.[1] && import.meta.url.endsWith(process.argv[1].split('/').pop()); // safe in a browser
 if (isMain) {
   const { generateLaws } = await import('./laws.mjs');
   const seedArg = process.argv[2] ?? 'Crimson Winter';

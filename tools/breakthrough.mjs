@@ -166,7 +166,7 @@ export const PROFILES = {
   },
 };
 
-const isMain = process.argv[1] && import.meta.url.endsWith(process.argv[1].split('/').pop());
+const isMain = typeof process !== 'undefined' && process.argv?.[1] && import.meta.url.endsWith(process.argv[1].split('/').pop()); // safe in a browser
 if (isMain) {
   const f = (x) => (x < 0.05 ? '0%' : x < 1 ? '<1%' : `${Math.round(x)}%`);
   for (const intent of ['standard', 'reaching', 'steady']) {

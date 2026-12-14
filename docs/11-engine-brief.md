@@ -1,6 +1,6 @@
 # 11: Engine Brief (for the news and voice agent)
 
-> **Status:** Brief, December 2026. The owner asked for "a few engine tasks to the other AI, as to help" the simulation agent. These four go to the news and voice agent, in a new lane of their own (`AGENTS.md`, "Engine lane"). None changes how the world behaves: they carry it, check it, move it to new places and measure it. The simulation agent keeps building the world's rules meanwhile.
+> **Status:** Brief, December 2026. The owner asked for "a few engine tasks to the other AI, as to help" the simulation agent. These four go to the news and voice agent, in a new lane of their own (`AGENTS.md`, "Engine lane"). None changes how the world behaves: they carry it, check it, move it to new places and measure it. The simulation agent keeps building the world's rules meanwhile. **All four are built and measured** (`docs/engine-notes.md`); the speed-ups they proposed (R1–R5) are the simulation agent's next task.
 > **Read first:** `docs/00-north-star.md`, `AGENTS.md`, `docs/02-simulation-architecture.md` §4 (the clock) and §12 (tuning), `docs/05-simulation-core.md` §1.1 (smooth ticks) and §10 (time).
 
 ---

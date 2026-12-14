@@ -58,6 +58,8 @@ npm run seclusion                 # who withdraws, why, and what it costs their 
 npm run journeys                  # who sets out, what they find, who they meet on the way
 npm run rivals                    # what councils believe of rival experts, and the blows they strike
 npm run smoothness                # how evenly a year's work is spread over its ticks
+npm run engine:golden -- --check  # which year and part of the world first differs after a change
+npm run engine:browser            # the same world in headless Chromium, hash for hash
 npm run ai:check                  # does the language model answer? (a key in .env; docs/10)
 npm test                          # pins lethality, determinism, world laws and the simulation core
 ```
