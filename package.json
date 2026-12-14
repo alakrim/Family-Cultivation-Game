@@ -39,7 +39,8 @@
     "voice:ask": "node tools/voice/ask.ts",
     "engine:golden": "node tools/engine/golden.ts",
     "engine:build": "node tools/engine/build.mjs",
-    "engine:browser": "node tools/engine/browser.mjs"
+    "engine:browser": "node tools/engine/browser.mjs",
+    "engine:save": "node tools/engine/save-stats.ts"
   },
   "engines": {
     "node": ">=22.18"
