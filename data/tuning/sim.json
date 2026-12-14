@@ -4971,14 +4971,14 @@
   },
   "bond.meetings": {
    "label": "People met and spent time with each year (docs/14 §3.1)",
-   "value": 3,
+   "value": 2,
    "min": 0,
    "max": 10,
    "status": "placeholder"
   },
   "bond.keepPercent": {
    "label": "Percent of meetings with someone already known, if any are at hand (docs/14 §3.1)",
-   "value": 60,
+   "value": 70,
    "min": 0,
    "max": 100,
    "status": "placeholder"
@@ -4992,21 +4992,21 @@
   },
   "bond.fitBase": {
    "label": "Warmth gained in a meeting between temperaments alike (docs/14 §3.1)",
-   "value": 4,
+   "value": 6,
    "min": 0,
    "max": 20,
    "status": "placeholder"
   },
   "bond.fitStep": {
-   "label": "Unlikeness of temperament (sum over traits) that takes away one warmth per meeting (docs/14 §3.1)",
-   "value": 60,
+   "label": "Unlikeness of temperament (sum over traits, 0..800) that takes away one warmth per meeting (docs/14 §3.1)",
+   "value": 40,
    "min": 10,
    "max": 400,
    "status": "placeholder"
   },
   "bond.trustPerMeeting": {
    "label": "Trust gained in a meeting, before guile (halved for the most guileful) (docs/14 §3.1)",
-   "value": 3,
+   "value": 4,
    "min": 0,
    "max": 20,
    "status": "placeholder"

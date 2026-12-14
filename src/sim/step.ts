@@ -31,7 +31,9 @@ const newsXun = (news as { newsXun?: (w: World, T: Tuning, xun: number) => void 
 export { XUN_PER_YEAR };
 
 /** The xun of the year on which each of the world's own yearly passes runs. */
-export const WORLD_XUN = { lives: 0, marriages: 9, intel: 18, treasures: 22, bonds: 22, economy: 27, news: XUN_PER_YEAR - 1 } as const;
+export const WORLD_XUN = { lives: 0, marriages: 9, intel: 18, treasures: 22, economy: 27, news: XUN_PER_YEAR - 1 } as const;
+/** The year among others (bonds.ts) is spread over four xuns, a quarter of the people on each. */
+export const BOND_XUNS: readonly number[] = [4, 13, 22, 31];
 
 /** A compact, stable picture of the state, hashed once a year to catch any drift. */
 export function stateDigest(w: World): string {
@@ -58,7 +60,8 @@ export function step(w: World, T: Tuning = DEFAULT_SIM_TUNING): void {
   }
   if (xun === WORLD_XUN.intel) observeOthers(w, T);
   if (xun === WORLD_XUN.treasures) treasureYear(w, T);
-  if (xun === WORLD_XUN.bonds) bondsYear(w, T);
+  const slice = BOND_XUNS.indexOf(xun);
+  if (slice >= 0) bondsYear(w, T, slice, BOND_XUNS.length);
   if (xun === WORLD_XUN.economy) economy(w, T);
   // Each person's year, on their own xun: take in the year, let memories fade, weigh
   // wants and fears, set out on a journey, withdraw or come out, cultivate, try to cross.

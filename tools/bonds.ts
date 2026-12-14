@@ -7,21 +7,30 @@
 //   npm run bonds -- 6 300
 
 import { createWorld } from '../src/sim/world.ts';
-import { runYears } from '../src/sim/step.ts';
+import { BOND_XUNS, step } from '../src/sim/step.ts';
+import { XUN_PER_YEAR } from '../src/sim/types.ts';
 import { age, alive } from '../src/sim/people.ts';
-import { FEELINGS, regard, tie, type Feeling } from '../src/sim/bonds.ts';
+import { FEELINGS, acquaintances, regard, tie, trustOf, warmthOf, type Feeling } from '../src/sim/bonds.ts';
 import { DEFAULT_SIM_TUNING, t, type Tuning } from '../src/sim/tuning.ts';
 import type { Person } from '../src/sim/types.ts';
 
 export function bondsRun(seed: string, years: number, T: Tuning) {
   const w = createWorld(seed, { tuning: T });
-  const start = process.cpuUsage();
-  runYears(w, years, T);
-  const used = process.cpuUsage(start);
-  const ms = (used.user + used.system) / 1000;
+  // Time the ticks that carry the year among others apart from the rest.
+  let ms = 0;
+  let rest = 0;
+  for (let i = 0; i < years * XUN_PER_YEAR; i++) {
+    const bonds = BOND_XUNS.includes(w.tick % XUN_PER_YEAR);
+    const t0 = process.hrtime.bigint();
+    step(w, T);
+    const d = Number(process.hrtime.bigint() - t0) / 1e6;
+    if (bonds) ms += d;
+    else rest += d;
+  }
   const grown = w.living.filter((p) => alive(p) && age(w, p) >= t(T, 'bond.minAge'));
   const out = {
     ms,
+    rest,
     grown: grown.length,
     bonds: 0,
     warm: 0,
@@ -38,18 +47,20 @@ export function bondsRun(seed: string, years: number, T: Tuning) {
   const seen = new Set<string>();
   for (const p of grown) {
     let friends = 0;
-    for (const b of p.bonds ?? []) {
+    for (const b of acquaintances(w, p, T)) {
+      const warmth = warmthOf(b, w.year, T);
+      const trust = trustOf(b, w.year, T);
       const q = w.people[b.id];
       out.bonds++;
-      if (b.warmth > 0) out.warm++;
-      if (b.warmth < 0) out.cold++;
+      if (warmth > 0) out.warm++;
+      if (warmth < 0) out.cold++;
       if (q.faction !== p.faction) out.across++;
       if (q.faction < 0 || p.faction < 0) out.withRogue++;
       const known = w.year - b.since;
       const slot = out.byYears[known < 5 ? 0 : known < 20 ? 1 : 2];
       slot.n++;
-      slot.warmth += b.warmth;
-      slot.trust += b.trust;
+      slot.warmth += warmth;
+      slot.trust += trust;
       const key = p.id < q.id ? `${p.id}-${q.id}` : `${q.id}-${p.id}`;
       const kind = tie(w, p, q, T);
       if (kind === 'friend') friends++;
@@ -59,7 +70,7 @@ export function bondsRun(seed: string, years: number, T: Tuning) {
         out.ties[kind]++;
         if (kind === 'friend' && q.faction !== p.faction) out.friendsAcross++;
       }
-      if (kind === 'friend' && (!out.oldest || b.since < out.oldest.since)) out.oldest = { a: p, b: q, since: b.since, warmth: b.warmth, trust: b.trust };
+      if (kind === 'friend' && (!out.oldest || b.since < out.oldest.since)) out.oldest = { a: p, b: q, since: b.since, warmth, trust };
     }
     if (friends === 0) out.friendless++;
     // What members feel for their own leader.
@@ -126,9 +137,8 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   console.log('| Feeling | Mean | Strongest feeling for |');
   console.log('|---|---|---|');
   for (const f of FEELINGS) console.log(`| ${f} | ${one(sum(runs, (r) => r.leader.sum[f]), ln)} | ${pct(sum(runs, (r) => r.leader.top[f]), ln)} |`);
-  const ms = sum(runs, (r) => r.ms);
-  const msNone = sum(none, (r) => r.ms);
-  console.log(`\nCost: ${(ms / (n * years)).toFixed(1)} ms a year with bonds, ${(msNone / (n * years)).toFixed(1)} ms with no one meeting (CPU, one run each, taking turns; noisy to about 10%).`);
+  const perYear = (rs: typeof runs, f: (r: (typeof runs)[number]) => number) => (sum(rs, f) / (n * years)).toFixed(1);
+  console.log(`\nCost: the ${BOND_XUNS.length} ticks that carry the year among others (xuns ${BOND_XUNS.join(', ')}) take ${perYear(runs, (r) => r.ms)} ms a year in all, against ${perYear(none, (r) => r.ms)} ms with no one meeting; the other ticks ${perYear(runs, (r) => r.rest)} and ${perYear(none, (r) => r.rest)} ms (wall time, one run each, taking turns; noisy to about 10%).`);
   const old = runs.map((r) => r.oldest && { ...r.oldest, w: r.w }).filter(Boolean).sort((a, b) => a!.since - b!.since)[0];
   if (old) {
     const name = (p: Person) => `${p.surname} ${p.name}`;

@@ -8,7 +8,7 @@ import { createWorld } from '../src/sim/world.ts';
 import { runYears, step } from '../src/sim/step.ts';
 import { alive } from '../src/sim/people.ts';
 import { remember } from '../src/sim/life.ts';
-import { bondsYear, bondWith, meet, regard, tie, unlikeness } from '../src/sim/bonds.ts';
+import { acquaintances, bondsYear, bondWith, meet, regard, tie, unlikeness, warmthOf } from '../src/sim/bonds.ts';
 import { saveWorld, loadWorld } from '../src/engine/save.ts';
 import { XUN_PER_YEAR, TRAITS, type Person, type World } from '../src/sim/types.ts';
 import { DEFAULT_SIM_TUNING as T, t } from '../src/sim/tuning.ts';
@@ -82,25 +82,23 @@ test('meeting warms those whose temperaments fit and cools those whose do not; t
   assert.ok(bondWith(unalike.y, unalike.x.id)!.trust < bondWith(unalike.x, unalike.y.id)!.trust);
 });
 
-test('acquaintances not met fade and are let go; the dead are let go', () => {
+test('acquaintances not met fade, a year at a time after the first, until nothing is left; the dead are let go', () => {
   const { w, x, y } = pair('Bonds Fade');
-  meet(w, T, x, y);
+  for (let i = 0; i < 10; i++) meet(w, T, x, y);
   const b = bondWith(x, y.id)!;
+  const warm = warmthOf(b, w.year);
+  const fade = t(T, 'bond.fadePerYear');
+  assert.equal(warmthOf(b, w.year + 1), warm, 'a year apart costs nothing');
+  assert.equal(warmthOf(b, w.year + 3), warm - 2 * fade);
+  const knows = () => acquaintances(w, x).some((a) => a.id === y.id);
   y.county = x.county + 1; // far apart: they cannot meet again
-  w.year += 2;
+  w.year += 40;
   bondsYear(w, T);
-  const after = bondWith(x, y.id);
-  assert.ok(!after || after.warmth < b.warmth + 1, 'faded or let go');
-  for (let i = 0; i < 40; i++) {
-    w.year++;
-    bondsYear(w, T);
-  }
-  assert.equal(bondWith(x, y.id), undefined, 'let go after long apart');
+  assert.ok(!knows(), 'nothing left after long apart');
   meet(w, T, x, y);
+  assert.ok(knows(), 'met again: known again');
   y.died = w.year;
-  w.year++;
-  bondsYear(w, T);
-  assert.equal(bondWith(x, y.id), undefined, 'the dead are let go');
+  assert.ok(!knows(), 'the dead are let go');
 });
 
 test('no one keeps more acquaintances than bond.max', () => {
@@ -126,7 +124,7 @@ test('friends form over the years, some across the lines between houses', () => 
   let across = 0;
   for (const p of w.living) {
     if (!alive(p)) continue;
-    for (const b of p.bonds ?? []) {
+    for (const b of acquaintances(w, p)) {
       const q = w.people[b.id];
       if (p.id < q.id && tie(w, p, q) === 'friend') {
         friends++;

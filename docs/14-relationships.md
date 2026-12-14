@@ -83,38 +83,41 @@ The same acts for anyone, the player included, decided by the simulation, worded
 
 ### 4.1 B1: what was built, and what it shows
 
-- `src/sim/bonds.ts`: `regard(w, a, b)` gives the six feelings; `tie(w, a, b)` reads kin, friend, rival or enemy from both sides; `meet` and the yearly pass `bondsYear` (at `WORLD_XUN.bonds`, sharing the light treasures xun).
-- Each year everyone aged 10 or more who is at hand meets 3 people. 60% of meetings are with someone already known, **sought out by how warmly they are felt**: friends are seen most, the disliked hardly at all. 15% are with anyone in the county, of any house. The rest are with someone of one's own house in the county.
-- A meeting adds `bond.fitBase` (4) less one for every 60 points of unlikeness in temperament, and trust of 3, less for the guileful. Both capped at 60. Not met for over a year: both fade by 4 a year. At most 12 kept.
-- Episodes: each kind of memory moves feelings by `bond.ep.<kind>.<feeling>` (percent of its weight). Betrayal: trust -100%, resentment 100%, affection -60%.
+- `src/sim/bonds.ts`: `regard(w, a, b)` gives the six feelings; `tie(w, a, b)` reads kin, friend, rival or enemy from both sides; `meet`, and the yearly pass `bondsYear`, split over four xuns (`BOND_XUNS` 4, 13, 22, 31), a quarter of the people on each.
+- Each year everyone aged 10 or more who is at hand meets 2 people. 70% of meetings are with someone already known, **sought out by how warmly they are felt**: friends are seen most, the disliked hardly at all. 15% are with anyone in the county, of any house. The rest are with someone of one's own house in the county.
+- A meeting adds `bond.fitBase` (6) warmth, less one for every 40 points of unlikeness in temperament (0..800), and 4 trust, less for the guileful. Both are capped at 60.
+- An acquaintance not met fades by 4 a year, after the first year apart. It is kept as it was when they last met and faded when read, so nothing is done for it in the years between. At most 12 are kept; when there are more, the dead and the faded go first.
+- Episodes: each kind of memory moves feelings by `bond.ep.<kind>.<feeling>` (percent of its weight). For example, a betrayal moves trust by -100%, affection by -60% and resentment by +100%.
 - The proud resent more, the loyal are more grateful, the prudent fear more (`50 + trait` percent).
 
 `npm run bonds` (4 seeds, 200 years; people alive at the end, aged 10 or more):
 
 | Measure | Value |
 |---|---|
-| Acquaintances kept, per person | 5.5 |
-| …warm / cold | 91% / 1% |
-| …with someone of another house | 27% |
-| Friend pairs (not kin), per 100 people | 20.2 |
+| Acquaintances kept, per person | 3.2 |
+| …warm / cold | 89% / 2% |
+| …with someone of another house | 33% |
+| Friend pairs (not kin), per 100 people | 19.3 |
 | …of different houses | 42% |
-| People with a friend outside kin | 33% |
-| Enemy pairs among acquaintances, per 100 people | 0.1 |
+| People with a friend outside kin | 34% |
+| Enemy or rival pairs among acquaintances | none |
 
 | Known for | Share | Mean warmth | Mean trust |
 |---|---|---|---|
-| under 5 years | 70% | 3.2 | 3.3 |
-| 5 to 19 years | 21% | 26.1 | 23.4 |
-| 20 years or more | 9% | 45.9 | 44.4 |
+| under 5 years | 47% | 4.6 | 4.7 |
+| 5 to 19 years | 36% | 23.9 | 21.4 |
+| 20 years or more | 17% | 37.5 | 37.1 |
 
-What members feel for their own leader (1735 members): affection 25, respect 17, fear 13, resentment 7, trust 2.5, gratitude 0.3 on average. Affection is the strongest feeling for 61%, respect for 30%, resentment for 7%.
+What members feel for their own leader (1735 members): affection 25, respect 17, fear 13, resentment 7, trust 2, gratitude 0.3 on average. Affection is the strongest feeling for 61%, respect for 30%, resentment for 7%.
+
+**Cost.** The four ticks that carry it take about 1.9 ms more a year in all, about 10% of a year's work, about 0.5 ms on each (measured tick by tick, meetings on and off, taking turns, 2 seeds × 150 years; `npm run bonds` prints the same comparison). A single pass on one tick cost 3.3 ms there before it was split and made lighter.
 
 What this says:
 
-- **Seeking out those one likes matters most.** Before meetings were weighted by warmth, only 8% had a friend outside kin (3 seeds, 150 years). Higher meeting counts or lower friend thresholds raised it less than the weighting did.
+- **Seeking out those one likes matters most.** Before meetings were weighted by warmth, only 8% had a friend outside kin (3 seeds, 150 years). More meetings, or lower friend thresholds, raised it less than the weighting did. Two meetings a year, each worth half again as much, gave as many friendships as three, for a third less work.
 - **Members barely trust their leader.** Few members ever spend time with the leader of a large house. That is honest, so B2 must not read devotion from personal trust alone: loyalty to a leader is given to the seat as well as the person.
 - **Gratitude is almost nothing.** Nothing good is remembered yet, as §1 says. B2 adds the good episodes: taken in, guarded at a crossing, fought beside, provided for.
-- **No rivals.** Rivals need resentment both ways between near equals, and grievances rarely fall between acquaintances. B3 brings rivals out of competition for the same seat, treasure or master.
+- **No rivals or enemies among acquaintances.** Rivals need resentment both ways between near equals, and grievances rarely fall between acquaintances. B3 brings rivals out of competition for the same seat, treasure or master.
 
 ## 5. What this is not
 
@@ -134,7 +137,7 @@ The witnesses taken down at the moment (fix 2) say who saw a betrayal or a rescu
 | `src/sim/life.ts` | `die` (B1: the dead keep no acquaintances), `remember`, `takenInBy`, the household part of `births` |
 | `src/sim/wants.ts` | `wantsOf` (the bond want) |
 | `src/sim/types.ts` | `Bond` (B1, new), `Person` (new fields `bonds` (B1), `master`, `sworn`, `debts`), `Memory` (new kinds) |
-| `src/sim/step.ts` | `WORLD_XUN.bonds` and its call to `bondsYear` (B1); later the passes for ties |
+| `src/sim/step.ts` | `BOND_XUNS` and the call to `bondsYear` in `step` (B1); later the passes for ties |
 
 ## 8. Decisions and questions for the owner
 

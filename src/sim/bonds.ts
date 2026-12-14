@@ -12,8 +12,7 @@
 // prudent fear more, the guileful trust more slowly. Nothing here names a kind of person.
 
 import type { Bond, Memory, Person, World } from './types.ts';
-import { TRAITS } from './types.ts';
-import { below, clamp, div, rand } from './util.ts';
+import { clamp, div, rand } from './util.ts';
 import { knobs, type Tuning, DEFAULT_SIM_TUNING } from './tuning.ts';
 import { alive } from './people.ts';
 import { isBlood } from './lineage.ts';
@@ -71,17 +70,45 @@ const zero = (): Regard => ({ affection: 0, trust: 0, respect: 0, fear: 0, resen
 
 // ------------------------------------------------------------------ reading
 
-/** `a`'s acquaintance with `b`, if they have one. */
+/** `a`'s acquaintance with `b`, if they have one, as last met (see `warmthOf` and `trustOf` for now). */
 export const bondWith = (a: Person, b: number): Bond | undefined => a.bonds?.find((x) => x.id === b);
+
+// An acquaintance fades for each year they do not meet, after the first. It is kept as it was when
+// they last met and faded when read, so nothing need be done for it in the years between.
+const fadeSince = (b: Bond, year: number, fade: number) => Math.max(0, year - b.seen - 1) * fade;
+/** How warmly an acquaintance is felt in `year`. */
+export function warmthOf(b: Bond, year: number, T: Tuning = DEFAULT_SIM_TUNING): number {
+  const gone = fadeSince(b, year, knob(T)['bond.fadePerYear']);
+  return b.warmth > 0 ? Math.max(0, b.warmth - gone) : Math.min(0, b.warmth + gone);
+}
+/** How far an acquaintance is trusted in `year`. */
+export function trustOf(b: Bond, year: number, T: Tuning = DEFAULT_SIM_TUNING): number {
+  return Math.max(0, b.trust - fadeSince(b, year, knob(T)['bond.fadePerYear']));
+}
+const kept = (w: World, b: Bond, T: Tuning) => alive(w.people[b.id]) && (warmthOf(b, w.year, T) !== 0 || trustOf(b, w.year, T) !== 0);
+
+/** `p`'s acquaintances still felt: the living, not faded to nothing. */
+export const acquaintances = (w: World, p: Person, T: Tuning = DEFAULT_SIM_TUNING): Bond[] => (p.bonds ?? []).filter((b) => kept(w, b, T));
 
 const parentOf = (a: Person, b: Person) => a.father === b.id || a.mother === b.id || b.father === a.id || b.mother === a.id;
 const siblings = (a: Person, b: Person) => (a.father >= 0 && a.father === b.father) || (a.mother >= 0 && a.mother === b.mother);
 
 /** Sum of the differences between two temperaments, trait by trait (0..800). */
 export function unlikeness(a: Person, b: Person): number {
-  let diff = 0;
-  for (const k of TRAITS) diff += Math.abs(a.personality[k] - b.personality[k]);
-  return diff;
+  // Each trait by name, not in a loop over TRAITS: reading a field by a changing key is many
+  // times slower, and this is read for every meeting and every regard.
+  const x = a.personality;
+  const y = b.personality;
+  return (
+    Math.abs(x.ambition - y.ambition) +
+    Math.abs(x.pride - y.pride) +
+    Math.abs(x.prudence - y.prudence) +
+    Math.abs(x.ruthlessness - y.ruthlessness) +
+    Math.abs(x.loyalty - y.loyalty) +
+    Math.abs(x.greed - y.greed) +
+    Math.abs(x.guile - y.guile) +
+    Math.abs(x.zeal - y.zeal)
+  );
 }
 
 /**
@@ -113,8 +140,8 @@ export function regard(w: World, a: Person, b: Person, T: Tuning = DEFAULT_SIM_T
   // Living alongside each other.
   const bond = bondWith(a, b.id);
   if (bond) {
-    r.affection += bond.warmth;
-    r.trust += bond.trust;
+    r.affection += warmthOf(bond, w.year, T);
+    r.trust += trustOf(bond, w.year, T);
   }
   // What happened between them.
   const table = episodes(T);
@@ -188,44 +215,71 @@ export function tie(w: World, a: Person, b: Person, T: Tuning = DEFAULT_SIM_TUNI
 
 /** Those `p` calls a friend, from their own acquaintances, strongest first. */
 export function friendsOf(w: World, p: Person, T: Tuning = DEFAULT_SIM_TUNING): Person[] {
-  return (p.bonds ?? [])
+  return acquaintances(w, p, T)
+    .sort((x, y) => strength(w, y, knob(T)['bond.fadePerYear']) - strength(w, x, knob(T)['bond.fadePerYear']) || x.id - y.id)
     .map((b) => w.people[b.id])
-    .filter((q) => alive(q) && tie(w, p, q, T) === 'friend')
-    .sort((x, y) => strength(bondWith(p, y.id)!) - strength(bondWith(p, x.id)!) || x.id - y.id);
+    .filter((q) => tie(w, p, q, T) === 'friend');
 }
 
 // ------------------------------------------------------------------ meeting
 
-const strength = (b: Bond) => Math.abs(b.warmth) + b.trust;
+type Knobs = ReturnType<typeof knob>;
 
-const present = (w: World, p: Person) => alive(p) && !p.journey && !(p.secluded && p.secluded.until > w.year);
+/** How much an acquaintance counts, for letting the least go: nothing for the dead. */
+function strength(w: World, b: Bond, fade: number): number {
+  if (w.people[b.id].died >= 0) return -1;
+  const gone = fadeSince(b, w.year, fade);
+  return Math.max(0, Math.abs(b.warmth) - gone) + Math.max(0, b.trust - gone);
+}
 
-function grow(w: World, T: Tuning, a: Person, b: Person, fit: number): void {
-  const K = knob(T);
+function grow(w: World, K: Knobs, a: Person, b: Person, fit: number): void {
   const list = (a.bonds ??= []);
-  let bond = list.find((x) => x.id === b.id);
-  if (!bond) {
+  let bond: Bond | undefined;
+  for (const x of list) if (x.id === b.id) bond = x;
+  if (bond) {
+    // Bring it up to now first: what faded while they were apart.
+    const gone = fadeSince(bond, w.year, K['bond.fadePerYear']);
+    if (gone > 0) {
+      bond.warmth = bond.warmth > 0 ? Math.max(0, bond.warmth - gone) : Math.min(0, bond.warmth + gone);
+      bond.trust = Math.max(0, bond.trust - gone);
+    }
+  } else {
     bond = { id: b.id, warmth: 0, trust: 0, since: w.year, seen: w.year };
     list.push(bond);
   }
-  bond.warmth = clamp(bond.warmth + fit, -K['bond.cap'], K['bond.cap']);
+  const cap = K['bond.cap'];
+  bond.warmth = clamp(bond.warmth + fit, -cap, cap);
   // Trust grows with each meeting that is not betrayed; the guileful give it more slowly.
-  bond.trust = clamp(bond.trust + div(K['bond.trustPerMeeting'] * (200 - a.personality.guile), 200), 0, K['bond.cap']);
+  bond.trust = clamp(bond.trust + div(K['bond.trustPerMeeting'] * (200 - a.personality.guile), 200), 0, cap);
   bond.seen = w.year;
-  if (list.length > K['bond.max']) trim(list, K['bond.max']);
+  if (list.length > K['bond.max']) letGoWeakest(w, K, list);
 }
 
-function trim(list: Bond[], max: number): void {
-  list.sort((x, y) => strength(y) - strength(x) || x.since - y.since || x.id - y.id);
-  list.length = max;
+/** Let go of the acquaintance that counts least: the dead and the faded first, then the newest, then the highest id. */
+function letGoWeakest(w: World, K: Knobs, list: Bond[]): void {
+  let worst = 0;
+  let least = strength(w, list[0], K['bond.fadePerYear']);
+  for (let i = 1; i < list.length; i++) {
+    const s = strength(w, list[i], K['bond.fadePerYear']);
+    const x = list[i];
+    const y = list[worst];
+    if (s < least || (s === least && (x.since > y.since || (x.since === y.since && x.id > y.id)))) {
+      worst = i;
+      least = s;
+    }
+  }
+  list.splice(worst, 1);
+}
+
+function meetK(w: World, K: Knobs, a: Person, b: Person): void {
+  const fit = K['bond.fitBase'] - div(unlikeness(a, b), K['bond.fitStep']);
+  grow(w, K, a, b, fit);
+  grow(w, K, b, a, fit);
 }
 
 /** Two people meet and spend time together: each warms or cools to the other by how their temperaments fit. */
 export function meet(w: World, T: Tuning, a: Person, b: Person): void {
-  const K = knob(T);
-  const fit = K['bond.fitBase'] - div(unlikeness(a, b), K['bond.fitStep']);
-  grow(w, T, a, b, fit);
-  grow(w, T, b, a, fit);
+  meetK(w, knob(T), a, b);
 }
 
 /**
@@ -233,62 +287,58 @@ export function meet(w: World, T: Tuning, a: Person, b: Person): void {
  * warmly `p` feels: those they like most are seen most, those they dislike hardly at all.
  * `roll` is a uint32. Null if none is at hand.
  */
-function knownAtHand(w: World, p: Person, minAge: number, roll: number): Person | null {
-  const atHand = (x: Person) => x.county === p.county && present(w, x) && w.year - x.born >= minAge;
+function knownAtHand(w: World, K: Knobs, p: Person, roll: number): Person | null {
+  const year = w.year;
+  const minAge = K['bond.minAge'];
+  const fade = K['bond.fadePerYear'];
+  const list = p.bonds!;
+  // Weights by position in the list, 0 for those not at hand: kept in one reused array.
   let total = 0;
-  for (const b of p.bonds!) if (atHand(w.people[b.id])) total += Math.max(1, b.warmth);
+  for (let i = 0; i < list.length; i++) {
+    const b = list[i];
+    const x = w.people[b.id];
+    let warm = 0;
+    if (x.county === p.county && x.died < 0 && !x.journey && year - x.born >= minAge && !(x.secluded && x.secluded.until > year)) {
+      const gone = fadeSince(b, year, fade);
+      warm = b.warmth > 0 ? Math.max(1, b.warmth - gone) : 1;
+    }
+    WEIGHTS[i] = warm;
+    total += warm;
+  }
   if (total === 0) return null;
   let r = Math.floor((roll * total) / 4294967296);
-  for (const b of p.bonds!) {
-    const x = w.people[b.id];
-    if (!atHand(x)) continue;
-    r -= Math.max(1, b.warmth);
-    if (r < 0) return x;
+  for (let i = 0; i < list.length; i++) {
+    r -= WEIGHTS[i];
+    if (WEIGHTS[i] > 0 && r < 0) return w.people[list[i].id];
   }
   return null;
 }
+const WEIGHTS: number[] = [];
 
-/** One other from `list` (which holds `p`), or null if `p` is alone there. */
-function other(list: readonly Person[], p: Person, ...keys: (string | number)[]): Person | null {
+/** One other from `list` (which holds `p`), chosen by `roll` (a uint32), or null if `p` is alone there. */
+function other(list: readonly Person[], p: Person, roll: number): Person | null {
   if (list.length < 2) return null;
-  const k = below(list.length - 1, ...keys);
+  const k = Math.floor((roll * (list.length - 1)) / 4294967296);
   return list[k] === p ? list[list.length - 1] : list[k];
 }
 
 /**
- * The year among others, for everyone at once (`WORLD_XUN.bonds`). First, acquaintances not met
- * for more than a year fade, and those gone or faded are let go. Then each person meets a few
- * people: most often someone they already know who is at hand, otherwise someone of their own
- * house in the same county, now and then anyone from the county. Those away (withdrawn, on the
- * road) meet no one, and the young are not counted yet. Who is where is read once, here, from the
- * state as it is, so a world saved and loaded mid-year meets the same people.
+ * The year among others. Each person meets a few people once a year: most often someone they
+ * already know who is at hand, otherwise someone of their own house in the same county, now and
+ * then anyone from the county. Those away (withdrawn, on the road) meet no one, and the young
+ * are not counted yet. The work is split into `of` slices of the year (`BOND_XUNS`): this one
+ * takes those whose id leaves `slice` over when divided by `of`; anyone at hand may be met. Who
+ * is where is read here, from the state as it is, so a world saved and loaded mid-year meets the
+ * same people.
  */
-export function bondsYear(w: World, T: Tuning): void {
+export function bondsYear(w: World, T: Tuning, slice = 0, of = 1): void {
   const K = knob(T);
   const minAge = K['bond.minAge'];
-  const fade = K['bond.fadePerYear'];
   const year = w.year;
   const here = new Map<number, Person[]>();
   const house = new Map<number, Person[]>();
-  const grown: Person[] = [];
   for (const p of w.living) {
-    if (p.died >= 0) continue;
-    if (p.bonds) {
-      // Fade what was not met, and let go, in place, of the dead and the forgotten.
-      const list = p.bonds;
-      let kept = 0;
-      for (const b of list) {
-        if (year - b.seen >= 2) {
-          b.warmth = b.warmth > 0 ? Math.max(0, b.warmth - fade) : Math.min(0, b.warmth + fade);
-          b.trust = Math.max(0, b.trust - fade);
-        }
-        if (w.people[b.id].died < 0 && (b.warmth !== 0 || b.trust !== 0)) list[kept++] = b;
-      }
-      if (kept === 0) p.bonds = undefined; // not `delete`: that slows every later read of the person
-      else list.length = kept;
-    }
-    if (!present(w, p) || year - p.born < minAge) continue;
-    grown.push(p);
+    if (p.died >= 0 || p.journey || year - p.born < minAge || (p.secluded && p.secluded.until > year)) continue;
     const c = here.get(p.county);
     if (c) c.push(p);
     else here.set(p.county, [p]);
@@ -297,17 +347,23 @@ export function bondsYear(w: World, T: Tuning): void {
     if (h) h.push(p);
     else house.set(key, [p]);
   }
-  for (const p of grown) {
-    const county = here.get(p.county)!;
+  const meetings = K['bond.meetings'];
+  const keep = K['bond.keepPercent'];
+  const strangers = keep + K['bond.strangerPercent'];
+  for (const county of here.values()) {
     if (county.length < 2) continue;
-    for (let i = 0; i < K['bond.meetings']; i++) {
-      const r = below(100, w.seed, 'MEET', year, p.id, i);
-      let q: Person | null = null;
-      if (r < K['bond.keepPercent'] && p.bonds) q = knownAtHand(w, p, minAge, rand(w.seed, 'MEET.KNOWN', year, p.id, i));
-      const stranger = r >= K['bond.keepPercent'] && r < K['bond.keepPercent'] + K['bond.strangerPercent'];
-      if (!q && !stranger) q = other(house.get((p.faction + 1) * 65536 + p.county)!, p, w.seed, 'MEET.HOUSE', year, p.id, i);
-      q ??= other(county, p, w.seed, 'MEET.ANY', year, p.id, i)!;
-      meet(w, T, p, q);
+    for (const p of county) {
+      if (p.id % of !== slice) continue;
+      for (let i = 0; i < meetings; i++) {
+        // One draw says whom to seek; the next chooses among them.
+        const r = Math.floor((rand(w.seed, 'MEET', year, p.id, i) * 100) / 4294967296);
+        const roll = rand(w.seed, 'MEET.WHO', year, p.id, i);
+        let q: Person | null = null;
+        if (r < keep && p.bonds) q = knownAtHand(w, K, p, roll);
+        if (!q && (r < keep || r >= strangers)) q = other(house.get((p.faction + 1) * 65536 + p.county)!, p, roll);
+        q ??= other(county, p, roll)!;
+        meetK(w, K, p, q);
+      }
     }
   }
 }

@@ -195,6 +195,12 @@ Every proposal below preserves exact simulation behaviour ("same answers, less w
 
   **Simulation agent (answered):** Agreed it waits for the owner (your question 1). Before clearing anything I would check who reads the dead: the voice layer (what a speaker remembers of the dead), marks, and family trees. Gzip first costs no history.
 
+### From the simulation side: bonds between people (docs/14)
+
+- **New yearly work on four xuns.** `BOND_XUNS = [4, 13, 22, 31]` in `src/sim/step.ts`: a quarter of the people meet others on each (`bondsYear`, `src/sim/bonds.ts`). It costs about 1.9 ms a year in all, about 0.5 ms on each of those ticks (`npm run bonds`, last line). Three of them (4, 13, 31) are in your `QUIET_XUNS` list in `src/sim/news/witness.ts`; you may want to leave them out so rumour spreading does not land on the same ticks. Nothing breaks if you do not.
+- **A new field on people: `bonds`** (a short list of `{ id, warmth, trust, since, seen }`, at most 12). The dead keep none. It goes into saves as it is. The golden people hash does not include it; if you want drift in it caught, add the count, or the sum of warmth, to `hashWorldParts`.
+- **Speed note for later.** Each meeting costs about 0.5 to 1 µs, mostly reading other people scattered through memory. If it ever matters, the bonds could move into flat number arrays; not worth it now.
+
 ---
 
 ## 4. Decisions and open questions for the owner
