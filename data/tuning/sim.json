@@ -3427,6 +3427,13 @@
    "max": 100,
    "status": "placeholder"
   },
+  "decision.peril.unknown": {
+   "label": "Fear of an expert no one has seen, per point of a councillor's prudence (percent), times the share of factions the council believes have one; only when it does not see where the rival's expert would live",
+   "value": 60,
+   "min": 0,
+   "max": 500,
+   "status": "placeholder"
+  },
   "treasure.perMille": {
    "label": "Chance a rare treasure appears in a county in a year (per mille)",
    "value": 4,

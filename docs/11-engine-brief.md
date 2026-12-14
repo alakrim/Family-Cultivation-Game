@@ -69,6 +69,20 @@ Do them in this order: E1 checks the other three.
 
 **Done when:** the table is in your notes, with at least three proposals ranked by expected saving.
 
+### E5. Compressed saves and a yearly autosave (from the owner's answers)
+
+The owner accepted both recommendations from E3: compress saves rather than drop history, and save automatically once every in-game year.
+
+**What:**
+- `src/engine/save.ts` gains a compressed form: `saveCompressed(w): Promise<Uint8Array>` and `loadCompressed(bytes): Promise<World>`, using the standard `CompressionStream('gzip')` and `DecompressionStream('gzip')`. Node 22 and phone web views both have them: no dependency.
+- An autosave rule the game loop can call after every tick: `autosaveDue(w)` is true once a year, at the year's turn (the first tick of a year). Writing the file is the app's job, later; the engine says when and gives the bytes.
+
+**Tests (`tests/engine/`):** a compressed save loads to the same world (same yearly hashes after 40 more years); `autosaveDue` is true on exactly one tick of each year.
+
+**Measure:** add the compressed size and the time to compress and decompress at years 100 and 300 to `npm run engine:save`.
+
+**Done when:** the tests pass, the numbers are in your notes, and E1 says the world did not change.
+
 ## 3. Not yours (for now)
 
 - **What the map shows,** and who can see a cultivator from where. The owner is working on it ("integrate all cultivators to the map … if they're visible distance from the player or scouts").
@@ -79,5 +93,5 @@ Do them in this order: E1 checks the other three.
 
 | # | Question | Recommendation |
 |---|---|---|
-| 1 | Is a save file of a few megabytes acceptable on a phone, or should the chronicle be trimmed (for example, keep only what someone remembers)? | Measure first (E3), then decide |
-| 2 | Should the game save automatically, and how often? | Every in-game year, at the year's turn. Not built yet |
+| 1 | Is a save file of a few megabytes acceptable on a phone, or should the chronicle be trimmed (for example, keep only what someone remembers)? | **Decided:** compress saves with gzip (about 1.1 MB at year 300, from 9.2 MB) and keep all history (E5). Clearing dead people's unused fields waits until we know who reads the dead |
+| 2 | Should the game save automatically, and how often? | **Decided:** once every in-game year, at the year's turn (E5) |

@@ -110,6 +110,8 @@ interface Situation {
   unrest: number; // the most restless county we hold
   intel: Map<number, Estimate>; // what we believe of each neighbour, looked up once per council
   experts: Map<number, RivalExpert>; // what we believe of the greatest cultivator of each faction we might strike
+  prior: number; // of the factions we know of, the share we believe have an expert (percent)
+  here: Set<number>; // counties our people are in now, and so see
   cultivators: number; // our cultivators past Body Constitution
 }
 
@@ -170,13 +172,19 @@ function score(w: World, T: Tuning, f: Faction, p: Person, o: DecisionOption, s:
   // Experts keep to their cultivation and defend where they live, known to be the seat: a blow
   // elsewhere may not bring them out, so it carries only part of the peril, and no ruin.
   // A rumour weighs less than a sighting; an expert heard to be in seclusion may not come out at all.
+  // Knowing of no expert is not knowing there is none: if we do not see where theirs would live, each
+  // councillor fears what may be there as their prudence bids, as often as they believe experts to be.
   let peril = 0;
   let ruin = 0;
   const ex = (o.kind === 'raid' || o.kind === 'war') && o.target >= 0 ? s.experts.get(o.target) : undefined;
   if (ex) {
     const theirBest = ex.beyond ? Math.max(s.best + 1, t(T, 'duel.minRealm')) : ex.realm;
-    if (theirBest >= t(T, 'duel.minRealm')) {
-      const home = s.fields.get(o.target) === w.factions[o.target].seat;
+    const seat = w.factions[o.target].seat;
+    const home = s.fields.get(o.target) === seat;
+    if (theirBest < t(T, 'duel.minRealm') && !s.here.has(seat)) {
+      peril = div(s.prior * pc(q.prudence, 'decision.peril.unknown'), 100);
+      if (!home) peril = div(peril * t(T, 'decision.peril.away'), 100);
+    } else if (theirBest >= t(T, 'duel.minRealm')) {
       if (s.best < theirBest) peril = t(T, 'decision.peril.outmatched') + pc(q.prudence, 'decision.peril.prudence');
       else if (s.best === theirBest) {
         peril = t(T, 'decision.peril.duel') + pc(q.prudence, 'decision.peril.prudence') + (p.id === s.champion ? t(T, 'decision.peril.self') : 0);
@@ -229,8 +237,8 @@ function score(w: World, T: Tuning, f: Faction, p: Person, o: DecisionOption, s:
   return u + noise;
 }
 
-/** `targets`: the factions we might strike, whose greatest cultivator we weigh. */
-function situation(w: World, T: Tuning, f: Faction, near: number[], targets: number[]): Situation {
+/** `targets`: the factions we might strike, whose greatest cultivator we weigh. `people`: our living members. */
+function situation(w: World, T: Tuning, f: Faction, near: number[], targets: number[], people: Person[]): Situation {
   const powers = new Map<number, number>();
   const intel = new Map<number, Estimate>();
   // Others' strength as we believe it; our own we know.
@@ -241,6 +249,16 @@ function situation(w: World, T: Tuning, f: Faction, near: number[], targets: num
   }
   const experts = new Map<number, RivalExpert>();
   for (const g of targets) if (!experts.has(g)) experts.set(g, expertOf(w, T, f, g, true));
+  // How common we believe experts to be: of the factions we know of, those we remember one in.
+  let known = 0;
+  let great = 0;
+  for (const [id, e] of Object.entries(f.intel ?? {})) {
+    if (w.factions[Number(id)].ended >= 0) continue;
+    known++;
+    if (e.best !== undefined && (e.best === -1 || e.best >= t(T, 'duel.minRealm')) && w.year - (e.bestYear ?? e.year) <= t(T, 'intel.expertYears')) great++;
+  }
+  const here = new Set<number>();
+  for (const p of people) if (!absent(w, p)) here.add(p.county);
   const own = force(w, T, f.id).total;
   let threat = 0;
   for (const g of near) if ((f.relations[g]?.value ?? 0) < 0) threat = Math.max(threat, div(((powers.get(g) ?? 0) - own) * 10, Math.max(1, own)));
@@ -258,7 +276,7 @@ function situation(w: World, T: Tuning, f: Faction, near: number[], targets: num
   const fields = new Map<number, number>();
   for (const g of near) fields.set(g, battlefield(w, T, f, w.factions[g]));
   const cultivators = w.living.filter((x) => x.faction === f.id && alive(x) && x.realm >= 2).length;
-  return { own, losses, shortage: !!f.shortage, powers, prizes, threat: clamp(threat, 0, 10), unrest, best: mineForce.best, champion: champ ? champ.id : -1, fields, intel, experts, cultivators };
+  return { own, losses, shortage: !!f.shortage, powers, prizes, threat: clamp(threat, 0, 10), unrest, best: mineForce.best, champion: champ ? champ.id : -1, fields, intel, experts, prior: known ? div(great * 100, known) : 0, here, cultivators };
 }
 
 /** Run a council: every voice scores every option; the weighted sum decides. */
@@ -267,7 +285,7 @@ export function decide(w: World, T: Tuning, f: Faction): Decision | null {
   if (!people.length) return null;
   const near = neighbours(w, f, people);
   const opts = options(w, T, f, people, near);
-  const s = situation(w, T, f, near, opts.filter((o) => o.kind === 'raid' || o.kind === 'war').map((o) => o.target));
+  const s = situation(w, T, f, near, opts.filter((o) => o.kind === 'raid' || o.kind === 'war').map((o) => o.target), people);
   const key = rand(w.seed, 'COUNCIL', w.year, f.id);
   const seats = council(w, T, f, people);
   const head = actingHead(w, T, f);
@@ -347,7 +365,7 @@ function accepts(w: World, T: Tuning, g: Faction, kind: 'peace' | 'ally', other:
   const people = living(w, g.id);
   if (!people.length) return false;
   const near = neighbours(w, g, people);
-  const s = situation(w, T, g, near, kind === 'peace' ? [other] : []);
+  const s = situation(w, T, g, near, kind === 'peace' ? [other] : [], people);
   s.powers.set(other, believed(w, T, g, other).power);
   const key = rand(w.seed, 'ANSWER', w.year, g.id, other, kind);
   let yes = 0;

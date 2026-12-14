@@ -1,6 +1,6 @@
 # 05: The Simulation Core
 
-> **Status:** Draft 4 for owner review. Since Draft 4 a council knows a rival's greatest cultivator only from what its people saw, what news reached it and what fought against it, and remembers it (§6.1); before, it knew by fame. The year's work is spread over its ticks for in-game smoothness: each person and each faction has a xun of its own (§1, §1.1). Draft 4 adds the heights (§6.1): small gaps between experts of one realm, duels that lay the land waste and wound the winner, and councils that fear a rival's great cultivator. It makes pay real (§4): escort work is limited, and the unpaid leave. It makes land a burden and keeps experts to their cultivation (§6.2). It makes the heights need rare treasures and few seats (§6.3). It checks families by what they can provide (§2.2) and lets people work for a living (§4). People now go into seclusion (doc 06 §3.6), and on journeys to a rare treasure (doc 06 §3.7). Draft 3 added, from the owner's answers, blood and roof in families (§5.4), customs of succession in sects (§5.5), the price of mortal kin (§2.1) and a leader's standing: renown, devotion, plots and coups (§5.6). It re-measures everything. Draft 2 added beliefs about other factions (§5.3) and stewards who hold the land (§4, §5.2). This is the first running version of the living world described in `00-north-star.md` and `02-simulation-architecture.md`. It runs 300 years of a 75-county province in about 11 seconds on the development machine, with no tick much heavier than another (§1.1, §10). Every number is a placeholder in `data/tuning/sim.json`. The numbers in this doc come from `npm run world`, `npm run provision`, `npm run equilibrium`, `npm run leaders`, `npm run succession`, `npm run mercy`, `npm run standing`, `npm run heights`, `npm run land`, `npm run treasures`, `npm run rivals` and `npm run smoothness`.
+> **Status:** Draft 4 for owner review. Since Draft 4 a council knows a rival's greatest cultivator only from what its people saw, what news reached it and what fought against it, remembers it, and fears what it does not know as its councillors' prudence bids (§6.1); before, it knew by fame. The year's work is spread over its ticks for in-game smoothness: each person and each faction has a xun of its own (§1, §1.1). Draft 4 adds the heights (§6.1): small gaps between experts of one realm, duels that lay the land waste and wound the winner, and councils that fear a rival's great cultivator. It makes pay real (§4): escort work is limited, and the unpaid leave. It makes land a burden and keeps experts to their cultivation (§6.2). It makes the heights need rare treasures and few seats (§6.3). It checks families by what they can provide (§2.2) and lets people work for a living (§4). People now go into seclusion (doc 06 §3.6), and on journeys to a rare treasure (doc 06 §3.7). Draft 3 added, from the owner's answers, blood and roof in families (§5.4), customs of succession in sects (§5.5), the price of mortal kin (§2.1) and a leader's standing: renown, devotion, plots and coups (§5.6). It re-measures everything. Draft 2 added beliefs about other factions (§5.3) and stewards who hold the land (§4, §5.2). This is the first running version of the living world described in `00-north-star.md` and `02-simulation-architecture.md`. It runs 300 years of a 75-county province in about 11 seconds on the development machine, with no tick much heavier than another (§1.1, §10). Every number is a placeholder in `data/tuning/sim.json`. The numbers in this doc come from `npm run world`, `npm run provision`, `npm run equilibrium`, `npm run leaders`, `npm run succession`, `npm run mercy`, `npm run standing`, `npm run heights`, `npm run land`, `npm run treasures`, `npm run rivals` and `npm run smoothness`.
 > **Code:** `src/sim/` (see §11 for the file map). **Tests:** `tests/sim-*.test.ts`.
 
 ---
@@ -399,6 +399,7 @@ Before, every council knew every rival's greatest by fame, from the truth. That 
 - **Far beyond us:** an expert known only as "far beyond" counts as outmatched.
 - **How sure:** a sure sighting carries all of the peril; the vaguest rumour still carries half (`decision.peril.doubt`).
 - **In seclusion:** if the council has heard that the expert it fears has withdrawn, only 30% of the peril and ruin is left, more if it is unsure (`decision.peril.withdrawn`). A withdrawn expert does not come out to fight (doc 06 §3.6).
+- **Nothing known (the owner: "attacking will depend on the council personality and risk-tolerance"):** knowing of no expert is not knowing there is none. If the council does not see the rival's seat (none of its people there), each councillor fears what may be there in proportion to their prudence, times how common the council believes experts to be: the share of factions it knows of in which it remembers one (`decision.peril.unknown`, 60% per point of prudence). A rash councillor barely hesitates; a prudent one holds back, more so once the council has seen many experts.
 
 Peril is weighed against everything else: greed, a grudge, an ongoing war. So experts still fight when the reasons are strong enough.
 
@@ -418,19 +419,19 @@ These shares include distant factions known only by rumour. For **neighbours** (
 
 Seclusion is almost never heard of: it is a household's secret, and only outsiders living in the same county may notice (the news layer's rule). So the opening rarely happens. That is for the news agent and the owner to judge (question 9 below).
 
-`npm run heights` runs 12 seeds for 300 years with councils weighing the peril, and again with councils blind to it. Before is the same script with every expert known by fame; the world had changed since Draft 4 (journeys, seclusion), so the first column is the fair comparison:
+`npm run heights` runs 12 seeds for 300 years with councils weighing the peril, and again with councils blind to it. Before is the same script with every expert known by fame; the world had changed since Draft 4 (journeys, seclusion), so the first column is the fair comparison. The last but one column is a stronger fear of the unknown (150% per point of prudence), for comparison:
 
-| | Known by fame (before) | From what was seen and heard (built) | Blind to the peril |
-|---|---|---|---|
-| Faction-years with a Spirit Refinement cultivator or greater | 25,184 | 21,861 | 19,720 |
-| Attacks on such factions, per 100 of their years | 3.0 | 5.2 | 11.2 |
-| …of them by a faction with no one of that realm | 290 | 255 | 595 |
-| Attacks on other factions, per 100 of their years | 22.1 | 21.7 | 24.8 |
-| Duels between experts in battle | 52 | 133 | 205 |
-| …in which the loser died | 12 | 39 | 62 |
-| …in which the winner was wounded | 48 | 129 | 185 |
+| | Known by fame (before) | Seen and heard, no fear of the unknown | Seen and heard, fear of the unknown (built) | Fear of the unknown at 150% | Blind to the peril |
+|---|---|---|---|---|---|
+| Faction-years with a Spirit Refinement cultivator or greater | 25,184 | 21,861 | 23,615 | 24,795 | 19,720 |
+| Attacks on such factions, per 100 of their years | 3.0 | 5.2 | 4.1 | 4.8 | 11.2 |
+| …of them by a faction with no one of that realm | 290 | 255 | 187 | 176 | 595 |
+| Attacks on other factions, per 100 of their years | 22.1 | 21.7 | 18.4 | 15.1 | 24.8 |
+| Duels between experts in battle | 52 | 133 | 113 | 151 | 205 |
+| …in which the loser died | 12 | 39 | 35 | 46 | 62 |
+| …in which the winner was wounded | 48 | 129 | 111 | 143 | 185 |
 
-Deterrence still works: a faction with an expert is attacked about half as often as if no one feared it. But it works less than when everyone knew the truth. Councils that do not know of an expert, or believe them weaker, attack and meet them: duels in battle are 2.5 times as many, one in 27 years in each world. Most strikes on an expert's faction come from a council that believed it had none (45 of 54 by a council with an expert of the same realm, in a probe over 6 seeds and 200 years, before the memory). This is the mystery working: the strong are not known by everyone, and the ignorant pay for it. Whether it is too much is question 9 below. Experts still fight each other more often over treasures (§6.3).
+Deterrence still works: a faction with an expert is attacked well under half as often as if no one feared it. But it works less than when everyone knew the truth. Councils that do not know of an expert, or believe them weaker, attack and meet them: duels in battle are about twice as many, one in 32 years in each world. Before the fear of the unknown, most strikes on an expert's faction came from a council that believed it had none (45 of 54 by a council with an expert of the same realm, in a probe over 6 seeds and 200 years). This is the mystery working: the strong are not known by everyone, and the rash pay for it. A stronger fear of the unknown (150%) quiets the lower world too much: attacks on factions with no expert fall by a third, against the owner's wish that the world below Foundation be the more chaotic one. Experts still fight each other more often over treasures (§6.3).
 
 **How many experts.** In "Crimson Winter" (`npm run world`), 37 people are at Spirit Refinement at year 300, among about 840 cultivators. The owner judged that rare enough: Spirit Refinement is not to be thinned out. What the heights need (rare items, few seats) is to give experts something to want and fight over, not to cut their number.
 
@@ -540,18 +541,18 @@ A simulated world can die in three ways: it **stagnates** (nothing happens), it 
 
 | Measure | Century 1 | Century 2 | Century 3 |
 |---|---|---|---|
-| Factions alive | 8 / 12 / 17 | 7 / 11 / 20 | 9 / 14 / 27 |
-| Of them families | 3 / 6 / 11 | 1 / 5 / 15 | 1 / 4 / 19 |
-| Largest faction's share of counties (%) | 17 / 22 / 30 | 24 / 33 / 41 | 26 / 36 / 57 |
-| Wars declared | 20 / 24 / 32 | 12 / 28 / 35 | 5 / 21 / 42 |
-| Counties changing hands | 33 / 48 / 61 | 16 / 42 / 54 | 9 / 35 / 68 |
-| New factions (schisms, foundings) | 1 / 2 / 6 | 1 / 8 / 14 | 1 / 7 / 15 |
-| Factions ended | 3 / 9 / 11 | 2 / 6 / 14 | 0 / 5 / 15 |
-| People alive | 411 / 561 / 1013 | 455 / 818 / 1206 | 455 / 862 / 946 |
-| Changes of leader | 13 / 26 / 36 | 9 / 16 / 31 | 4 / 14 / 37 |
+| Factions alive | 7 / 12 / 16 | 7 / 14 / 22 | 8 / 16 / 32 |
+| Of them families | 3 / 7 / 11 | 2 / 7 / 14 | 1 / 6 / 25 |
+| Largest faction's share of counties (%) | 20 / 25 / 30 | 24 / 36 / 42 | 21 / 37 / 53 |
+| Wars declared | 19 / 22 / 34 | 7 / 22 / 38 | 9 / 23 / 37 |
+| Counties changing hands | 28 / 43 / 61 | 10 / 43 / 57 | 14 / 29 / 48 |
+| New factions (schisms, foundings) | 1 / 3 / 8 | 3 / 8 / 17 | 0 / 7 / 22 |
+| Factions ended | 3 / 9 / 11 | 3 / 7 / 11 | 1 / 4 / 12 |
+| People alive | 367 / 571 / 1079 | 512 / 723 / 1313 | 513 / 773 / 1318 |
+| Changes of leader | 16 / 29 / 37 | 2 / 20 / 32 | 6 / 16 / 46 |
 | Highest realm alive | 4 / 4 / 4 | 4 / 4 / 4 | 4 / 4 / 4 |
 
-**Result:** of the 36 centuries, none stagnated, none collapsed (fewer than 4 factions or 150 people), and none ended under a great power holding 60% of the land; the most any faction held was 57%. This is with councils that know a rival's expert only from evidence (§6.1). Against the run before it, with experts known by fame: a few fewer factions in the third century (median 14 against 16), more wars in the first two centuries (24 and 28 against 25 and 15), fewer people (862 against 944), and the largest share up to 57% from 48%. With news but no memory, one century did end under a hegemon (64%); the memory removed it. It is also with journeys (doc 06 §3.7), on roads a little faster for higher realms, and with the heir or the elders acting for a leader away for years (§5.1). Experts travel to a treasure, are away from their people while they do, and meet rivals only at the place. One seed ended its third century with no families left, and another with 25: families are fragile when poor (§2.2). The clock and each new rule change each seed's history, so single seeds move; the ranges hold. Earlier, life moving temperament (doc 06 §3.1) made the later centuries livelier and removed a stagnant century (seed "Equilibrium 10", years 100–199, eight powers deterring one another). No one reaches Yang Spirit within 300 years in any seed. Compared with Draft 3 (same script):
+**Result:** of the 36 centuries, none stagnated, none collapsed (fewer than 4 factions or 150 people), and none ended under a great power holding 60% of the land; the most any faction held was 53%. This is with councils that know a rival's expert only from evidence, and fear the unknown by their prudence (§6.1). Against the run with experts known by fame: as many factions in the third century (median 16), more wars in the later centuries (median 22 and 23 against 15 and 17), fewer people (773 against 944), and the largest share up to 53% from 48%. With news but no memory, one century did end under a hegemon (64%); the memory removed it. With memory but no fear of the unknown, the most was 57%. It is also with journeys (doc 06 §3.7), on roads a little faster for higher realms, and with the heir or the elders acting for a leader away for years (§5.1). Experts travel to a treasure, are away from their people while they do, and meet rivals only at the place. One seed ended its third century with no families left, and another with 25: families are fragile when poor (§2.2). The clock and each new rule change each seed's history, so single seeds move; the ranges hold. Earlier, life moving temperament (doc 06 §3.1) made the later centuries livelier and removed a stagnant century (seed "Equilibrium 10", years 100–199, eight powers deterring one another). No one reaches Yang Spirit within 300 years in any seed. Compared with Draft 3 (same script):
 - **More factions.** A median of 19 factions in the third century, against 12. A small house faces only the part of a great sect's strength that can reach it (§6.2).
 - **More families than in Draft 3.** A median of 5 in the third century, against 3, though poor, landless families now fade (§2.2).
 - **About as much war.** Median wars per century 27 / 15 / 21, against 28 / 19 / 15. Experts deter attacks on their homes (§6.1), stay out of border fights, and fight each other over treasures instead (§6.3).
@@ -695,4 +696,4 @@ Under hawkish leaders, the same factions in the same worlds declare nearly 4 tim
 
 | # | Question | Options |
 |---|---|---|
-| 9 | Councils now know a rival's expert only from evidence (§6.1). Not knowing, they attack more and meet experts in battle 2.5 times as often (133 duels in 3,600 world-years, against 52). Is that the world you want? | **A.** Yes: the ignorant pay; the strong are not known to all. **B.** The prudent fear what they do not know: a council that knows little of a rival assumes some peril, more the more prudent it is. **C.** Great experts are better known: their breakthroughs are seen from farther away (a request to the news agent). Seclusion is also almost never heard of, so the "opening" it gives is rare; should it leak more (in-laws, guests, envoys)? |
+| 9 | Councils now know a rival's expert only from evidence (§6.1). Not knowing, they attack more and meet experts in battle more often. Is that the world you want? | **Answered:** "Attacking will depend on the council personality and risk-tolerance": **built** as the fear of the unknown, by prudence (§6.1). And "refinement experts breakthrough should be seen, unless the expert (himself, family, sect, etc) actively tried to hide it, with talismans, formations, etc. Normally, it's just seen": **asked of the news agent** (`docs/news-notes.md` §12); hiding waits for talismans and formations to exist. Still open: seclusion is almost never heard of, so the "opening" it gives is rare. Should it leak more (in-laws, guests, envoys)? |

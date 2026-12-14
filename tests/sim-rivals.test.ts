@@ -145,3 +145,38 @@ test('a council remembers a rival\'s expert after the talk has stopped, until it
   hear(w, f, q, 'death.old', -1, 80);
   assert.notEqual(expertOf(w, T, f, g.id).person, q.id, 'heard to be dead');
 });
+
+test('knowing of no expert is not knowing there is none: the prudent fear it more, unless they see the seat', () => {
+  const w = createWorld('Heights Test C');
+  runYears(w, 15);
+  const blind = { ...T, 'decision.peril.unknown': 0 };
+  let checked = 0;
+  for (const f of w.factions) {
+    if (f.ended >= 0) continue;
+    const first = decide(w, T, f);
+    const war = first?.chosen && Object.keys(first.votes[0]?.scores ?? {}).find((l) => l.startsWith('make war on '));
+    if (!war) continue;
+    const g = w.factions.find((x) => war === `make war on ${x.name}`)!;
+    if (expertOf(w, T, f, g.id).realm >= t(T, 'duel.minRealm') || expertOf(w, T, f, g.id).beyond) continue;
+    if (grown(w, f).some((p) => p.county === g.seat)) continue;
+    // The council remembers an expert in some other faction it knows of: experts exist.
+    const other = Number(Object.keys(f.intel ?? {}).find((id) => Number(id) !== g.id));
+    if (Number.isNaN(other)) continue;
+    const memory = structuredClone(f.intel);
+    const votes = (tuning: typeof T) => {
+      f.intel = structuredClone(memory);
+      f.intel![other] = { ...f.intel![other], best: 5, bestPerson: -1, bestSure: 100, bestYear: w.year };
+      return decide(w, tuning, f)!.votes;
+    };
+    const afraid = votes(T);
+    const unafraid = votes(blind);
+    const fear = afraid.map((v, i) => ({ prudence: w.people[v.person].personality.prudence, fear: unafraid[i].scores[war] - v.scores[war] }));
+    for (const x of fear) assert.ok(x.fear >= 0, 'fear only ever holds back');
+    fear.sort((a, b) => a.prudence - b.prudence);
+    assert.ok(fear[fear.length - 1].fear >= fear[0].fear, `the most prudent fear most: ${JSON.stringify(fear)}`);
+    assert.ok(fear.some((x) => x.fear > 0), 'someone is afraid');
+    f.intel = memory;
+    checked++;
+  }
+  assert.ok(checked >= 1, `checked ${checked} councils`);
+});

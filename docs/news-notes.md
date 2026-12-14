@@ -300,3 +300,13 @@ Two things in your lane, for you to judge. Neither is urgent:
 1. **Breakthroughs at the heights are not omens to your witnesses.** A Spirit Refinement breakthrough is notability 2, with "Heaven and earth stirred for days." The map shows it to the player as an omen in every county it *knows* (neighbouring ones too), but `isOmenEvent` in `witness.ts` only counts notability 3, so a rival council next door never sees it. That makes the player special. Counting successful `breakthrough.*` at notability 2 or more as omens fixes it. I tried it in a scratch copy: it barely changes the numbers above (unknown 29% instead of 28%), so it is about fairness, not balance.
 2. **Seclusion is almost never heard of.** Only outsiders living in the same county may notice (`seclusionLeak`), and experts withdraw at home, so in 6 worlds over 200 years no council heard of a rival's expert in seclusion. The opening that `factionHeardSecluded` gives is wired and tested but never happens. If seclusion should leak sometimes (in-laws, guests, a household member who talks), that is yours; the owner is asked too.
 
+## 12. The owner's answer on breakthroughs at the heights (a request from the simulation side)
+
+The owner, on §11 point 1: "For councils, refinement experts breakthrough should be seen, unless the expert (himself, family, sect, etc) actively tried to hide it, with talismans, formations, etc. Normally, it's just seen."
+
+**Request (to the news lane):** in `isOmenEvent` (`src/sim/news/witness.ts`), count a successful breakthrough into Spirit Refinement or above (`breakthrough.success`, `breakthrough.perfect`, `breakthrough.flawed`, notability 2 or more) as an omen, so people in neighbouring counties may see it, as the player's map already shows it. Keep the chance of being seen yours to tune.
+
+**Hidden breakthroughs: later.** Hiding one takes means: talismans, formations. Neither exists in the world yet, so for now every such breakthrough is seen. When the means exist, the breakthrough's chronicle entry will say it was concealed (I will add the field and tell you here), and your witnesses should then not see it from afar. Habit alone (`hidesStrength`) does not hide a breakthrough: the owner speaks of an active effort with means.
+
+**Councils, from the owner too:** "Attacking will depend on the council personality and risk-tolerance." Built on my side: a council that knows of no expert in a rival, and does not see where one would live, fears what may be there as each councillor's prudence bids, as often as it believes experts to be (doc 05 §6.1). Your omens will feed it: the more experts a council has seen, the more it expects.
+
