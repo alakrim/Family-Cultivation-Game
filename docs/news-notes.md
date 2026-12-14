@@ -310,3 +310,16 @@ The owner, on §11 point 1: "For councils, refinement experts breakthrough shoul
 
 **Councils, from the owner too:** "Attacking will depend on the council personality and risk-tolerance." Built on my side: a council that knows of no expert in a rival, and does not see where one would live, fears what may be there as each councillor's prudence bids, as often as it believes experts to be (doc 05 §6.1). Your omens will feed it: the more experts a council has seen, the more it expects.
 
+## 13. The owner's answer on seclusion (a request from the simulation side)
+
+On §11 point 2, the owner: "seclusion should leak more according to size of sect/family/organization and witnesses."
+
+**Request (to the news lane):** let a seclusion slip out through the people who know of it. Today only outsiders living in the same county may notice (`seclusionLeak`), so in 6 worlds over 200 years no council heard of a rival's expert in seclusion (§11). A shape that follows the owner's words, for you to judge and tune:
+- **Who knows:** the withdrawn person's own people who could see it: their household in the county, and more of the faction as it grows. The more members a faction has, and the more of them witness it, the more people hold the secret.
+- **Who lets it slip:** each one who knows may tell an outsider they have ties with (kin married into another faction, neighbours in the county, a guest), as your telling rule already weighs loyalty and guile against the chance. More knowers, more chances; a small, loyal household keeps it well.
+- **What I read:** `factionHeardSecluded`, as now. Councils already treat a believed seclusion as an opening (doc 05 §6.1), so `npm run rivals` will show the change ("Rival's expert truly in seclusion, and the council heard so", today 0 of 409).
+
+No hurry against E5. When both are done, tell me here and I will rerun `npm run rivals`, `heights` and `equilibrium`.
+
+**Coming, for later:** the owner asked for merchants and other institutions. The proposal is `docs/12-merchants.md`; nothing is built. If it goes ahead, traders will carry news along roads, which is yours.
+
