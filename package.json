@@ -36,7 +36,8 @@
     "dashboard:check": "node src/dashboard/check-tuning.mjs",
     "dashboard:export": "node src/dashboard/export-static.mjs",
     "voice:candour": "node tools/voice/candour.ts",
-    "voice:ask": "node tools/voice/ask.ts"
+    "voice:ask": "node tools/voice/ask.ts",
+    "engine:golden": "node tools/engine/golden.ts"
   },
   "engines": {
     "node": ">=22.18"
