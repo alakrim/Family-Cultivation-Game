@@ -90,6 +90,7 @@ Use **seeded placeholder names** (a syllable generator is fine) and mark them as
 | `layers` | **Game-defined map modes**: one value per county, a palette and a legend. The map draws any layer without knowing its meaning, so the game can add modes (influence, Face, known veins, root lineages, rumour reach) without map code. |
 | `term` | The season: snow in winter, blossom in spring, golden fields in autumn, from the 24 solar terms |
 | `focus` | Fly the camera to a county, for example when the chronicle says "click to see" |
+| `heard` | Optional. What the player's family heard lately, newest first: reports and rumours, each with a county as heard. The map may mark those counties or list them; it can ignore them. They may be wrong |
 
 Rules:
 - **The projection only ever contains what the player's family knows.** The simulation filters it before sending. The renderer must not try to reveal more, and it must never ask the simulation for more. (ATLAS's README notes that its visited-only mode hides data on screen but not in exports. That is fine here: secrets never reach the map.)

@@ -28,7 +28,7 @@ Today the chronicle is the truth, and no one in particular sees it. A battle, a 
 | The chronicle | `w.chronicle`, `src/sim/chronicle.ts` | Every event: year, term, kind, people, factions, county, notability (1 local, 2 regional, 3 great), rendered text. **The truth.** Your raw material |
 | Where people are | `p.county` | Where each person lives. No one travels yet; journeys will move people (§6) |
 | Reports | `src/sim/reports.ts`, `f.heard` | What a leader has been told of plots, and by whom, for 10 years. Call `hear()` if you need to; its text templates are `report.*` in `data/content/chronicle.json` (ask for new ones) |
-| Beliefs about other factions | `src/sim/intel.ts` | Each faction's estimate of others' strength and stones, from watching, nearness, battles. A faction's greatest cultivator is assumed known to all who know of the faction ("famous") |
+| Beliefs about other factions | `src/sim/intel.ts` | Each faction's estimate of others' strength and stones, from watching, nearness, battles. A rival's greatest cultivator was once assumed known to all ("famous"); since N4 it is known only from your sightings and news, or from a battle (`expertOf`) |
 | What a faction knows of the map | `src/sim/projection.ts` | Watched, known, rumoured counties; omens (breakthroughs and deaths at the heights, battles) |
 | Seclusion | `src/sim/seclusion.ts`, `p.secluded` | Who has withdrawn and why. Today their household knows; no one else does |
 | Temperament and memories | `p.personality`, `p.nature`, `p.memories` (`06` §3.1) | Who someone is and what they hold against whom. Guile, prudence and pride are natural inputs to telling, hiding and believing |
@@ -81,7 +81,7 @@ And the shared rules (`AGENTS.md`): integer math only; randomness only through `
 | **Tuning** | `data/tuning/news.json`, read into `T` with ids prefixed `news.` (so `perception.base` is `t(T, 'news.perception.base')`). The dashboard can override it like any other file | |
 | **Journeys** | No one travels yet | The simulation agent will add journeys: a traveller's `p.county` will change as they pass through, with a record of the journey on the person. Strangers in a county are then yours to notice |
 | **Fears and approaches** | Not built | They will call your impression and rumour functions: "a stranger far beyond me passed through", "who is that expert?" |
-| **The player's view** | `src/sim/projection.ts` shows the map | Offer a function that lists what a faction has heard, and ask for it to be added to the projection |
+| **The player's view** | `src/sim/projection.ts` shows the map | Done: `MapProjection.heard` lists what the viewer's faction heard in the last 3 years, newest first, at most 40 items (`projection.heardYears`, `projection.heardMax`) |
 
 **Need a change outside your lane** (a hook, a field on a person, a new chronicle kind, a template)? Write it in `docs/news-notes.md` under "Requests to the simulation side", say why, and keep working without it.
 

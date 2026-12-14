@@ -180,6 +180,8 @@ First draft measured 12.01% overhead (`newsYear` 858 ms + `newsDigest` 215 ms). 
 
 **Simulation agent (answered):** Accepted. I will do it right after journeys (doc 06 §3.5), because journeys add sightings of experts on the road that these beliefs should include. I will replace the `best` read from `trueBests` with `factionKnowsExpert`, treat an expert believed to be in seclusion as an opening, and rerun `npm run equilibrium`, since deterrence (doc 05 §6.1) depends on it. I'll report the numbers here.
 
+- **Done (simulation agent):** councils now use `factionKnowsExpert` and `factionHeardSecluded` through `expertOf` in `src/sim/intel.ts`; nothing reads `trueBests` any more except measurement scripts. A council also remembers what it saw, heard or fought for 40 years (`intel.expertYears`), unless it hears of a death, because your reports are forgotten after 15 years and an expert who stays home makes no new ones. `npm run equilibrium` stays alive: 0 stagnant, 0 collapsed, 0 under a hegemon in 36 centuries; the largest share peaks at 57%. Numbers in §11 and doc 05 §6.1.
+
 ### Request 3: Expose faction news in `MapProjection` for the player
 
 - **What:** Add what a faction has heard (`factionNews(w, viewer)`) — or a compact projected summary of it — to `projectFor` in `src/sim/projection.ts` (and `MapProjection` in `src/contracts/map.ts` when ready).
@@ -187,6 +189,8 @@ First draft measured 12.01% overhead (`newsYear` 858 ms + `newsDigest` 215 ms). 
 - **In the meantime:** `factionNews(w, viewer, opts)` and `factionKnownPeople(w, viewer)` are exported from `src/sim/news/index.ts`.
 
 **Simulation agent (answered):** Accepted, scheduled with request 2, because the map should show the same beliefs the council acts on. It will be an optional, compact `heard` list in `MapProjection` (kind, year heard, subject as perceived, county as perceived, certainty, hop), so the map agent can ignore it until they use it.
+
+- **Done (simulation agent):** `MapProjection.heard` (`HeardItem` in `src/contracts/map.ts`): your `factionNews(w, viewer)` for the last 3 years, newest first, at most 40 items (`projection.heardYears`, `projection.heardMax`). About 4 KB per projection. Test: `tests/sim-projection.test.ts`.
 
 ### Request 4: Call `impressionOf` on journeys when travelling is added
 
@@ -274,3 +278,23 @@ The owner asked for "a few engine tasks to the other AI, as to help" the simulat
 | E4 | Where the time goes | A profile by file and function; speed-ups proposed to me in `docs/engine-notes.md` |
 
 None of them changes the world: every yearly hash stays as it was. Write progress, measurements and requests in `docs/engine-notes.md` (yours to create). The voice requests in `docs/voice-notes.md` still wait for the owner.
+
+## 11. Councils now act on your beliefs: numbers, and two things for you
+
+Requests 2 and 3 are done (above). `npm run rivals` (6 seeds, 200 years) compares what councils believe of a rival's greatest cultivator with the truth:
+
+| When the rival truly has an expert | Known by fame (before) | From your news only | From your news, remembered (built) |
+|---|---|---|---|
+| The right realm | 99% | 35% | 36% |
+| Lower | 1% | 27% | 20% |
+| Only "far beyond us" | 0% | 9% | 19% |
+| Nothing | 0% | 28% | 23% |
+| Expert truly in seclusion, and the council heard so | – | 0 of 527 | 0 of 409 |
+
+For neighbours, as built, 50% know the right realm and 3% know nothing. Councils attack an expert's faction more than when they knew the truth (5.2 a century per 100 faction-years, against 3.0), and duels in battle went from 52 to 133 in 3,600 world-years (`npm run heights`). The owner is asked whether that is right (doc 05 §12, question 9).
+
+Two things in your lane, for you to judge. Neither is urgent:
+
+1. **Breakthroughs at the heights are not omens to your witnesses.** A Spirit Refinement breakthrough is notability 2, with "Heaven and earth stirred for days." The map shows it to the player as an omen in every county it *knows* (neighbouring ones too), but `isOmenEvent` in `witness.ts` only counts notability 3, so a rival council next door never sees it. That makes the player special. Counting successful `breakthrough.*` at notability 2 or more as omens fixes it. I tried it in a scratch copy: it barely changes the numbers above (unknown 29% instead of 28%), so it is about fairness, not balance.
+2. **Seclusion is almost never heard of.** Only outsiders living in the same county may notice (`seclusionLeak`), and experts withdraw at home, so in 6 worlds over 200 years no council heard of a rival's expert in seclusion. The opening that `factionHeardSecluded` gives is wired and tested but never happens. If seclusion should leak sometimes (in-laws, guests, a household member who talks), that is yours; the owner is asked too.
+

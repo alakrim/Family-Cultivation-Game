@@ -6,11 +6,12 @@
 // anyone else, since the player's faction is a faction like the others.
 
 import type { World } from './types.ts';
-import type { Knowledge, MapLayer, MapProjection, Mover, Omen, ProjectedFaction, ProjectedSettlement, RelationKind } from '../contracts/map.ts';
+import type { HeardItem, Knowledge, MapLayer, MapProjection, Mover, Omen, ProjectedFaction, ProjectedSettlement, RelationKind } from '../contracts/map.ts';
 import { div } from './util.ts';
 import { t, type Tuning, DEFAULT_SIM_TUNING } from './tuning.ts';
 import { ELEMENTS } from './people.ts';
 import { roadOf } from './journeys.ts';
+import { factionNews } from './news/index.ts';
 
 const WATCHED: Knowledge = 3;
 const KNOWN: Knowledge = 2;
@@ -129,6 +130,24 @@ export function projectFor(w: World, viewer: number, T: Tuning = DEFAULT_SIM_TUN
     if (road) movers.push({ id: p.id, kind: 'cultivator', faction: own ? viewer : null, path: road.path, progress: road.progress });
   }
 
+  // What we heard lately (news.ts): the same reports and rumours our council weighs, wrong or not.
+  const heard: HeardItem[] = factionNews(w, viewer, { sinceYear: w.year - t(T, 'projection.heardYears') })
+    .slice(0, t(T, 'projection.heardMax'))
+    .map((n) => ({
+      id: n.id,
+      kind: n.kind,
+      year: n.year,
+      heard: n.heardYear,
+      county: n.county >= 0 ? n.county : null,
+      person: n.subjectPerson >= 0 ? n.subjectPerson : null,
+      faction: n.subjectFaction >= 0 ? n.subjectFaction : null,
+      realm: n.perceivedRealm >= 0 ? n.perceivedRealm : null,
+      farBeyond: n.farBeyond,
+      certainty: n.certainty,
+      hops: n.hops,
+      text: n.text,
+    }));
+
   // Layers the game defines; the map draws them without knowing what they mean.
   const ours = w.factions[viewer].relations;
   const layers: MapLayer[] = [
@@ -165,5 +184,5 @@ export function projectFor(w: World, viewer: number, T: Tuning = DEFAULT_SIM_TUN
     },
   ];
 
-  return { year: w.year, term: div((w.tick % 36) * 2, 3), owners, factions, relations, settlements, movers, omens, knowledge, layers, focus: null };
+  return { year: w.year, term: div((w.tick % 36) * 2, 3), owners, factions, relations, settlements, movers, omens, knowledge, layers, heard, focus: null };
 }

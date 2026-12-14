@@ -171,7 +171,7 @@ export function battle(w: World, T: Tuning, a: Faction, d: Faction, county: numb
   const defend = Math.max(1, div(D.total * home, 100) + allyPower(w, T, d, a.id));
   const aChance = div(attack * 1000, attack + defend);
   const won = rand(w.seed, 'BATTLE/roll', key) % 1000 < aChance;
-  learnFromBattle(w, a, d, A.total, D.total, aBest, dBest);
+  learnFromBattle(w, a, d, A.total, D.total, aBest, dBest, T);
   const attackerDead = casualties(w, T, A, !won, D, d.id, county, key);
   const defenderDead = casualties(w, T, D, won, A, a.id, county, key + 1);
   acclaimBattle(T, a, d, won, kind, aChance, attackerDead, defenderDead);

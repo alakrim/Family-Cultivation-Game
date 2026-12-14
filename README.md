@@ -56,6 +56,7 @@ npm run temper                    # how far life moves temperament, and what it 
 npm run wants                     # what people want and fear, by realm, age and temperament
 npm run seclusion                 # who withdraws, why, and what it costs their people
 npm run journeys                  # who sets out, what they find, who they meet on the way
+npm run rivals                    # what councils believe of rival experts, and the blows they strike
 npm run smoothness                # how evenly a year's work is spread over its ticks
 npm run ai:check                  # does the language model answer? (a key in .env; docs/10)
 npm test                          # pins lethality, determinism, world laws and the simulation core

@@ -37,3 +37,25 @@ test('a projection is plain data and the same every time', () => {
   assert.equal(a, JSON.stringify(projectFor(w, v)));
   assert.deepEqual(JSON.parse(a).knowledge, knowledgeOf(w, v));
 });
+
+test('the map is told what its faction heard, and nothing more', async () => {
+  const { factionNews } = await import('../src/sim/news/index.ts');
+  const { DEFAULT_SIM_TUNING: T, t } = await import('../src/sim/tuning.ts');
+  let some = 0;
+  for (const v of viewers) {
+    const m = projectFor(w, v);
+    const news = factionNews(w, v);
+    const ids = new Set(news.map((n) => n.id));
+    assert.ok((m.heard ?? []).length <= t(T, 'projection.heardMax'));
+    let last = Infinity;
+    for (const h of m.heard ?? []) {
+      assert.ok(ids.has(h.id), 'only what this faction heard');
+      assert.ok(h.heard >= w.year - t(T, 'projection.heardYears'), 'only lately');
+      assert.ok(h.heard <= last, 'newest first');
+      last = h.heard;
+      assert.ok(h.certainty >= 0 && h.certainty <= 100 && h.hops >= 0);
+    }
+    some += (m.heard ?? []).length;
+  }
+  assert.ok(some > 0, 'someone heard something');
+});

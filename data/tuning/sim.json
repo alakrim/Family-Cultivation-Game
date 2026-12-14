@@ -2772,6 +2772,20 @@
    "max": 50,
    "status": "placeholder"
   },
+  "projection.heardYears": {
+   "label": "Years of heard news the map is given (the player's faction only hears what its people saw or were told)",
+   "value": 3,
+   "min": 0,
+   "max": 50,
+   "status": "placeholder"
+  },
+  "projection.heardMax": {
+   "label": "Most heard items the map is given at once, newest first",
+   "value": 40,
+   "min": 0,
+   "max": 500,
+   "status": "placeholder"
+  },
   "intel.watched": {
    "label": "Error in judging the strength and wealth of a faction we watch closely (± percent)",
    "value": 10,
@@ -2796,6 +2810,13 @@
   "intel.rumourStale": {
    "label": "Years before a rumour replaces an older, better estimate",
    "value": 10,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "intel.expertYears": {
+   "label": "Years a faction keeps believing in a rival's greatest cultivator after it last saw them, heard of them or fought them (unless it hears they died)",
+   "value": 40,
    "min": 0,
    "max": 100,
    "status": "placeholder"
@@ -3388,6 +3409,20 @@
   "decision.peril.away": {
    "label": "Share of the peril left when the fight would not be where the rival's expert lives (percent)",
    "value": 25,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "decision.peril.doubt": {
+   "label": "Share of the peril a council still feels from the vaguest rumour of a rival's expert (percent); a sure sighting carries all of it",
+   "value": 50,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "decision.peril.withdrawn": {
+   "label": "Share of the peril left when the rival's expert is surely heard to be in seclusion (percent); less sure, more is left",
+   "value": 30,
    "min": 0,
    "max": 100,
    "status": "placeholder"

@@ -141,6 +141,26 @@ export interface Omen {
   intensity: number; // 1..3
 }
 
+/**
+ * Something the player's faction has heard: seen by its own people (hops 0) or passed on as
+ * rumour. It is what reached them, not what happened: the realm, the place, even the person
+ * may be wrong. The same list a council weighs (news.ts), newest first.
+ */
+export interface HeardItem {
+  id: number; // stable for the world's life
+  kind: string; // what happened, as heard: "breakthrough.4", "duel.high", "secluded", "journey.passed"…
+  year: number; // when it is said to have happened
+  heard: number; // the year it reached us
+  county: number | null; // where it is said to have happened
+  person: number | null; // whom it is about, if named
+  faction: number | null; // whose they are; may be a faction not in `factions`
+  realm: number | null; // the realm they seemed to be, 0..6; null if unknown
+  farBeyond: boolean; // seemed far beyond the one who saw them
+  certainty: number; // 0..100
+  hops: number; // 0 seen by our own people; more is hearsay
+  text: string; // as it was told
+}
+
 /** What the player's faction knows about each county. */
 export type Knowledge = 0 | 1 | 2 | 3; // 0 unknown (black) · 1 rumoured · 2 known · 3 watched now
 
@@ -168,6 +188,7 @@ export interface MapProjection {
   omens: Omen[];
   knowledge: Knowledge[]; // per county
   layers: MapLayer[];
+  heard?: HeardItem[]; // what we heard lately, newest first; optional for the renderer
   focus?: { county: number } | null; // a request to fly the camera somewhere
 }
 
