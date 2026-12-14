@@ -7,13 +7,12 @@
 // only. The files on disk are never touched. Unknown files or ids, and values that
 // are not integers, throw: a typo must not pass silently as the saved value.
 
-import { readFileSync } from 'node:fs';
-
 export const TUNING_FILES = ['sim', 'roots', 'breakthrough', 'laws', 'knowledge', 'news', 'voice'];
 export const OVERRIDES_ENV = 'CULTIVATION_TUNING_OVERRIDES';
 
-const path = typeof process !== 'undefined' ? process.env[OVERRIDES_ENV] : undefined;
-const overrides = path ? JSON.parse(readFileSync(path, 'utf8')) : {};
+// Only in Node, and only when the variable is set: a browser has no process and reads no files.
+const path = typeof process !== 'undefined' ? process.env?.[OVERRIDES_ENV] : undefined;
+const overrides = path ? JSON.parse(process.getBuiltinModule('node:fs').readFileSync(path, 'utf8')) : {};
 for (const name of Object.keys(overrides)) if (!TUNING_FILES.includes(name)) throw new Error(`tuning override: unknown file "${name}" (use: ${TUNING_FILES.join(', ')})`);
 
 /** A parsed tuning file with this run's overrides applied to its values. */

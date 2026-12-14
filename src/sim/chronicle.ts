@@ -1,11 +1,12 @@
 // The chronicle: the append-only log of what happened (docs/02 §8). Text comes
 // from templates in data/content/chronicle.json; content, never plot.
 
-import { readFileSync } from 'node:fs';
 import type { ChronicleEvent, World } from './types.ts';
 import { fullName } from './people.ts';
 
-const TEMPLATES: Record<string, string> = JSON.parse(readFileSync(new URL('../../data/content/chronicle.json', import.meta.url), 'utf8')).templates;
+import chronicle from '../../data/content/chronicle.json' with { type: 'json' };
+
+const TEMPLATES: Record<string, string> = chronicle.templates;
 
 export interface Record_ {
   people?: number[];

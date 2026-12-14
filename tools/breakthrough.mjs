@@ -12,10 +12,11 @@
 //
 //   node tools/breakthrough.mjs            -> prints the calibration tables (markdown)
 
-import { readFileSync } from 'node:fs';
 import { withOverrides } from './tuning-overrides.mjs';
 
-export const TUNING_FILE = withOverrides('breakthrough', JSON.parse(readFileSync(new URL('../data/tuning/breakthrough.json', import.meta.url), 'utf8')));
+import BREAKTHROUGH_FILE from '../data/tuning/breakthrough.json' with { type: 'json' };
+
+export const TUNING_FILE = withOverrides('breakthrough', BREAKTHROUGH_FILE);
 export const DEFAULT_TUNING = Object.fromEntries(Object.entries(TUNING_FILE.params).map(([id, p]) => [id, p.value]));
 
 export const ELEMENTS = ['metal', 'wood', 'water', 'fire', 'earth', 'wind', 'thunder', 'ice', 'void', 'light'];

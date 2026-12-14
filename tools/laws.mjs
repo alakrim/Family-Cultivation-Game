@@ -20,11 +20,12 @@
 //   node tools/laws.mjs                 -> three sample worlds
 //   node tools/laws.mjs "Crimson Winter" 7 -> those seeds
 
-import { readFileSync } from 'node:fs';
 import { cursor } from './rng.mjs';
 import { withOverrides } from './tuning-overrides.mjs';
 
-const TUNING_FILE = withOverrides('laws', JSON.parse(readFileSync(new URL('../data/tuning/laws.json', import.meta.url), 'utf8')));
+import LAWS_FILE from '../data/tuning/laws.json' with { type: 'json' };
+
+const TUNING_FILE = withOverrides('laws', LAWS_FILE);
 export const DEFAULT_TUNING = Object.fromEntries(Object.entries(TUNING_FILE.params).map(([id, p]) => [id, p.value]));
 
 export const ELEMENTS = ['metal', 'wood', 'water', 'fire', 'earth', 'wind', 'thunder', 'ice', 'void', 'light'];

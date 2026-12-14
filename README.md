@@ -24,6 +24,7 @@ The project is between design and its first playable core. **The simulation core
 | [`docs/08-news-brief.md`](docs/08-news-brief.md) | **Brief for the news agent**, a second simulation agent: who sees what happens, what they make of it, how word travels, impressions of strength and hiding it, marks; where its work meets the simulation's |
 | [`docs/09-voice-brief.md`](docs/09-voice-brief.md) | **Brief for the voice layer** (the news agent's next task): people answer as themselves. The simulation decides what a person knows and will tell; the model, when the owner switches it on, only words it |
 | [`docs/10-ai.md`](docs/10-ai.md) | **The language model:** OpenRouter and NanoGPT, `z-ai/glm-5.3-flash`. How to set a key, check it works, and what it costs |
+| [`docs/11-engine-brief.md`](docs/11-engine-brief.md) | **Brief for engine work** (the news agent's next tasks): check the world part by part, run it in a browser, save and load it, and find where the time goes. None of it changes the world |
 
 ## Working with several agents
 

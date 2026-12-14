@@ -1,7 +1,6 @@
 // Seeded placeholder names (data/content/names.json). Names are content, not
 // lore: the owner may replace the lists.
 
-import { readFileSync } from 'node:fs';
 import { cursor } from './util.ts';
 
 interface NameParts {
@@ -16,7 +15,8 @@ interface NameParts {
   companySecond: string[];
 }
 
-export const NAMES: NameParts = JSON.parse(readFileSync(new URL('../../data/content/names.json', import.meta.url), 'utf8'));
+import names from '../../data/content/names.json' with { type: 'json' };
+export const NAMES: NameParts = names as NameParts;
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 

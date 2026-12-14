@@ -103,12 +103,33 @@ The news agent also builds the voice layer: people answer as themselves. The sim
 7. **Nothing in the clock.** The voice layer is called by tools and, later, the game; it adds no work to `step()`.
 8. **No new dependencies** (use Node's built-in `fetch`). **`npm test` must stay green.** Don't edit, skip or loosen anyone else's tests.
 
+### Engine lane (also the news agent's)
+
+The news agent also does engine work: tasks that carry the world without changing it. Check the world part by part, run it in a browser, save and load it, and find where the time goes. Your brief is `docs/11-engine-brief.md`. You own this lane, the news lane and the voice lane: check them at once with `node tools/check-lanes.mjs news,voice,engine`.
+
+**You may create and change only:**
+- `src/engine/**`: save and load, the browser entry, and anything else that carries the world without being one of its rules.
+- `tests/engine/**`: your tests. Name them `*.test.mjs` or `*.test.ts` so `npm test` runs them.
+- `tools/engine/**`: your build, check and measurement scripts, and the golden hashes file.
+- `docs/engine-notes.md`: your progress, measurements, decisions, questions for the owner, and requests to the simulation side.
+- In `package.json`: only the script `engine` and scripts whose names start with `engine:`.
+- In `tools/experiments.json`: only entries for your own measurement scripts (`tools/engine/…`).
+
+**Read-only for you:** everything outside your three lanes, including all of `src/sim/**` except `src/sim/news/**`.
+
+**Rules of the lane:**
+1. **Carry the world; never change it.** A build, a save and load, or a profile must leave every yearly hash as it was (`w.hashes`). If a rule looks wrong, write it down and ask.
+2. **Speed-ups to the simulation are requests.** Propose them in `docs/engine-notes.md` with the function, its share of the time and the saving you expect. The simulation agent makes the change.
+3. **No new dependencies, no AI calls, and no network** except a local server on `127.0.0.1` for the browser check. Playwright may be on the machine; it is not a dependency. If it is missing, say so and stop.
+4. **`npm test` must stay green.** Don't edit, skip or loosen anyone else's tests. No test opens a browser or leaves a port open: the browser check is a script, not a test.
+5. **Build output goes in `build/`**, which git ignores. Never commit it.
+
 ### Simulation agent
 
 The simulation agent owns the simulation, the rules and the world laws.
-- **Lane:** `src/sim/**` except `src/sim/news/**`, `src/ai/**` (the language-model client), `src/contracts/**`, `tools/**` except `tools/news/**` and `tools/voice/**`, `data/**` except `data/tuning/news.json`, `data/content/news.json`, `data/tuning/voice.json` and `data/content/voice.json`, `tests/*`, the numbered docs (`docs/00-…`, `docs/01-…`, …), `README.md`, `CLAUDE.md`, `AGENTS.md`, and `package.json` except `map:`, `dashboard`, `news` and `voice` scripts.
-- **It does not touch** the map agent's lane (`src/map/**`, `tests/map/**`, `demo/map/**`, `vendor/atlas/**`, `docs/map-notes.md`), the dashboard agent's (`src/dashboard/**`, `tests/dashboard/**`, `docs/dashboard-notes.md`), the news lane or the voice lane (above).
-- **It answers requests** in `docs/map-notes.md`, `docs/dashboard-notes.md`, `docs/news-notes.md` and `docs/voice-notes.md`, under the request.
+- **Lane:** `src/sim/**` except `src/sim/news/**`, `src/ai/**` (the language-model client), `src/contracts/**`, `tools/**` except `tools/news/**`, `tools/voice/**` and `tools/engine/**`, `data/**` except `data/tuning/news.json`, `data/content/news.json`, `data/tuning/voice.json` and `data/content/voice.json`, `tests/*`, the numbered docs (`docs/00-…`, `docs/01-…`, …), `README.md`, `CLAUDE.md`, `AGENTS.md`, and `package.json` except `map:`, `dashboard`, `news` and `voice` scripts.
+- **It does not touch** the map agent's lane (`src/map/**`, `tests/map/**`, `demo/map/**`, `vendor/atlas/**`, `docs/map-notes.md`), the dashboard agent's (`src/dashboard/**`, `tests/dashboard/**`, `docs/dashboard-notes.md`), the news lane, the voice lane or the engine lane (above).
+- **It answers requests** in `docs/map-notes.md`, `docs/dashboard-notes.md`, `docs/news-notes.md`, `docs/voice-notes.md` and `docs/engine-notes.md`, under the request.
 - **It keeps `tools/experiments.json` complete:** every new measurement script goes in it (`tests/experiments.test.mjs` checks).
 
 ## Branches and git
@@ -119,7 +140,7 @@ The simulation agent owns the simulation, the rules and the world laws.
 - **Small commits** with clear messages. Never commit secrets, API keys or personal information.
 - **Check your lane before pushing:**
   ```bash
-  node tools/check-lanes.mjs <map|dashboard|news,voice|sim> origin/claude/determined-brown-5r5rzq
+  node tools/check-lanes.mjs <map|dashboard|news,voice,engine|sim> origin/claude/determined-brown-5r5rzq
   ```
   It lists every changed file outside your lane. Fix anything it reports before you push.
 

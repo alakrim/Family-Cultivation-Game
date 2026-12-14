@@ -19,6 +19,14 @@ test('lanes: the news agent stays in its own lane, and the simulation agent out 
   assert.deepEqual(outsideLane('sim', ['src/sim/newsletter.ts', 'data/tuning/sim.json', 'tools/temper.ts']), []);
 });
 
+test('lanes: the engine lane is the news agent\'s too, and the simulation agent stays out of it', () => {
+  const engine = ['src/engine/save.ts', 'tests/engine/save.test.ts', 'tools/engine/golden.ts', 'tools/engine/golden.json', 'docs/engine-notes.md', 'tools/experiments.json'];
+  assert.deepEqual(outsideLane('engine', engine), []);
+  assert.deepEqual(outsideLane('news,voice,engine', [...engine, 'src/voice/frame.ts', 'src/sim/news/index.ts']), []);
+  assert.deepEqual(outsideLane('engine', ['src/sim/step.ts', 'src/sim/tuning.ts', 'tools/rng.mjs', 'docs/11-engine-brief.md', '.gitignore']), ['src/sim/step.ts', 'src/sim/tuning.ts', 'tools/rng.mjs', 'docs/11-engine-brief.md', '.gitignore']);
+  assert.deepEqual(outsideLane('sim', engine), engine.filter((f) => f !== 'tools/experiments.json'));
+});
+
 test('lanes: the voice layer has its own lane; the news agent, who owns it too, may check both at once', () => {
   const voice = ['src/voice/frame.ts', 'tests/voice/frame.test.ts', 'tools/voice/ask.ts', 'data/tuning/voice.json', 'data/content/voice.json', 'docs/voice-notes.md', 'tools/experiments.json'];
   assert.deepEqual(outsideLane('voice', voice), []);

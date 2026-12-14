@@ -2,8 +2,8 @@
 //
 //   node tools/check-lanes.mjs <lane>[,<lane>...] [base]
 //
-// lane: map | dashboard | news | voice | sim, or several joined by commas for an agent that owns
-// more than one (the news agent: news,voice). base: the git ref to compare with (default: the
+// lane: map | dashboard | news | voice | engine | sim, or several joined by commas for an agent that
+// owns more than one (the news agent: news,voice,engine). base: the git ref to compare with (default: the
 // merge-base with origin/claude/determined-brown-5r5rzq). Exits 1 if anything is outside.
 
 import { execFileSync } from 'node:child_process';
@@ -14,7 +14,8 @@ export const LANES = {
   dashboard: [/^src\/dashboard\//, /^tests\/dashboard\//, /^docs\/dashboard-notes\.md$/, /^package\.json$/],
   news: [/^src\/sim\/news\//, /^tests\/news\//, /^tools\/news\//, /^data\/tuning\/news\.json$/, /^data\/content\/news\.json$/, /^docs\/news-notes\.md$/, /^package\.json$/, /^tools\/experiments\.json$/],
   voice: [/^src\/voice\//, /^tests\/voice\//, /^tools\/voice\//, /^data\/tuning\/voice\.json$/, /^data\/content\/voice\.json$/, /^docs\/voice-notes\.md$/, /^package\.json$/, /^tools\/experiments\.json$/],
-  sim: [/^src\/sim\/(?!news\/)/, /^src\/ai\//, /^src\/contracts\//, /^tools\/(?!news\/|voice\/)/, /^data\/(?!tuning\/(news|voice)\.json$|content\/(news|voice)\.json$)/, /^tests\/[^/]+$/, /^docs\/[0-9][0-9]-/, /^README\.md$/, /^CLAUDE\.md$/, /^AGENTS\.md$/, /^package\.json$/, /^package-lock\.json$/, /^\.gitignore$/],
+  engine: [/^src\/engine\//, /^tests\/engine\//, /^tools\/engine\//, /^docs\/engine-notes\.md$/, /^package\.json$/, /^tools\/experiments\.json$/],
+  sim: [/^src\/sim\/(?!news\/)/, /^src\/ai\//, /^src\/contracts\//, /^tools\/(?!news\/|voice\/|engine\/)/, /^data\/(?!tuning\/(news|voice)\.json$|content\/(news|voice)\.json$)/, /^tests\/[^/]+$/, /^docs\/[0-9][0-9]-/, /^README\.md$/, /^CLAUDE\.md$/, /^AGENTS\.md$/, /^package\.json$/, /^package-lock\.json$/, /^\.gitignore$/],
 };
 
 /** Files outside `lane`; several lanes may be given joined by commas ("news,voice"). */
@@ -50,8 +51,8 @@ if (isMain) {
     } catch {}
     if (strip(before) !== strip(readFileSync('package.json', 'utf8'))) bad.push(`package.json (changes other than ${lanes.map((l) => `"${l}:"`).join(', ')} scripts)`);
   }
-  // tools/experiments.json: the news and voice lanes may only add, change or remove entries for their own scripts (tools/news/, tools/voice/).
-  const own = lanes.filter((l) => l === 'news' || l === 'voice');
+  // tools/experiments.json: the news, voice and engine lanes may only add, change or remove entries for their own scripts (tools/news/, tools/voice/, tools/engine/).
+  const own = lanes.filter((l) => l === 'news' || l === 'voice' || l === 'engine');
   if (!lanes.includes('sim') && own.length && all.includes('tools/experiments.json')) {
     const strip = (text) => JSON.stringify(JSON.parse(text).experiments.filter((e) => !own.some((l) => e.file.startsWith(`tools/${l}/`))));
     let before = '{"experiments":[]}';

@@ -261,3 +261,16 @@ Experts now travel to a rare treasure, county by county, and come back (`src/sim
 | The map | `projectFor` now fills `movers` with travellers: a faction's own all the way to where they are going, strangers only in counties it watches, with `faction: null` |
 
 Nothing for you to do unless you want the travellers in your reports. If a traveller is recognised (`knowsPerson`), the map could name their house; tell me here if you want that, and I'll do it with request 3.
+
+## 10. Your next tasks: engine work (`docs/11-engine-brief.md`)
+
+The owner asked for "a few engine tasks to the other AI, as to help" the simulation side. They are yours, in a third lane you own: the **engine lane** (`AGENTS.md`). Check all three with `node tools/check-lanes.mjs news,voice,engine`. Merge `claude/determined-brown-5r5rzq` into your branch first.
+
+| # | Task | In short |
+|---|---|---|
+| E1 | Golden hashes, part by part | `npm run engine:golden [-- --check]`: which year and which part of the world first differs after a change |
+| E2 | The world in a browser | A build with no dependencies, the same hashes in Node and in headless Chromium. Convert your `src/sim/news/templates.ts` to a JSON import first; the rest of the simulation already is |
+| E3 | Save and load | `src/engine/save.ts`: a world saved, loaded and run on matches one that never stopped |
+| E4 | Where the time goes | A profile by file and function; speed-ups proposed to me in `docs/engine-notes.md` |
+
+None of them changes the world: every yearly hash stays as it was. Write progress, measurements and requests in `docs/engine-notes.md` (yours to create). The voice requests in `docs/voice-notes.md` still wait for the owner.
