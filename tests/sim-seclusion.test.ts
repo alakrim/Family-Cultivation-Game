@@ -45,9 +45,11 @@ test('an art honed in seclusion makes one stronger in a fight', () => {
   const { w, p } = setup();
   p.realm = 4; // strength is counted in whole units: an expert's is large enough to show a few percent
   p.layer = 1;
+  p.arts = 0;
   const before = personPower(w, T, p);
   p.secluded = { why: 'art', since: w.year - 2, until: w.year };
   seclusion(w, { ...T, 'seclusion.chance.qi': 0, 'seclusion.chance.foundation': 0, 'seclusion.chance.refinement': 0 });
-  assert.equal(p.arts, T['seclusion.art.power']);
+  // At least the base gain; a keen perception hones an art faster (news layer, perceptionLearningBonus).
+  assert.ok(p.arts! >= T['seclusion.art.power'] && p.arts! <= T['seclusion.art.max'], `arts ${p.arts}`);
   assert.ok(personPower(w, T, p) > before);
 });

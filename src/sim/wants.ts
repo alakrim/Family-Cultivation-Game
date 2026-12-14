@@ -14,7 +14,7 @@ import { REALM_KEYS } from './types.ts';
 import { clamp, div } from './util.ts';
 import { t, perRealm, type Tuning } from './tuning.ts';
 import { age, alive } from './people.ts';
-import { opinion } from './factions.ts';
+import { loyaltyTo } from './bonds.ts';
 import { grievance, grudgesAgainst } from './grudges.ts';
 import { legitimacy } from './lineage.ts';
 import { speed } from './cultivation.ts';
@@ -328,9 +328,9 @@ function wantsOf(w: World, T: Tuning, K: Knobs, p: Person, fears: Held<FearKind>
   // Stones and comfort: greed, sharpened by hard times.
   const hard = f ? clamp(-(f.provision ?? 0), 0, 100) : K['want.stones.rogue'];
   out.push({ kind: 'stones', weight: div(q.greed * (K['want.stones.base'] + hard), 100), target: -1 });
-  // A bond with the leader they think well of (the loyal only: the weight is loyalty times opinion).
+  // A bond with the leader they are loyal to (the loyal only: the weight is loyal temper times loyalty).
   if (f && f.ended < 0 && f.leader >= 0 && f.leader !== p.id && q.loyalty >= K['want.min']) {
-    const o = opinion(w, p, w.people[f.leader]);
+    const o = loyaltyTo(w, p, w.people[f.leader]);
     if (o >= K['want.bond.opinion']) out.push({ kind: 'bond', weight: div(q.loyalty * Math.min(100, o), 100), target: f.leader });
   }
   // Safety, from the worst fear.

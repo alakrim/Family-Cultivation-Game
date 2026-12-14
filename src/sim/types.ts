@@ -41,7 +41,7 @@ export interface Ledger {
 /** Something a person remembers about someone else. Kept small (docs/02 §7.2). */
 export interface Memory {
   year: number;
-  kind: 'killed_kin' | 'killed_me_nearly' | 'saved' | 'betrayed' | 'wed_into' | 'overruled' | 'humiliated' | 'helped' | 'turned_out' | 'robbed' | 'refused_seat' | 'conspired';
+  kind: 'killed_kin' | 'killed_me_nearly' | 'saved' | 'betrayed' | 'wed_into' | 'overruled' | 'humiliated' | 'helped' | 'taken_in' | 'turned_out' | 'robbed' | 'refused_seat' | 'conspired';
   person: number; // who it is about (-1 if a faction)
   faction: number; // the faction they belonged to then (-1 if none)
   weight: number; // -100..100, negative is a grievance

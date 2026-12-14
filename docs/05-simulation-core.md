@@ -213,7 +213,7 @@ Every councillor scores every option from **their own** personality, memories an
 |---|---|
 | Succession | Families pass by blood first (§5.4), then to the head's children, grandchildren, siblings and nephews, then the strongest. Sects follow their own custom (§5.5). Companies go to the strongest |
 | Challenge | Only where the custom is that the strongest leads: a member stronger than the leader may challenge them. It takes ambition of at least 60, loyalty below 50 and a poor opinion of the leader. The duel is decided by strength, and 40% are to the death |
-| Stewards | The leader gives each county beyond the seat to the member they trust most: their own opinion of them (kin, like minds, old debts) plus a weight for realm. So leaders favour their kin and friends without a rule saying so |
+| Stewards | The leader gives each county beyond the seat to the member they trust most: their own **trust** in them, with liking a little and resentment against (kin, friends, old debts; doc 14 §3.4), plus a weight for realm. So leaders favour their kin and friends without a rule saying so |
 | Dissent | Elders overruled by a wide margin hold it against the leader. Strong members left out of the council grow restless as far as their ambition outruns their loyalty; a steward more than 15 days from the seat, twice as fast. Anyone who thinks poorly of the leader grows restless in proportion (§5.6). Dissent fades and resets with a new leader |
 | Schism | Comes out of a plot (§5.6). Followers are the plotters, those who think more of the rebel than of the leader, and the rebel's household. **The rebels take the counties they hold as stewards.** The new faction copies the old records and starts with a quarter of the stones and a feud |
 | Course change | When a new leader's first ten years differ sharply from the last leader's (40% or more of decisions aggressive against 10% or fewer, or the reverse), the chronicle notes it |
@@ -280,8 +280,8 @@ The owner's answer: usually the strongest leads, but doctrine plays a role, and 
 | Custom | Who leads next | What it does to the sect |
 |---|---|---|
 | The strongest | The strongest member | Anyone who outgrows the leader may challenge them (§5.2) |
-| A named heir | Whom the master names. Each year the master weighs every grown cultivator by their **own** opinion of them (kin, friends, debts), their realm and their youth, and names the best. They change their mind only for someone clearly better. A named heir, like a leader, does not marry out | No challenges. A member **stronger** than the heir resents the master each year, as far as their ambition outruns their loyalty. That feeds schisms |
-| An election | The strongest grown cultivators each vote: for themself if their ambition outruns their loyalty, otherwise for whom they think best, by their own opinion and the candidate's realm. Most votes win; a tie goes to the stronger | No challenges. A well-liked elder can beat a stronger one |
+| A named heir | Whom the master names. Each year the master weighs every grown cultivator by what they **themself** feel for them (affection first, then trust and respect, less resentment; doc 14 §3.4), their realm and their youth, and names the best. They change their mind only for someone clearly better. A named heir, like a leader, does not marry out | No challenges. A member **stronger** than the heir resents the master each year, as far as their ambition outruns their loyalty. That feeds schisms |
+| An election | The strongest grown cultivators each vote: for themself if their ambition outruns their loyalty, otherwise for whom they think best: by liking, trust, respect and gratitude, less resentment (doc 14 §3.4), and the candidate's realm. Most votes win; a tie goes to the stronger | No challenges. A well-liked elder can beat a stronger one |
 
 `npm run succession` (12 seeds, 300 years; sects and companies):
 
@@ -306,7 +306,7 @@ The owner's answer: victories and a rising name should make the young look up to
 | Renown | The leader's record, from −100 to 100. A battle won adds to it and a battle lost takes from it, **measured against the odds**: beating a stronger foe is glorious, crushing a weak one adds almost nothing, losing when favoured is shameful. Each of one's own dead, a county lost, a revolt, or peace bought with land or stones takes from it. It fades by 2 a year and dies with the leader |
 | Admiration | Each member's opinion of the leader moves with renown, by 40% plus a point for every year they are under 60, plus half their zeal. The young and the zealous feel it most |
 | Of one blood | Members of a family's blood think 15 better of each other, so a family's elders start closer to its head |
-| Devotion | A member whose opinion of the leader reaches 100 is devoted. The devoted never start or join a plot, always tell the leader of one, and stand between the leader and a blade. When most of the young are devoted, the chronicle says so: "The young of the Hou family speak of Hou Wen with awe." |
+| Devotion | A member whose **loyalty** to the leader reaches 100 is devoted. Loyalty is what they feel for the leader (gratitude most, then liking, trust and respect, a little fear, less resentment) plus half their loyal temper, given to the seat itself (doc 14 §3.4). The devoted never start or join a plot, always tell the leader of one, and stand between the leader and a blade. When most of the young are devoted, the chronicle says so: "The young of the Hou family speak of Hou Wen with awe." |
 | Contempt | A member who thinks poorly of the leader grows restless each year, by a fifth of how poorly |
 | Plots | A restless, ambitious, strong member who is not devoted may start a plot, at most one a year in a faction. The plotter sounds out two members a year, those they judge to favour them over the leader, and judges as well as they are cunning. Those who do favour the plotter join. Those who do not may tell the leader, the more likely the more loyal they are |
 | The leader's eye | Each year a leader may notice a plot, the likelier the more cunning they are and the more who know |
@@ -327,8 +327,8 @@ The owner's answer: victories and a rising name should make the young look up to
 | Plots the leader uncovered | 0 | 0 | 7 |
 | …of them after hearing whispers | 0 | 0 | 0 |
 | Plots that struck with no whisper heard | 4 | 6 | 38 |
-| Members who told the leader in private (opinion 80+) | 3 | 0 | 0 |
-| Plotters made personal enemies (opinion 95+) | 1 | 0 | 0 |
+| Members who told the leader in private (loyalty 80+) | 3 | 0 | 0 |
+| Plotters made personal enemies (loyalty 95+) | 1 | 0 | 0 |
 | Breakaways | 1 | 3 | 18 |
 | Coups | 2 | 2 | 8 |
 | Coups that failed | 1 | 1 | 11 |
@@ -693,7 +693,7 @@ Under hawkish leaders, the same factions in the same worlds declare nearly 4 tim
 | 5 | Seats in play | Seats are for longer games | Decided: the pace stays |
 | 6 | Border seats and ownerless seats | Asked again in plainer words | Open |
 | 7 | Mercy toward mortal kin | Later | Parked |
-| 8 | Whispers of plots | The player hears only what spies and devoted members report. An opinion of the leader of 80 is enough to tell, in private; at 95 the member is livid, and the plotters become their personal enemies | **Done (§5.6)**. Few reach 80 in ordinary worlds (about 1%), so leaders hear little unless victories raise them up. Doc 06 (experiences) may spread opinions wider |
+| 8 | Whispers of plots | The player hears only what spies and devoted members report. Loyalty to the leader of 80 is enough to tell, in private (since doc 14: loyalty, not opinion); at 95 the member is livid, and the plotters become their personal enemies | **Done (§5.6)**. Few reach 80 in ordinary worlds (about 1%), so leaders hear little unless victories raise them up. Doc 06 (experiences) may spread opinions wider |
 
 **New question (since Draft 4):**
 

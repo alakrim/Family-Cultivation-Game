@@ -483,6 +483,8 @@ export function enrol(w: World, T: Tuning, p: Person, f: Faction, kind: 'joined'
   setFaction(w, p, f.id);
   p.dissent = 0;
   if (f.seat >= 0) p.county = f.seat;
+  // Taken in: remembered of the head who took them, with gratitude (docs/14 §4).
+  if (f.leader >= 0 && f.leader !== p.id) remember(T, p, { year: w.year, kind: 'taken_in', person: f.leader, faction: f.id, weight: t(T, 'memory.takenIn') });
   raiseBeliefs(w, T, p, []);
   record(w, kind, { people: [p.id], factions: [f.id, from], notability: p.realm >= 3 ? 2 : 1 });
 }

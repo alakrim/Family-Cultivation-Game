@@ -1,6 +1,7 @@
 // Bonds between people (docs/14-relationships.md): how many acquaintances people keep, how
 // warm and trusting they grow with the years, who counts as friends, rivals and enemies, how
-// many of these cross the lines between houses, and what members feel for their own leader.
+// many of these cross the lines between houses, what members feel for their own leader, and how
+// loyal they are to them (close kin of the leader apart from the rest).
 // Also the cost: the same worlds with no one meeting anyone (`bond.meetings` 0).
 //
 //   npm run bonds               (4 seeds, 200 years)
@@ -10,7 +11,7 @@ import { createWorld } from '../src/sim/world.ts';
 import { BOND_XUNS, step } from '../src/sim/step.ts';
 import { XUN_PER_YEAR } from '../src/sim/types.ts';
 import { age, alive } from '../src/sim/people.ts';
-import { FEELINGS, acquaintances, regard, tie, trustOf, warmthOf, type Feeling } from '../src/sim/bonds.ts';
+import { FEELINGS, acquaintances, loyaltyTo, regard, tie, trustOf, warmthOf, type Feeling } from '../src/sim/bonds.ts';
 import { DEFAULT_SIM_TUNING, t, type Tuning } from '../src/sim/tuning.ts';
 import type { Person } from '../src/sim/types.ts';
 
@@ -42,6 +43,8 @@ export function bondsRun(seed: string, years: number, T: Tuning) {
     friendsAcross: 0,
     friendless: 0,
     leader: { n: 0, sum: Object.fromEntries(FEELINGS.map((f) => [f, 0])) as Record<Feeling, number>, top: Object.fromEntries(FEELINGS.map((f) => [f, 0])) as Record<Feeling, number> },
+    // Loyalty to the leader, close kin of the leader apart from the rest.
+    loyal: { kin: { n: 0, sum: 0, devoted: 0 }, other: { n: 0, sum: 0, devoted: 0 } },
     oldest: null as null | { a: Person; b: Person; since: number; warmth: number; trust: number },
   };
   const seen = new Set<string>();
@@ -84,6 +87,12 @@ export function bondsRun(seed: string, years: number, T: Tuning) {
         if (Math.abs(r[k]) > Math.abs(r[top])) top = k;
       }
       out.leader.top[top]++;
+      const head = w.people[f.leader];
+      const l = loyaltyTo(w, p, head, T);
+      const side = tie(w, p, head, T) === 'kin' ? out.loyal.kin : out.loyal.other;
+      side.n++;
+      side.sum += l;
+      if (l >= t(T, 'devotion.threshold')) side.devoted++;
     }
   }
   return { w, ...out };
@@ -137,6 +146,13 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   console.log('| Feeling | Mean | Strongest feeling for |');
   console.log('|---|---|---|');
   for (const f of FEELINGS) console.log(`| ${f} | ${one(sum(runs, (r) => r.leader.sum[f]), ln)} | ${pct(sum(runs, (r) => r.leader.top[f]), ln)} |`);
+  console.log(`\nLoyalty to their own leader (\`loyaltyTo\`; devoted at ${t(T, 'devotion.threshold')} or more):\n`);
+  console.log('| Members | Count | Mean loyalty | Devoted |');
+  console.log('|---|---|---|---|');
+  for (const [label, k] of [['Close kin of the leader', 'kin'], ['Others', 'other']] as const) {
+    const c = sum(runs, (r) => r.loyal[k].n);
+    console.log(`| ${label} | ${c} | ${one(sum(runs, (r) => r.loyal[k].sum), c)} | ${pct(sum(runs, (r) => r.loyal[k].devoted), c)} |`);
+  }
   const perYear = (rs: typeof runs, f: (r: (typeof runs)[number]) => number) => (sum(rs, f) / (n * years)).toFixed(1);
   console.log(`\nCost: the ${BOND_XUNS.length} ticks that carry the year among others (xuns ${BOND_XUNS.join(', ')}) take ${perYear(runs, (r) => r.ms)} ms a year in all, against ${perYear(none, (r) => r.ms)} ms with no one meeting; the other ticks ${perYear(runs, (r) => r.rest)} and ${perYear(none, (r) => r.rest)} ms (wall time, one run each, taking turns; noisy to about 10%).`);
   const old = runs.map((r) => r.oldest && { ...r.oldest, w: r.w }).filter(Boolean).sort((a, b) => a!.since - b!.since)[0];

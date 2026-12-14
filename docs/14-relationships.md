@@ -1,6 +1,6 @@
 # 14. Relationships: what people feel for each other, and what they owe
 
-> **Status:** Design and build, 14 Dec. **B1 built** (§4.1): bonds are kept and read, but no decision reads them yet, so worlds run exactly as before (golden hashes the same). The owner's addition 2: "Replace the single opinion score with multidimensional, directional relationships… friendships, mentorships, rivalries, favours, debts, promises… Characters should develop relationships independently of faction membership. Dialogue must become consequential." The simulation agent builds it; the three fixes go to the other agent (`docs/13-fixes-brief.md`). Build steps are in §4, each with its measurement. Numbers come from `npm run bonds` (to be written with step B1) and the scripts named.
+> **Status:** Design and build, 14 Dec. **B1 built** (§4.1): bonds are kept and read. **B2 built** (§4.2): stewards, heirs, votes, devotion, plots and whispers each read the feeling that fits them, and `opinion` is a summary of the six feelings. Worlds change from year 1, so the golden hashes were re-recorded. The owner's addition 2: "Replace the single opinion score with multidimensional, directional relationships… friendships, mentorships, rivalries, favours, debts, promises… Characters should develop relationships independently of faction membership. Dialogue must become consequential." The simulation agent builds it; the three fixes go to the other agent (`docs/13-fixes-brief.md`). Build steps are in §4, each with its measurement. Numbers come from `npm run bonds` (to be written with step B1) and the scripts named.
 
 ## 1. What there is today
 
@@ -57,15 +57,15 @@ A **debt** is kept by the one who owes: to whom, why (a life saved, taken in whe
 
 | Decision | Today | With feelings |
 |---|---|---|
-| Choosing stewards | Opinion + realm | Trust + realm |
-| Naming an heir | Opinion + realm + youth | Affection + trust + respect + realm + youth |
-| Voting in an election | Opinion of the candidate | Respect + affection, less fear |
-| Devotion to a leader | Opinion ≥ 100 | Loyalty to them |
-| Joining a plot | Opinion of plotter vs leader | Resentment of the leader and affection for the plotter, against loyalty and fear of the leader |
-| Telling the leader of a plot | Opinion of leader vs plotter | Trust and loyalty toward the leader vs affection for the plotter |
-| Deserting | Opinion of the head + dissent | Loyalty + dissent; ties elsewhere (a friend, a master, a spouse's house) give somewhere to go |
-| War on a faction | Kin there | Kin and friends there, and grudges against its people |
-| Answering an ally's call (fix 3) | No call at all today | The ally's council, weighed by the leaders' trust and debts (`answersCall`) |
+| Choosing stewards | Opinion + realm | Trust, a little affection, less resentment; + realm (B2) |
+| Naming an heir | Opinion + realm + youth | Affection, trust, a little respect, less resentment; + realm + youth (B2) |
+| Voting in an election | Opinion of the candidate | Affection, trust, respect and gratitude, half each, less resentment; + realm (B2) |
+| Devotion to a leader | Opinion ≥ 100 | Loyalty to them ≥ 100 (B2) |
+| Joining a plot | Opinion of plotter vs leader | Affection and trust for the plotter, less resentment of them, against loyalty to the leader (B2) |
+| Telling the leader of a plot | Opinion of leader vs plotter | Loyalty to the leader vs affection and trust for the plotter (B2) |
+| Deserting | Opinion of the head + dissent | Loyalty + dissent; ties elsewhere (a friend, a master, a spouse's house) give somewhere to go (later) |
+| War on a faction | Kin there | Kin and friends there, and grudges against its people (later) |
+| Answering an ally's call (fix 3) | No call at all today | The ally's council, weighed by the leaders' trust and debts (`answersCall`, B4) |
 
 ### 3.5 Acts between people
 
@@ -119,6 +119,62 @@ What this says:
 - **Gratitude is almost nothing.** Nothing good is remembered yet, as §1 says. B2 adds the good episodes: taken in, guarded at a crossing, fought beside, provided for.
 - **No rivals or enemies among acquaintances.** Rivals need resentment both ways between near equals, and grievances rarely fall between acquaintances. B3 brings rivals out of competition for the same seat, treasure or master.
 
+### 4.2 B2: decisions read the right feeling
+
+What was built (`src/sim/bonds.ts`, `factions.ts`, `wants.ts`):
+
+- **`weigh(regard, use)`.** Each use weighs the six feelings its own way, by `bond.use.<use>.<feeling>` (percent). `feel(w, a, b, use)` is the same, read straight from the people.
+
+| Use | Affection | Trust | Respect | Fear | Resentment | Gratitude | Read by |
+|---|---|---|---|---|---|---|---|
+| opinion | 100 | 50 | 50 | 0 | -100 | 100 | `opinion` (news, voice, seats, challenges), contempt |
+| vote | 50 | 50 | 50 | 0 | -100 | 50 | `elect` |
+| heir | 100 | 50 | 25 | 0 | -100 | 0 | `nameHeir` |
+| steward | 25 | 100 | 0 | 0 | -100 | 0 | `appointStewards` |
+| loyalty | 50 | 50 | 50 | 25 | -100 | 100 | `loyaltyTo` |
+| confide | 100 | 100 | 0 | 0 | -100 | 0 | plots, whispers (what one feels for the plotter) |
+
+- **`opinion` is now the summary.** For a person of middling temper, each kind of memory weighs in it as it did before (a test holds it within 3).
+- **`loyaltyTo(a, leader)`** is the loyalty use, plus what `a` gives the seat itself: half of (loyal temper − half of ambition). Few members of a large house know its head; they are loyal, or not, to the head's place. Devotion, plots, whispers, telling of a plot and the bond want read it.
+- **Good things are remembered.** Joining a house is remembered of the leader who took one in (`taken_in`, weight 30). A crossing guarded by a stronger housemate is remembered of the guard (`helped`, 20). A rising name is admired, and warmed to a little (half of it to affection). A head who does not sit by right is held cheaper, and liked a little less.
+- **Contempt** reads the opinion summary without dissent, as before, so dissent cannot feed on itself.
+
+Before and after (`npm run standing`, 8 seeds; each leader is given one record at year 30, counts over the next 20 years):
+
+| | Great victories | As they are | Bitter defeats |
+|---|---|---|---|
+| Members devoted to the leader at once | 85% → 84% | 1% → 9% | 0% → 1% |
+| Plots that struck with no whisper heard | 0 → 2 | 2 → 2 | 22 → 12 |
+| Breakaways | 0 → 0 | 0 → 1 | 6 → 6 |
+| Coups (failed) | 0 (0) → 2 (0) | 2 (0) → 1 (0) | 7 (8) → 4 (2) |
+| Leaders still leading at the end | 71 of 117 → 69 of 116 | 74 → 70 | 63 → 66 |
+
+`npm run bonds` (4 seeds, 200 years), loyalty to one's own leader:
+
+| Members | Count | Mean loyalty | Devoted |
+|---|---|---|---|
+| Close kin of the leader | 75 | 72 | 23% |
+| Others | 1120 | 39 | 1% |
+
+`npm run succession` (12 seeds, 300 years), by custom:
+
+| Custom | Factions | Changes of leader | New leader not the strongest | Schisms |
+|---|---|---|---|---|
+| strongest | 46 → 54 | 196 → 181 | 27% → 29% | 7 → 15 |
+| heir | 16 → 24 | 50 → 86 | 56% → 50% | 5 → 13 |
+| council | 19 → 12 | 42 → 31 | 60% → 90% | 9 → 2 |
+
+`npm run equilibrium` (6 seeds, 200 years): no century stagnant, collapsed or under a hegemon, before or after. The largest faction's share in the second century: median 34% both times, at most 58% (48% before).
+
+**Cost.** None to measure: a year takes 35.6 ms with 841 alive at the end, against 38.0 ms with 779 before (`npm run smoothness`, Crimson Winter, 300 years). `regard` is read where `opinion` was, and it is no dearer.
+
+What this says:
+
+- **Devotion is still won by victories,** and now by the person too. Close kin of the leader are devoted far more often than others (23% against 1%), because they are fond of them and trust them.
+- **Defeats bring fewer coups.** Loyalty is partly given to the seat, so loyal members do not join a plot just because the leader lost. Plots that struck unheard fell from 22 to 12, and coups from 7 to 4. Breakaways stayed at 6.
+- **Councils elect whom they like and trust.** The electors are already the strongest few. Among them, warmth and trust (up to 60 each, half counted) now outweigh a realm or two (10 a realm, plus 7.5 of respect). 28 of 31 council leaders were not the strongest of the electors, against 25 of 42 before. Few runs; question 4.
+- **Members feel more respect and fear for their leader than before** (respect 17 → 22, fear 13 → 17, `npm run bonds`). The worlds now differ from year 1, and I have not traced this to one cause. Gratitude is still small (6.4 → 7.0): being taken in fades like any memory.
+
 ## 5. What this is not
 
 - Not a script for kinds of people ("disciples are loyal"). A disciple is loyal because they were taught, helped and grew fond, or is not.
@@ -133,9 +189,10 @@ The witnesses taken down at the moment (fix 2) say who saw a betrayal or a rescu
 
 | File | Functions |
 |---|---|
-| `src/sim/factions.ts` | `opinion`, `grudge`, `kinIn`, `elect`, `nameHeir`, `appointStewards`, `devoted`, `plots`, `seenBy`, `tellLeader`, the desertion part of `factionYear` |
-| `src/sim/life.ts` | `die` (B1: the dead keep no acquaintances), `remember`, `takenInBy`, the household part of `births` |
-| `src/sim/wants.ts` | `wantsOf` (the bond want) |
+| `src/sim/factions.ts` | `opinion`, `elect`, `nameHeir`, `appointStewards`, `devoted`, `plots`, `seenBy`, `tellsOfPlot`, the contempt part of `factionYear` (all B2); later `grudge`, `kinIn` |
+| `src/sim/life.ts` | `die` (B1: the dead keep no acquaintances), `enrol` (B2: remembered as taken in); later `remember`, the household part of `births` |
+| `src/sim/cultivation.ts` | `breakthroughs` (B2: a crossing guarded by a stronger housemate is remembered of them); later `speed` (B3: teaching and being taught) |
+| `src/sim/wants.ts` | `wantsOf` (the bond want reads loyalty, B2) |
 | `src/sim/types.ts` | `Bond` (B1, new), `Person` (new fields `bonds` (B1), `master`, `sworn`, `debts`), `Memory` (new kinds) |
 | `src/sim/step.ts` | `BOND_XUNS` and the call to `bondsYear` in `step` (B1); later the passes for ties |
 
@@ -146,3 +203,4 @@ The witnesses taken down at the moment (fix 2) say who saw a betrayal or a rescu
 | 1 | Should a master be chosen only within one's own sect or family, or may a wandering expert take a disciple from anywhere? | Within the house first; a rogue expert may take a rogue disciple |
 | 2 | Sworn kinship: a custom of this world, or too much of a trope? | Built as a general tie (two long friends of loyal temper swear); off with one number if you do not want it |
 | 3 | Should a broken promise be known widely (a name for faithlessness), or only to those wronged and their friends? | Spread as news, like any event: by witnesses and talk |
+| 4 | When elders elect a leader, should strength count most, or whom they like and trust? Today, among the strongest few, liking and trust win: 90% of council leaders are not the strongest of the electors (§4.2) | As it is: liking and trust among the strongest few. Strength counts more with one number (`council.electRealmWeight`) |

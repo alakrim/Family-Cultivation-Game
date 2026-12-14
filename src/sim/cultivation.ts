@@ -7,7 +7,7 @@ import { cursor, div, clamp } from './util.ts';
 import { t, perRealm, knobs, type Tuning } from './tuning.ts';
 import { age, alive, depthIn, lifespanFor, members } from './people.ts';
 import { record } from './chronicle.ts';
-import { die } from './life.ts';
+import { die, remember } from './life.ts';
 import { useTreasure, heldTreasure, seatGate, takeSeat } from './treasures.ts';
 import { chosenVein, believedVein, believedPeak, observeYear, type VeinMemo } from './knowledge.ts';
 import { secluded } from './seclusion.ts';
@@ -287,6 +287,8 @@ export function breakthroughs(w: World, T: Tuning, who: readonly Person[] = w.li
             if (r.outcome === 'flawed') p.daoInjuries++;
             if (seat === 'main' || seat === 'lesser') takeSeat(world, p, seat);
             undergo(p, 'breakthrough.crossed');
+            // A stronger housemate stood guard: remembered with gratitude (docs/14 §4).
+            if (guard) remember(tuning, p, { year: world.year, kind: 'helped', person: guard.id, faction: guard.faction, weight: t(tuning, 'memory.guarded') });
             if (notability) record(world, r.outcome === 'flawed' ? 'breakthrough.flawed' : r.outcome === 'perfect' ? 'breakthrough.perfect' : 'breakthrough.success', { people: [p.id], county: p.county, x: realmName, y: target >= 4 ? 'Heaven and earth stirred for days.' : '', notability });
           } else if (r.outcome === 'backlash') {
             p.progress = K['attempt.backlash.progress'];

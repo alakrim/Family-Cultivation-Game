@@ -4,7 +4,7 @@
 // leader brings new scores, so a faction's course can change overnight.
 
 import type { Decision, DecisionOption, Faction, Person, World } from './types.ts';
-import { TRAITS, REALM_KEYS, XUN_PER_YEAR } from './types.ts';
+import { REALM_KEYS, XUN_PER_YEAR } from './types.ts';
 import { cursor, div, clamp, rand } from './util.ts';
 import { t, knobs, type Tuning, DEFAULT_SIM_TUNING } from './tuning.ts';
 import { age, alive, members, newPerson, rollRoots, fullName } from './people.ts';
@@ -17,12 +17,13 @@ import { isBlood, legitimacy, kinIn, closeKin } from './lineage.ts';
 import { distanceToSeat, travelDays } from './reach.ts';
 import { appointArchivist, factionInheritance, raiseBeliefs, upbringing } from './knowledge.ts';
 import { surname, sectName } from './names.ts';
-import { acclaim, fadeRenown, renownRegard } from './standing.ts';
+import { acclaim, fadeRenown } from './standing.ts';
 import { personPower } from './power.ts';
 import type { Plot } from './types.ts';
 import { hear } from './reports.ts';
 import { absent, awayYears } from './seclusion.ts';
 import { undergo } from './temper.ts';
+import { feel, loyaltyTo, regard as regardOf, weigh } from './bonds.ts';
 import { burnStones, transferStones } from './actions/index.ts';
 import { knowledgeOf } from './projection.ts';
 import { factionNews } from './news/index.ts';
@@ -180,33 +181,8 @@ export function believedCountyValue(
 
 /** What one person thinks of another: kinship, likeness of character, and memories. */
 export function opinion(w: World, a: Person, b: Person): number {
-  const K = knob(T0);
-  let o = 0;
-  if (a.spouse === b.id) o += K['opinion.spouse'];
-  if (a.father === b.id || a.mother === b.id || b.father === a.id || b.mother === a.id) o += K['opinion.parent'];
-  else if ((a.father >= 0 && a.father === b.father) || (a.mother >= 0 && a.mother === b.mother)) o += K['opinion.sibling'];
-  if (a.faction === b.faction && a.faction >= 0) o += K['opinion.sameFaction'];
-  let diff = 0;
-  for (const k of TRAITS) diff += Math.abs(a.personality[k] - b.personality[k]);
-  o += K['opinion.alike'] - div(diff, K['opinion.unlikeStep']);
-  for (const m of a.memories) if (m.person === b.id) o += m.weight;
-  const f = a.faction >= 0 ? w.factions[a.faction] : null;
-  // Of one blood: a family's own think better of each other from the start.
-  if (f && f.kind === 'family' && b.faction === f.id && isBlood(w, a, f) && isBlood(w, b, f)) o += K['family.bloodBond'];
-  if (f && f.leader === b.id) {
-    o -= a.dissent;
-    // The leader's record: victories and a rising name, or defeats and the dead.
-    o += renownRegard(w, T0, a, f);
-    // And whether the house provides: plenty makes people content, hunger makes them sour.
-    o += div((f.provision ?? 0) * K['provision.regard'], 100);
-    // A family's own blood think less of a head who is not of it, or was not raised under its roof.
-    if (f.kind === 'family' && isBlood(w, a, f)) {
-      const legit = f.tenure?.legitimacy ?? 2;
-      if (legit === 0) o -= (f.tenure?.regentFor ?? -1) >= 0 ? K['legitimacy.regent'] : K['legitimacy.marriedIn'];
-      else if (legit === 1) o -= K['legitimacy.raisedElsewhere'];
-    }
-  }
-  return o;
+  // What one feels for another, weighed into one number (bonds.ts, docs/14 §3.4).
+  return feel(w, a, b, 'opinion', T0);
 }
 
 /** A councillor's grievance against another faction: what they personally remember. */
@@ -743,7 +719,7 @@ export function elect(w: World, T: Tuning, f: Faction, people: Person[]): { winn
     let best = electors[0];
     let bestScore = -Infinity;
     for (const c of electors) {
-      const s = (c.id === v.id ? v.personality.ambition - v.personality.loyalty : opinion(w, v, c)) + c.realm * t(T, 'council.electRealmWeight');
+      const s = (c.id === v.id ? v.personality.ambition - v.personality.loyalty : feel(w, v, c, 'vote', T)) + c.realm * t(T, 'council.electRealmWeight');
       if (s > bestScore) [best, bestScore] = [c, s];
     }
     votes.set(best.id, (votes.get(best.id) ?? 0) + 1);
@@ -766,7 +742,7 @@ function nameHeir(w: World, T: Tuning, f: Faction, people: Person[]): void {
     f.heir = -1;
     return;
   }
-  const worth = (p: Person) => opinion(w, leader, p) + p.realm * t(T, 'heir.realmWeight') + div(Math.max(0, 100 - age(w, p)) * t(T, 'heir.youthWeight'), 100);
+  const worth = (p: Person) => feel(w, leader, p, 'heir', T) + p.realm * t(T, 'heir.realmWeight') + div(Math.max(0, 100 - age(w, p)) * t(T, 'heir.youthWeight'), 100);
   let heir = pool.slice().sort((a, b) => worth(b) - worth(a) || a.id - b.id)[0];
   // Naming an heir is a promise: the leader changes it only for someone clearly better.
   const current = pool.find((p) => p.id === f.heir);
@@ -923,7 +899,7 @@ function appointStewards(w: World, T: Tuning, f: Faction, people: Person[]): voi
   for (const c of held) if (hasSteward(w, c)) busy.add(c.steward);
   const pool = people
     .filter((p) => p.id !== f.leader && p.realm >= 2 && p.realm < expert && age(w, p) >= t(T, 'steward.minAge') && !busy.has(p.id) && p.id !== f.archivist && !absent(w, p))
-    .map((p) => ({ p, trust: opinion(w, leader, p) + p.realm * t(T, 'steward.perRealm') }))
+    .map((p) => ({ p, trust: feel(w, leader, p, 'steward', T) + p.realm * t(T, 'steward.perRealm') }))
     .sort((a, b) => b.trust - a.trust || a.p.id - b.p.id);
   for (const c of held) {
     if (hasSteward(w, c)) {
@@ -970,8 +946,8 @@ export function commonEnemies(w: World, T: Tuning): void {
   }
 }
 
-/** Devoted: thinks so well of the leader that they will not betray them, and tell them of anyone who would. */
-export const devoted = (w: World, q: Person, f: Faction): boolean => f.leader >= 0 && q.id !== f.leader && opinion(w, q, w.people[f.leader]) >= t(T0, 'devotion.threshold');
+/** Devoted: so loyal to the leader that they will not betray them, and tell them of anyone who would. */
+export const devoted = (w: World, q: Person, f: Faction): boolean => f.leader >= 0 && q.id !== f.leader && loyaltyTo(w, q, w.people[f.leader], T0) >= t(T0, 'devotion.threshold');
 
 const strength = (w: World, T: Tuning, list: Person[]) => list.reduce((s, p) => s + personPower(w, T, p), 0);
 
@@ -1005,9 +981,10 @@ function plots(w: World, T: Tuning, f: Faction, people: Person[]): void {
   }
   for (const pl of [...f.plots]) {
     const by = w.people[pl.by];
-    // Win others over, one quiet word at a time. The plotter sounds out only those they judge
-    // to favour them, and judges as well as they are cunning: the less guile, the wider the error.
-    const lean = (q: Person) => opinion(w, q, by) - opinion(w, q, leader);
+    // Win others over, one quiet word at a time: by what each feels for the plotter against
+    // their loyalty to the leader. The plotter sounds out only those they judge to favour them,
+    // and judges as well as they are cunning: the less guile, the wider the error.
+    const lean = (q: Person) => feel(w, q, by, 'confide', T) - loyaltyTo(w, q, leader, T);
     const err = 100 - by.personality.guile;
     const judged = (q: Person, l: number) => l + (rand(w.seed, 'PLOT/judge', pl.by, q.id, w.year) % (2 * err + 1)) - err;
     const asked = people
@@ -1083,7 +1060,7 @@ export function seenBy(w: World, T: Tuning, f: Faction, pl: Plot, q: Person, peo
   if (!there.length) return null;
   if (rand(w.seed, 'PLOT/seen', w.year, pl.by, q.id) % 100 >= div(t(T, 'plot.seenPercent') * (100 - div(by.personality.guile, 2)), 100)) return null;
   const s = there[rand(w.seed, 'PLOT/witness', w.year, pl.by, q.id) % there.length];
-  if (opinion(w, s, leader) <= opinion(w, s, by)) return null;
+  if (loyaltyTo(w, s, leader, T) <= feel(w, s, by, 'confide', T)) return null;
   return tellsOfPlot(w, T, f, s, [by, q]) ? s : null;
 }
 
@@ -1093,7 +1070,7 @@ export function seenBy(w: World, T: Tuning, f: Faction, pl: Plot, q: Person, peo
  * their personal enemies (owner, docs/05 §5.6).
  */
 export function tellsOfPlot(w: World, T: Tuning, f: Faction, s: Person, plotters: Person[]): boolean {
-  const regard = opinion(w, s, w.people[f.leader]);
+  const regard = loyaltyTo(w, s, w.people[f.leader], T);
   if (regard < t(T, 'plot.tellOpinion')) return false;
   w.stats['plot.toldInPrivate'] = (w.stats['plot.toldInPrivate'] ?? 0) + 1;
   if (regard >= t(T, 'plot.enmityOpinion'))
@@ -1322,7 +1299,7 @@ export function factionYear(w: World, T: Tuning, xun?: number): void {
       // Contempt: thinking poorly of the leader (defeats, the dead, old wrongs) breeds restlessness.
       // Dissent itself is left out of that judgement, so it cannot feed on itself.
       if (p.id !== head.id) {
-        const regard = opinion(w, p, head) + p.dissent;
+        const regard = weigh(regardOf(w, p, head, T, { dissent: false }), 'opinion', T);
         if (regard < 0) p.dissent += div(-regard * K['dissent.contempt'], 100);
       }
       p.dissent = Math.max(0, p.dissent - K['dissent.decay']);

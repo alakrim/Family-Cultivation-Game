@@ -31,6 +31,7 @@ const knob = knobs([
   'bond.minAge', 'bond.meetings', 'bond.keepPercent', 'bond.strangerPercent',
   'bond.fitBase', 'bond.fitStep', 'bond.trustPerMeeting', 'bond.cap', 'bond.fadePerYear', 'bond.max',
   'bond.friend.affection', 'bond.friend.trust', 'bond.enemy.resentment', 'bond.rival.respect', 'bond.rival.resentment',
+  'bond.loyalty.seat', 'bond.loyalty.ambition',
 ]);
 
 // ------------------------------------------------------------------ episodes
@@ -115,8 +116,10 @@ export function unlikeness(a: Person, b: Person): number {
  * What `a` feels for `b`. Read when needed from what is kept: kinship, the acquaintance, the
  * episodes `a` remembers of `b`, `b`'s strength as `a` sees it, and, if `b` leads `a`'s
  * faction, their record, whether the house provides, and whether they sit by right.
+ * `dissent: false` leaves out `a`'s restlessness under the leader, for judgements that must
+ * not feed on it.
  */
-export function regard(w: World, a: Person, b: Person, T: Tuning = DEFAULT_SIM_TUNING): Regard {
+export function regard(w: World, a: Person, b: Person, T: Tuning = DEFAULT_SIM_TUNING, opts: { dissent?: boolean } = {}): Regard {
   const K = knob(T);
   const r = zero();
   // Kin: warmth and trust from the start.
@@ -167,15 +170,20 @@ export function regard(w: World, a: Person, b: Person, T: Tuning = DEFAULT_SIM_T
   }
   // One's own leader: their record, whether the house provides, whether they sit by right.
   if (f && f.leader === b.id && a.id !== b.id) {
-    grievance += a.dissent;
-    r.respect += renownRegard(w, T, a, f);
+    if (opts.dissent !== false) grievance += a.dissent;
+    // A rising name is admired: respected, and warmed to a little.
+    const renown = renownRegard(w, T, a, f);
+    r.respect += renown;
+    r.affection += div(renown, 2);
     const provision = div((f.provision ?? 0) * K['provision.regard'], 100);
     if (provision >= 0) thanks += provision;
     else grievance -= provision;
+    // One who does not sit by right is held cheaper, and liked a little less.
     if (f.kind === 'family' && isBlood(w, a, f)) {
       const legit = f.tenure?.legitimacy ?? 2;
-      if (legit === 0) r.respect -= (f.tenure?.regentFor ?? -1) >= 0 ? K['legitimacy.regent'] : K['legitimacy.marriedIn'];
-      else if (legit === 1) r.respect -= K['legitimacy.raisedElsewhere'];
+      const cheaper = legit === 0 ? ((f.tenure?.regentFor ?? -1) >= 0 ? K['legitimacy.regent'] : K['legitimacy.marriedIn']) : legit === 1 ? K['legitimacy.raisedElsewhere'] : 0;
+      r.respect -= cheaper;
+      r.affection -= div(cheaper, 2);
     }
   }
   // Temperament: the proud resent more, the loyal are more grateful, the prudent fear more.
@@ -189,6 +197,48 @@ export function regard(w: World, a: Person, b: Person, T: Tuning = DEFAULT_SIM_T
   r.resentment = clamp(r.resentment, 0, 100);
   r.gratitude = clamp(r.gratitude, 0, 100);
   return r;
+}
+
+// ------------------------------------------------------------------ weighing
+
+/**
+ * What a feeling counts for in a choice (docs/14 §3.4). Each use weighs the feelings its own way,
+ * by `bond.use.<use>.<feeling>` (percent): a steward is chosen on trust, a vote goes on respect
+ * and liking, loyalty rests on gratitude and is broken by resentment. `opinion` is the summary
+ * read where one number is wanted (news, voice, seats): for a person of middling temper it comes
+ * to what the single opinion score was before feelings were told apart.
+ */
+export const USES = ['opinion', 'vote', 'heir', 'steward', 'loyalty', 'confide'] as const;
+export type Use = (typeof USES)[number];
+
+const useTables = new WeakMap<Tuning, Record<Use, Int32Array>>();
+function uses(T: Tuning): Record<Use, Int32Array> {
+  let tb = useTables.get(T);
+  if (tb) return tb;
+  tb = Object.fromEntries(USES.map((u) => [u, new Int32Array(FEELINGS.map((f) => T[`bond.use.${u}.${f}`] ?? 0))])) as Record<Use, Int32Array>;
+  useTables.set(T, tb);
+  return tb;
+}
+
+/** A regard weighed for one use. */
+export function weigh(r: Regard, use: Use, T: Tuning = DEFAULT_SIM_TUNING): number {
+  const v = uses(T)[use];
+  return div(r.affection * v[0] + r.trust * v[1] + r.respect * v[2] + r.fear * v[3] + r.resentment * v[4] + r.gratitude * v[5], 100);
+}
+
+/** What `a` feels for `b`, weighed for one use. */
+export const feel = (w: World, a: Person, b: Person, use: Use, T: Tuning = DEFAULT_SIM_TUNING): number => weigh(regard(w, a, b, T), use, T);
+
+/**
+ * What `a` gives the one they follow: what they feel for the person, and what they give the
+ * seat itself: as far as they are loyal by temper (`bond.loyalty.seat` percent), less as far as
+ * they want such a seat for themself (`bond.loyalty.ambition` percent of ambition). Few members
+ * of a large house know its head; they are loyal, or not, to the head's place.
+ */
+export function loyaltyTo(w: World, a: Person, leader: Person, T: Tuning = DEFAULT_SIM_TUNING): number {
+  const K = knob(T);
+  const q = a.personality;
+  return feel(w, a, leader, 'loyalty', T) + div((q.loyalty - div(q.ambition * K['bond.loyalty.ambition'], 100)) * K['bond.loyalty.seat'], 100);
 }
 
 export type Tie = 'kin' | 'friend' | 'rival' | 'enemy' | null;

@@ -39,7 +39,7 @@ test('defeats breed plots and betrayal; victories breed devotion', () => {
   assert.ok(strikes(shame) > 2 * strikes(glory) + 2, `strikes ${strikes(shame)} after defeats vs ${strikes(glory)} after victories`);
 });
 
-test('a leader hears of a plot only from one who saw it and thinks well enough of them', async () => {
+test('a leader hears of a plot only from one who saw it and is loyal enough to them', async () => {
   const { seenBy, devoted } = await import('../src/sim/factions.ts');
   const { remember } = await import('../src/sim/life.ts');
   const { hear, heardLines } = await import('../src/sim/reports.ts');
@@ -60,8 +60,8 @@ test('a leader hears of a plot only from one who saw it and thinks well enough o
   assert.ok(s.memories.some((m) => m.kind === 'conspired' && m.person === by.id));
   assert.ok(s.memories.some((m) => m.kind === 'conspired' && m.person === q.id));
   // Well enough disposed, but not enough to tell: they keep it to themself.
-  const { opinion } = await import('../src/sim/factions.ts');
-  const lukewarm = { ...sure, 'plot.tellOpinion': opinion(w, s, w.people[f.leader]) + 1 };
+  const { loyaltyTo } = await import('../src/sim/bonds.ts');
+  const lukewarm = { ...sure, 'plot.tellOpinion': loyaltyTo(w, s, w.people[f.leader], T) + 1 };
   assert.equal(seenBy(w, lukewarm, f, plot, q, [by, q, s], new Set([by.id])), null);
   // Hated: the one who saw it favours the plotter, and keeps quiet.
   f.tenure!.renown = -100;
