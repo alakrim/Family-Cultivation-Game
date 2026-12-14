@@ -5,7 +5,7 @@ import type { Element, Person, Realm, Vein, World } from './types.ts';
 import { REALM_NAMES, CROSSING_INTO } from './types.ts';
 import { cursor, div, clamp } from './util.ts';
 import { t, perRealm, knobs, type Tuning } from './tuning.ts';
-import { age, alive, depthIn, lifespanFor } from './people.ts';
+import { age, alive, depthIn, lifespanFor, members } from './people.ts';
 import { record } from './chronicle.ts';
 import { die } from './life.ts';
 import { useTreasure, heldTreasure, seatGate, takeSeat } from './treasures.ts';
@@ -226,7 +226,7 @@ export function breakthroughs(w: World, T: Tuning, who: readonly Person[] = w.li
     const region = w.geo.counties[p.county].region;
     const occupants = w.living.filter((q) => alive(q) && q.realm >= target && w.geo.counties[q.county].region === region).length;
     const kin = [p.father, p.mother, p.spouse, ...p.children].some((k) => k >= 0 && alive(w.people[k]) && w.people[k].county === p.county);
-    const guard = p.faction >= 0 ? w.people.find((q) => alive(q) && q.faction === p.faction && q.realm > p.realm && q.county === p.county && q.id !== p.id) : undefined;
+    const guard = p.faction >= 0 ? members(w, p.faction).find((q) => q.realm > p.realm && q.county === p.county && q.id !== p.id) : undefined;
     const candidate = { roots: p.roots, method: p.method ?? 'earth', elixir, heartDemons: p.heartDemons, daoInjuries: p.daoInjuries, comprehension: p.comprehension, fortune: p.fortune, protector: guard ? guard.method ?? 'earth' : undefined };
     const c = applyLaws(w.laws, candidate, { crossing, term, year: w.year, veinElement: vein, recipe: null, occupants, kin, protector: candidate.protector });
     const d = cursor(w.seed, 'BREAKTHROUGH', p.id, w.year);
