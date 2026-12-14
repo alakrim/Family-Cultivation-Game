@@ -9,7 +9,7 @@ import { age, alive, depthIn, lifespanFor } from './people.ts';
 import { record } from './chronicle.ts';
 import { die } from './life.ts';
 import { useTreasure, heldTreasure, seatGate, takeSeat } from './treasures.ts';
-import { chosenVein, believedVein, believedPeak, observeYear } from './knowledge.ts';
+import { chosenVein, believedVein, believedPeak, observeYear, type VeinMemo } from './knowledge.ts';
 import { secluded } from './seclusion.ts';
 import { undergo } from './temper.ts';
 // @ts-ignore: plain JavaScript modules
@@ -130,10 +130,11 @@ export function speed(w: World, T: Tuning, p: Person, vein: Element | null, ruli
 /** A year of cultivation, on each person's own xun. `who`: those whose xun it is (docs/02 §4); everyone by default. */
 export function cultivate(w: World, T: Tuning, who: readonly Person[] = w.living): void {
   const K = knob(T);
+  const veins: VeinMemo = new Map(); // no land changes hands here
   for (const p of who) {
     if (!alive(p) || p.realm < 1 || !p.rooted) continue;
     if (p.realm >= 6) continue;
-    const vein = p.realm >= 2 && !p.journey ? chosenVein(w, p) : null; // no vein on the road
+    const vein = p.realm >= 2 && !p.journey ? chosenVein(w, p, veins) : null; // no vein on the road
     observeYear(w, T, p, vein);
     const layers = LAYERS(T)(p.realm);
     if (p.layer >= layers && p.progress >= 1000) continue; // at the wall: waiting to break through
@@ -196,6 +197,7 @@ function wantsToTry(w: World, T: Tuning, p: Person, chance: number): boolean {
 /** Those at the wall try to cross, on their own xun, after cultivating. `who`: as for `cultivate`. */
 export function breakthroughs(w: World, T: Tuning, who: readonly Person[] = w.living): void {
   const K = knob(T);
+  const veins: VeinMemo = new Map(); // no land changes hands here
   for (const p of who) {
     if (!alive(p) || !p.rooted || p.realm < 1 || p.realm >= 6 || p.journey) continue; // no crossing on the road
     const layers = LAYERS(T)(p.realm);
@@ -211,7 +213,7 @@ export function breakthroughs(w: World, T: Tuning, who: readonly Person[] = w.li
       p.nextAttempt = w.year + K['attempt.retryYears'];
       continue;
     }
-    const vein = p.realm >= 2 ? chosenVein(w, p) : null;
+    const vein = p.realm >= 2 ? chosenVein(w, p, veins) : null;
     const elixir = elixirFor(w, T, p, crossing);
     const believed = believedChance(T, p, crossing, elixir, vein);
     if (!wantsToTry(w, T, p, believed)) {

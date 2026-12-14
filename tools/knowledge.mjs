@@ -69,14 +69,44 @@ export function read(ledger) {
 const agrees = (ledger, i, answer) => near(ledger, i, answer, ledger.window);
 
 /**
+ * The answer `read` gives, without the rest of it: the windowed sums kept as a running sum,
+ * nothing allocated.
+ */
+export function answerOf(ledger) {
+  const { w, window } = ledger;
+  const n = w.length;
+  let s = 0;
+  for (let d = -window; d <= window; d++) s += w[((d % n) + n) % n];
+  let answer = 0;
+  let best = s;
+  // Moving one step: the answer `window` ahead comes in, the one `window + 1` behind goes out.
+  let enter = window % n;
+  let leave = (((-window - 1) % n) + n) % n;
+  for (let i = 1; i < n; i++) {
+    if (++enter === n) enter = 0;
+    if (++leave === n) leave = 0;
+    s += w[enter] - w[leave];
+    // Ties go to the answer with the most direct evidence, then the earliest (as in read).
+    if (s > best || (s === best && w[i] > w[answer])) {
+      answer = i;
+      best = s;
+    }
+  }
+  return answer;
+}
+
+/**
  * Plain evidence: teaching, or one observation. Zeal discounts what contradicts
  * the current belief, by zeal² / 100 percent: the prudent barely discount, zealots
  * discard most of it.
  */
 export function add(ledger, answers, weight, source, zeal = 0) {
   const list = Array.isArray(answers) ? answers : [answers];
-  const cur = read(ledger);
-  const against = cur.weight > 0 && !list.some((i) => agrees(ledger, i, cur.answer));
+  let total = 0;
+  for (const x of ledger.w) total += x;
+  const cur = total > 0 ? answerOf(ledger) : -1; // with no evidence at all, nothing contradicts it
+  let against = cur >= 0;
+  for (let k = 0; against && k < list.length; k++) if (agrees(ledger, list[k], cur)) against = false;
   const w = against ? Math.floor((weight * (10000 - zeal * zeal)) / 10000) : weight;
   for (const i of list) ledger.w[i] += w;
   ledger.from[source] += w * list.length;
@@ -211,7 +241,14 @@ export function buildArchive(world, faction, element, T = DEFAULT_TUNING) {
 /** The vein someone would choose among those open to them: the one they believe feeds them best. */
 export function chooseVein(veinLedgers, open) {
   let best = open[0];
-  for (const v of open) if (read(veinLedgers[v]).answer < read(veinLedgers[best]).answer) best = v;
+  let bestAnswer = answerOf(veinLedgers[best]);
+  for (const v of open) {
+    const a = answerOf(veinLedgers[v]);
+    if (a < bestAnswer) {
+      best = v;
+      bestAnswer = a;
+    }
+  }
   return best;
 }
 

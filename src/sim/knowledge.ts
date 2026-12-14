@@ -12,9 +12,20 @@ import * as K from '../../tools/knowledge.mjs';
 export const INHERITANCE: string[] = K.INHERITANCE;
 export const VEIN_RELATIONS: string[] = K.VEIN;
 
-const veinsOpenTo = (w: World, p: Person): Element[] => {
-  const counties = p.faction >= 0 ? w.counties.filter((c) => c.owner === p.faction) : [w.counties[p.county]];
-  return [...new Set(counties.flatMap((c) => c.veins.map((v) => v.element)))].sort();
+/** Veins open to each faction, kept while several people are asked together and no land changes hands. */
+export type VeinMemo = Map<number, Element[]>;
+
+/** The elements of the veins in a person's faction's land (or the county a loner is in), in name order. */
+const veinsOpenTo = (w: World, p: Person, memo?: VeinMemo): Element[] => {
+  const kept = p.faction >= 0 ? memo?.get(p.faction) : undefined;
+  if (kept) return kept;
+  const has = new Set<Element>();
+  if (p.faction >= 0) {
+    for (const c of w.counties) if (c.owner === p.faction) for (const v of c.veins) has.add(v.element);
+  } else for (const v of w.counties[p.county].veins) has.add(v.element);
+  const out = has.size < 2 ? [...has] : [...has].sort();
+  if (memo && p.faction >= 0) memo.set(p.faction, out);
+  return out;
 };
 
 /** What a person's lineage teaches them: their faction's archive, for their element. */
@@ -60,16 +71,16 @@ export function upbringing(w: World, T: Tuning, p: Person): void {
   raiseBeliefs(w, T, p, []);
 }
 
-const answer = (l: Ledger | null | undefined): number => (l ? K.read(l).answer : -1);
+const answer = (l: Ledger | null | undefined): number => (l ? K.answerOf(l) : -1);
 
 export const believedPeak = (p: Person): number => answer(p.beliefs.tides);
 export const believedInheritance = (p: Person): string => INHERITANCE[Math.max(0, answer(p.beliefs.inheritance))];
 export const factionInheritance = (f: Faction): string => INHERITANCE[Math.max(0, answer(f.archive.inheritance))];
 
 /** The vein a person believes feeds them best among those open to them, or null. */
-export function chosenVein(w: World, p: Person): Element | null {
+export function chosenVein(w: World, p: Person, memo?: VeinMemo): Element | null {
   if (!p.method) return null;
-  const open = veinsOpenTo(w, p);
+  const open = veinsOpenTo(w, p, memo);
   for (const v of open) if (!p.beliefs.veins[v]) p.beliefs.veins[v] = K.folkVeinLedger(v, p.method);
   return open.length ? K.chooseVein(p.beliefs.veins, open) : null;
 }

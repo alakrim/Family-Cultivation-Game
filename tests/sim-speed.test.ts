@@ -81,3 +81,36 @@ test('people join factions, set out and remember wrongs only where the indexes h
   }
   assert.deepEqual(found, []);
 });
+
+test('evidence is weighed as before: the quick read of the current answer matches the full one', async () => {
+  // @ts-ignore: plain JavaScript modules
+  const L = await import('../tools/knowledge.mjs');
+  // @ts-ignore: plain JavaScript modules
+  const { cursor } = await import('../tools/rng.mjs');
+  // The rule as it was written first, on a full read of the ledger.
+  const before = (ledger: any, answers: number | number[], weight: number, source: string, zeal: number) => {
+    const list = Array.isArray(answers) ? answers : [answers];
+    const cur = L.read(ledger);
+    const n = ledger.w.length;
+    const near = (i: number, j: number) => Math.min((i - j + n) % n, (j - i + n) % n) <= ledger.window;
+    const against = cur.weight > 0 && !list.some((i) => near(i, cur.answer));
+    const w = against ? Math.floor((weight * (10000 - zeal * zeal)) / 10000) : weight;
+    for (const i of list) ledger.w[i] += w;
+    ledger.from[source] += w * list.length;
+  };
+  for (let k = 0; k < 300; k++) {
+    const c = cursor('Speed Test', 'LEDGER', k);
+    const n = [3, 5, 12, 24][k % 4];
+    const window = c.range(0, Math.min(3, n >> 1));
+    const a = L.newLedger(n, window);
+    const b = L.newLedger(n, window);
+    for (let step = 0; step < 40; step++) {
+      const answers = c.chance(30) ? [c.range(0, n - 1), c.range(0, n - 1)] : c.range(0, n - 1);
+      const weight = c.range(1, 60);
+      const zeal = c.range(0, 100);
+      L.add(a, answers, weight, 'observed', zeal);
+      before(b, answers, weight, 'observed', zeal);
+      assert.deepEqual(a.w, b.w, `ledger ${k}, step ${step}`);
+    }
+  }
+});
