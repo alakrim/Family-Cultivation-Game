@@ -1,0 +1,73 @@
+// UI state, settings, save metadata and read-only snapshot types for the Screens lane (docs/16-screens-brief.md).
+// Erasable TypeScript only: runs natively in Node 22 and strips cleanly for browser/Capacitor.
+
+import type { HeardItem, MapProjection } from '../contracts/map.ts';
+import type { HouseView, PersonCard } from '../contracts/screens.ts';
+
+export type ScrollTheme = 'day' | 'night';
+export type ScreenName = 'menu' | 'new' | 'game';
+export type TabName = 'map' | 'house' | 'people' | 'houses' | 'word';
+export type SimSpeed = 0 | 1 | 2 | 3;
+export type VoiceMode = 'template' | 'model';
+export type AdvanceCondition = 'xun' | 'year' | 'omen' | 'word' | 'breakthrough';
+
+export interface UiSettings {
+  theme: ScrollTheme;
+  reducedMotion: boolean;
+  voiceMode: VoiceMode;
+}
+
+export interface SaveSlotMeta {
+  id: string;
+  label: string;
+  seedLabel: string;
+  year: number;
+  term: number;
+  houseId: number;
+  houseName: string;
+  savedAt: string;
+  isAuto?: boolean;
+}
+
+export interface UiSaveEnvelope {
+  uiSaveVersion: 1;
+  seedLabel: string;
+  houseId: number;
+  houseName: string;
+  label: string;
+  savedAt: string;
+  simSave: string;
+}
+
+/**
+ * Everything a screen renders for the followed house. Produced strictly through
+ * `src/sim/views.ts` and `src/sim/projection.ts` — never direct world internals.
+ */
+export interface GameSnapshot {
+  seedLabel: string;
+  seedNumber: number;
+  year: number;
+  tick: number;
+  xun: number;
+  term: number;
+  houseId: number;
+  ownHouse: HouseView | null;
+  roster: PersonCard[];
+  knownPeople: PersonCard[];
+  knownHouses: HouseView[];
+  projection: MapProjection;
+  heard: HeardItem[];
+}
+
+export interface AdvanceResult {
+  ticksAdvanced: number;
+  matched: boolean;
+  reason: string;
+}
+
+export interface SeedPreview {
+  seedLabel: string;
+  houses: HouseView[];
+  countyCount: number;
+  regionCount: number;
+}

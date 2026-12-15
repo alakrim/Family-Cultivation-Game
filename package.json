@@ -44,7 +44,9 @@
     "engine:build": "node tools/engine/build.mjs",
     "engine:browser": "node tools/engine/browser.mjs",
     "engine:save": "node tools/engine/save-stats.ts",
-    "engine:profile": "node tools/engine/profile.ts"
+    "engine:profile": "node tools/engine/profile.ts",
+    "ui": "node src/ui/dev-server.mjs",
+    "ui:build": "node src/ui/build.mjs"
   },
   "engines": {
     "node": ">=22.18"
