@@ -2,61 +2,13 @@
 
 > Owned by the **map agent** (see `AGENTS.md`). Progress, measurements, decisions, and requests to the simulation side go here. The simulation agent answers requests under each one.
 
-## Run the integrated screens
+## Progress
 
-Use Node 22.18 or newer. Run `npm run map:play` and visit the printed local URL. Start a new world, enter a seed such as `Peony`, wait for the opening history, then enter the family. Tap a settlement or its name to centre it and open the existing county sheet. Pinch or use the zoom buttons to inspect the roofs. Drag to pan, shift-drag or right-drag to rotate, and use the fit button to see the family's charted land.
+(Nothing yet. Brief: `docs/04-map-requirements.md`.)
 
-`npm run map:build` emits the same app to `build/map-app/`. Serve that directory over HTTP. The bundle includes all map code and needs no external map service. The ordinary `npm run ui`, `ui:build` and APK commands still use the stand-in. The map build deliberately changes only generated files in its own output directory.
+## Measurements
 
-## Handoff to Screens
-
-The equivalent source changes, when adopting this build in the Screens lane, are as follows.
-
-1. Re-export `ScrollMapView` and the type `MapCamera` from `../map/map-view.ts` in the UI map module. The existing constructor, `setState`, `resize`, `focusCounty`, `zoomBy`, `fitToKnown`, `getScaleBarLi` and `draw` calls work unchanged. The canvas should fill a positioned parent like the existing map wrap. Call `destroy()` if removing the view.
-2. In the session module import `createMapWorld as createWorld` from `../map/adapter.ts`. Use the same factory for preview, direct starts and historical starts. Keep the existing save loader, clock and viewer projection.
-3. Include `src/map` in TypeScript compilation and copy `vendor/atlas` intact to the output root. See `demo/map/build.mjs` for the working opt-in equivalent. The build stops if the expected session import changes.
-
-Other hosts can use the engine boundary directly.
-
-```ts
-import { createMapWorld, drawFamilyMap } from './src/map/adapter.ts';
-import { ScrollMapView } from './src/map/map-view.ts';
-
-const world = createMapWorld(seed, { tuning });
-const view = new ScrollMapView(canvas, handleMapEvent);
-drawFamilyMap(view, world, viewerId, tuning);
-```
-
-Repeat the last call after a tick or a change of viewer. A host that already has a snapshot should call `view.setState({ geo, projection })` directly. The renderer never needs a World. Supply a new projection with new geography to avoid carrying knowledge across worlds. Partial updates support `theme`, `selectedCounty` and `activeLayerId`. A null projection clears the map.
-
-## Progress and boundaries
-
-- `vendor/atlas/VERSION` pins [Map-Generator a6c5ae5](https://github.com/alakrim/Map-Generator/commit/a6c5ae5f0a2a43011569db5c87677893a2277910). The nine imported source modules were compared byte for byte with that commit. Refresh the modules and VERSION together. Game integration stays under `src/map/`.
-- `generateGeography(seed, { countyCount, regionCount })` defaults to 75 counties and three circuits. The seeded watershed supplies relief, drainage, coasts, local biomes, resources and natural landmarks. Place and circuit names are placeholders. The fixed county graph and integer travel days use ATLAS corridor crossings. The generator currently produces connected mainland provinces without lake basins or sea links.
-- `createMapWorld` calls the engine's `createWorld(seed, { geography, ... })` and honours explicitly supplied land. A saved raster can arrive as numeric JSON keys. The renderer copies those keys into its own signed 16-bit raster. If the optional raster is missing, nearest centres approximate the partition for display. Only the matching generator version reconstructs fine terrain from the seed. Other versions use their saved county facts.
-- Political colours and the supplied layers use the current projection. Unknown counties expose no names or county taps. Rumours are faint. Known and watched places get different emphasis. A diamond marks a projected seat. Screens follows a house without setting the simulation's player flag, so the view cannot always distinguish the viewer's seat from another seat. It never guesses from faction order.
-- Taps emit contract events. Today settlement IDs equal county IDs. If they differ, the adapter reports the county to match the current sheet handler. A named traveller reports its projected ID. For an anonymous traveller in watched territory the view reports `moverTap` with `-1` to invoke the existing anonymous message without opening a person record. The view emits long presses and camera idle events even where the host has no action bound.
-- Traveller progress follows edge days and the same crossings as the roads. No separate simulation clock runs here. Settlement miniatures are cached illustrations of seeded ATLAS structures using projected population and kind. They do not represent individual saved buildings. Non-combat omens use rings. Fight presentation remains deferred.
-- WebGL 2 uses ATLAS's baked medium path, moving clouds and water, and a separate high-resolution overlay. Reduced motion stops idle frames. Canvas 2D is a flat fallback. A 16-bit CPU raster handles picking up to 300 generated counties. The pinned shader has 255 palette slots and native selection highlighting through county ID 254. Larger maps still have overlay selection.
-- This branch rebuilds the integration from the available engine and pinned renderer. The earlier local-only Qiao campaign and standalone benchmark are absent from this checkout.
-
-## Verification and measurements
-
-Run `npm test` for the repository or `node --test "tests/map/*.test.ts"` for the headless checks. The full run passed 233 tests. The optional `npm run map:check` uses externally installed Playwright and Chromium for browser automation. Set `CHROMIUM_PATH` to a system Chromium executable if needed. No runtime dependency was added. Temporary developer tools included Prettier for formatting and TypeScript for diagnostics. A separate TypeScript 5 check with JavaScript imports enabled reported three existing missing-property errors in `src/sim/intel.ts` at lines 381, 385 and 386.
-
-The smoke check passed with WebGL 2 and with WebGL disabled in a 410 × 820 Chromium viewport. It exercises the real opening, label tap and county sheet, layer and zoom controls, close-up settlement, bare terrain, long press, hidden land and cleanup. Node and Chromium matched complete serialized geography for seeds 0, 7, 98765 and 4294967295.
-
-Cloud Linux, Node 24.22.3, seeds 0 through 19, default geography. The figures below are the 10th sorted sample out of 20 and the maximum. Timing excludes GPU upload, engine history, drawing and frame scheduling.
-
-| Operation | 10th sample | Maximum |
-| --- | ---: | ---: |
-| Generate geography | 20.2 ms | 66.6 ms |
-| Prepare terrain and roads | 30.0 ms | 76.2 ms |
-| Apply initial projection | 4.37 ms | 8.44 ms |
-| Reapply unchanged projection | 0.021 ms | 0.077 ms |
-| Geography JSON without raster | 37,260 bytes | 38,140 bytes |
-
-Physical Android frame rate, memory, thermal behaviour and iOS determinism remain unmeasured on this build. The A23 goals remain 30+ FPS on medium and 45+ FPS on low. This adapter currently selects medium on WebGL 2.
+(Generation time, apply times, frame times, memory. Say what device and build.)
 
 ## Contract change requests
 
