@@ -442,14 +442,15 @@ export class ScrollMapView {
       this.onEvent(hit.event);
       return;
     }
-    const { geo, raster, world } = this.land;
+    const { ids, world } = this.land;
+    const { width, height } = world.terrain;
     const uv = this.camera.screenToTerrain(pt.x, pt.y, world.terrain, this.relief);
     if (!uv) return;
     const county =
       hit?.county ??
-      raster[
-        Math.min(geo.height - 1, Math.floor(uv.v * geo.height)) * geo.width +
-          Math.min(geo.width - 1, Math.floor(uv.u * geo.width))
+      ids[
+        Math.min(height - 1, Math.floor(uv.v * height)) * width +
+          Math.min(width - 1, Math.floor(uv.u * width))
       ];
     if (this.projection.knowledge[county])
       this.onEvent({ type: long ? 'countyLongPress' : 'countyTap', county });

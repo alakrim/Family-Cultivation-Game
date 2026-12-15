@@ -1,5 +1,6 @@
 import type { Geography, MapLayer, MapProjection, Mover } from '../contracts/map.ts';
 import { traceCorridors } from '../../vendor/atlas/src/core/corridors.js';
+import { cursor } from '../sim/util.ts';
 import { biomeAt, generator, watershed } from './geography.ts';
 
 export interface Point {
@@ -52,19 +53,28 @@ function sampler(data: ArrayLike<number>, w: number, h: number) {
   };
 }
 
-// Two linear passes give distance to the nearest marked cell.
+// Two-pass chamfer distance gives gently rounded wave bands at the coast.
 function distanceTo(mark: Uint8Array, w: number) {
   const d = Float32Array.from(mark, (v) => (v ? 0 : 1e6));
-  for (let i = 0; i < d.length; i++)
-    d[i] = Math.min(d[i], 1 + (i % w ? d[i - 1] : 1e6), 1 + (d[i - w] ?? 1e6));
-  for (let i = d.length - 1; i >= 0; i--)
-    d[i] = Math.min(d[i], 1 + ((i + 1) % w ? d[i + 1] : 1e6), 1 + (d[i + w] ?? 1e6));
+  for (const dir of [1, -1]) {
+    for (let i = dir === 1 ? 0 : d.length - 1; i >= 0 && i < d.length; i += dir) {
+      const x = i % w,
+        j = i - dir * w;
+      d[i] = Math.min(
+        d[i],
+        1 + (d[j] ?? 1e6),
+        1 + (x !== (dir === 1 ? 0 : w - 1) ? d[i - dir] : 1e6),
+        1.414 + (x > 0 ? (d[j - 1] ?? 1e6) : 1e6),
+        1.414 + (x < w - 1 ? (d[j + 1] ?? 1e6) : 1e6),
+      );
+    }
+  }
   return d;
 }
 
 type Basin = ReturnType<typeof watershed>;
 function terrainFor(g: Geography, raster: Int16Array, basin?: Basin) {
-  const scale = 4,
+  const scale = 6,
     w = g.width * scale,
     h = g.height * scale,
     n = w * h;
@@ -90,21 +100,73 @@ function terrainFor(g: Geography, raster: Int16Array, basin?: Basin) {
     g.width,
     g.height,
   );
+  // These fields only affect the painting. Keep the actual county raster,
+  // graph, drainage and travel costs identical across renderer upgrades.
+  const rng = cursor(g.seed, 'land washes');
+  const noise = () =>
+    sampler(
+      Float32Array.from({ length: 128 * 96 }, () => rng.next() / 2147483648 - 1),
+      128,
+      96,
+    );
+  const a = noise(),
+    b = noise();
+  const coverage = sampler(
+    raster.map((id) => (id >= 0 ? 1 : 0)),
+    g.width,
+    g.height,
+  );
+  const terraces = new Float32Array(n);
+  for (const c of g.counties) {
+    const x0 = (c.x + 0.5) * scale,
+      y0 = (c.y + 0.5) * scale;
+
+    for (let y = Math.max(0, y0 - 14); y < Math.min(h, y0 + 14); y++)
+      for (let x = Math.max(0, x0 - 14); x < Math.min(w, x0 + 14); x++) {
+        const d = Math.hypot((x + 0.5 - x0) / w, (y + 0.5 - y0) / h) * 2;
+        if (d > 0.054) continue;
+        const t = clamp((d - 0.024) / 0.03);
+        terraces[y * w + x] = 1 - t * t * (3 - 2 * t);
+      }
+  }
   for (let i = 0; i < n; i++) {
     const x = i % w,
       y = Math.floor(i / w),
       u = (x + 0.5) / w,
       v = (y + 0.5) / h;
+    const u0 = u + a(u, v) * 0.0027,
+      v0 = v + b(u, v) * 0.0035;
+    const frac = (v: number) => v - Math.floor(v);
+    const grain = a(frac(u * 3), frac(v * 3));
     const cell = Math.floor(y / scale) * g.width + Math.floor(x / scale);
-    const id = (ids[i] = raster[cell]),
-      c = g.counties[id];
-    if (!c) continue;
+    let id = raster[cell];
+    if (coverage(u0, v0) + 0.07 * grain < 0.5) {
+      ids[i] = -1;
+      continue;
+    }
+    if (id < 0) {
+      const other = [cell - 1, cell + 1, cell - g.width, cell + g.width].find((j) => raster[j] >= 0);
+      if (other == null) {
+        ids[i] = -1;
+        continue;
+      }
+      id = raster[other];
+    }
+    ids[i] = id;
+    const c = g.counties[id];
     landMask[i] = 1;
-    const height = z(u, v);
-    elevation[i] = seaLevel + 0.018 + Math.min(0.61, height / 6600);
-    moisture[i] = rain(u, v) / 100;
+    const weight = terraces[i];
+    const h0 = z(u0, v0);
+    const mountain = clamp((h0 - 320) / 1450);
+    const height = mix(
+      h0 + grain * (50 + mountain * 260) + a(u, v) * mountain * 170,
+      z((c.x + 0.5) / g.width, (c.y + 0.5) / g.height),
+      weight,
+    );
+    elevation[i] = seaLevel + 0.018 + Math.min(0.61, Math.max(0, height / 6300));
+    moisture[i] = clamp(rain(u, v) / 100 + b(u, v) * 0.075);
     temperature[i] = basin ? clamp(0.4 + v * 0.48 - height / 6000) : c.temperature / 100;
-    vegetation[i] = basin ? clamp(moisture[i] + 0.1 - height / 5500) : c.forest / 100;
+    vegetation[i] = basin ? clamp(moisture[i] + 0.13 - height / 5500 + grain * 0.14) : c.forest / 100;
     biome[i] = biomes.indexOf(basin ? biomeAt(height, moisture[i] * 100, temperature[i] * 100) : c.biome);
     ao[i] = clamp(1 - Math.max(0, (z(u - 0.006, v) + z(u, v - 0.008)) / 2 - height) / 1600);
   }
@@ -114,28 +176,47 @@ function terrainFor(g: Geography, raster: Int16Array, basin?: Basin) {
       w,
     );
   for (let i = 0; i < n; i++) {
-    coastDist[i] = clamp(0.5 + (distToSea[i] - distToLand[i]) / 65);
+    coastDist[i] = clamp(0.5 + (distToSea[i] - distToLand[i]) / 98);
     if (!landMask[i]) {
-      elevation[i] = Math.max(0.04, seaLevel - distToLand[i] * 0.024);
-      biome[i] = distToLand[i] < 12 ? 1 : 0;
+      elevation[i] = Math.max(0.04, seaLevel - distToLand[i] * 0.013);
+      biome[i] = distToLand[i] < 18 ? 1 : 0;
       temperature[i] = 0.56;
       ao[i] = 1;
+    } else if (distToSea[i] < 5) {
+      elevation[i] = mix(seaLevel + 0.01, elevation[i], distToSea[i] / 5);
     }
   }
-  // Trace actual drainage. Thin streams run along the centres of adjacent cells.
-  if (basin)
+  // Follow each outlet with a quadratic bend between the neighbouring
+  // midpoints. Branches share their endpoint where tributaries join.
+  if (basin) {
+    const nodes = Array.from(raster, (_, i) => ({
+      x: ((i % g.width) + 0.5) * scale - 0.5 + rng.range(-120, 120) / 100,
+      y: (Math.floor(i / g.width) + 0.5) * scale - 0.5 + rng.range(-130, 130) / 100,
+    }));
     for (const i of basin.cells) {
       const j = basin.outlet[i],
         flow = basin.flow[i];
       if (flow < 14 || j < 0) continue;
-      const stride = Math.abs(i - j) === 1 ? j - i : Math.sign(j - i) * w;
-      const start = (Math.floor(i / g.width) * w + (i % g.width)) * scale + 2 * w + 2;
-      for (let k = 0; k <= scale; k++) {
-        const px = start + k * stride;
-        riverFlux[px] = Math.max(riverFlux[px], Math.min(1, 0.34 + flow / 120));
-        if (flow >= 60) riverFlux[px + 1 + w] = Math.max(0.42, riverFlux[px + 1 + w]);
+      const p = nodes[i],
+        q = nodes[j],
+        r = nodes[basin.outlet[j]] ?? q;
+      const radius = 0.58 + Math.min(1.34, Math.sqrt(flow) * 0.088);
+      for (let k = 0; k <= 14; k++) {
+        const s = k / 14,
+          t = 1 - s;
+        const bend = (a: number, b: number, c: number) =>
+          (a + b) * 0.5 * t * t + 2 * b * s * t + (b + c) * 0.5 * s * s;
+        const cx = bend(p.x, q.x, r.x),
+          cy = bend(p.y, q.y, r.y);
+        for (let y = Math.floor(cy) - 2; y <= cy + 2; y++)
+          for (let x = Math.floor(cx) - 2; x <= cx + 2; x++) {
+            const idx = y * w + x;
+            if (!landMask[idx]) continue;
+            riverFlux[idx] = Math.max(riverFlux[idx], clamp((radius - Math.hypot(x - cx, y - cy)) * 0.87));
+          }
       }
     }
+  }
   return {
     ids,
     terrain: {
@@ -277,6 +358,36 @@ export function applyProjection(l: Landscape, p: MapProjection, layerId: string 
       g.provinceMap[i] = k >= 2 && id < 255 ? id + 1 : 0;
       const edge = (j: number) => l.ids[j] !== id && p.knowledge[l.ids[j]] >= 2;
       g.provBorderNorm[i] = k >= 2 && (edge(i - 1) || edge(i - w)) ? 0 : 1;
+    }
+  }
+  // Feather the paper along the inside of the explored edge. Never
+  // increase the brightness of a cell the family cannot see.
+  if (changed) {
+    const pass = fogField.slice();
+    for (let i = 3; i < pass.length - 3; i++) {
+      pass[i] =
+        (fogField[i] * 4 +
+          fogField[i - 1] +
+          fogField[i + 1] +
+          fogField[i - 2] +
+          fogField[i + 2] +
+          fogField[i - 3] +
+          fogField[i + 3]) *
+        0.1;
+    }
+    for (let i = 3 * w; i < pass.length - 3 * w; i++) {
+      if (p.knowledge[l.ids[i]] === 3) continue;
+      fogField[i] = Math.min(
+        fogField[i],
+        (pass[i] * 4 +
+          pass[i - w] +
+          pass[i + w] +
+          pass[i - 2 * w] +
+          pass[i + 2 * w] +
+          pass[i - 3 * w] +
+          pass[i + 3 * w]) *
+          0.1,
+      );
     }
   }
   g.realms = [];

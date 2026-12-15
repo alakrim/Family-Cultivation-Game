@@ -71,3 +71,18 @@ test('journey progress follows the same road in either direction and weights leg
   const progress = (1000 * l.routes[0].days) / (l.routes[0].days + next.days);
   assert.deepEqual(at([a, b, next.b], progress), centre(g, b));
 });
+test('the detailed terrain retains the county centres and never paints a river over the sea', () => {
+  for (const seed of [0, 5, 71]) {
+    const g = generateGeography(seed);
+    const {
+      ids,
+      world: { terrain: t },
+    } = buildLandscape(g);
+    for (const c of g.counties) {
+      const u = centre(g, c.id);
+      assert.equal(ids[Math.floor(u.y * t.height) * t.width + Math.floor(u.x * t.width)], c.id);
+    }
+    assert.ok(t.riverFlux.some((v) => v > 0.55));
+    assert.ok(t.riverFlux.every((v, i) => !v || ids[i] >= 0));
+  }
+});
