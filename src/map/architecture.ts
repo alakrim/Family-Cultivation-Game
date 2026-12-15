@@ -78,8 +78,55 @@ export function architecture(plan: District, ground: Ground, near: boolean, low:
           box(side * (3.45 + j * 1.6), 0.85, depth * 0.51, 0.32, 0.6, 0.32, 0xc99851);
       }
     }
+    if (role === 'house') {
+      // Kitchen yards, plank fencing and cloth sunshades face the lane.
+      const eave = depth * 0.51;
+      if (seed % 4 !== 0) {
+        const fabric = [0x934032, 0x446268, 0xbb923f, 0x727249, 0xc0ad85][seed % 5];
+        for (const side of [-1, 1]) box(width * 0.31 * side, 0, eave + 1.48, 0.13, 2.55, 0.13, 0x4e3122);
+        for (let i = 0; i < 5; i++)
+          box(
+            (i - 2) * width * 0.134,
+            2.47,
+            eave + 0.68,
+            width * 0.135,
+            0.17,
+            2.14,
+            i % 2 ? fabric : 0xc2a976,
+          );
+        box(0, 0.15, eave + 1.37, width * 0.6, 0.72, 0.68, 0x774627);
+        box(0, 0.88, eave + 1.37, width * 0.62, 0.13, 0.81, 0xd1a773);
+      }
+      if (seed % 3 === 0) {
+        for (let j = 0; j <= 4; j++) box(width * 0.55, 0, -depth * 0.51 + j * 2, 0.15, 1.34, 0.15, 0x72583c);
+        for (const y of [0.53, 1.03]) box(width * 0.55, y, -depth * 0.51 + 4, 0.12, 0.19, 8, 0x9d7d4d);
+      }
+      if (storeys === 2) {
+        box(-width * 0.36, 2.25, eave + 0.1, 0.9, 1.52, 0.17, 0x812d22);
+        box(-width * 0.36, 3.8, eave + 0.1, 1.34, 0.13, 0.3, 0xab8438);
+      }
+    }
+    if (gate && near) {
+      // Low stone garden lamps frame the approach. The flared caps are
+      // several overlapping courses, each narrower than the last.
+      for (const side of [-1, 1])
+        for (const v of [4.1, -5.7]) {
+          const u = side * 5.6;
+          box(u, 0.08, v, 1.28, 0.27, 1.28, 0x8e876f);
+          box(u, 0.32, v, 0.5, 1.35, 0.5, 0xa69b7a);
+          box(u, 1.61, v, 1.13, 0.14, 1.13, 0x596059);
+          box(u, 1.75, v, 0.82, 0.69, 0.82, 0xeab760, true);
+          for (let j = 0; j < 4; j++)
+            box(u, 2.44 + j * 0.14, v, 1.6 - 0.4 * j, 0.16, 1.6 - 0.4 * j, 0x414f49);
+          lamps.push({ ...location(u, v), radius: 4.7, power: 0.84 });
+        }
+    }
     if (gate) {
       for (const side of [-1, 1]) {
+        for (const offset of [6, 12, 18.75]) {
+          box(offset * side, -0.2, 0, 0.92, 2.71, 1, 0x897a64);
+          box(offset * side, 2.48, 0, 1.44, 0.28, 1.44, 0x365353);
+        }
         box(11.9 * side, -0.55, 0, 14.2, 2.65, 0.7, 0xdec89c);
         box(11.9 * side, 2.06, 0, 14.35, 0.42, 1.14, 0x2d4646);
         box(18.8 * side, -0.6, -14, 0.72, 2.7, 28, 0xdac6a0);
@@ -87,6 +134,9 @@ export function architecture(plan: District, ground: Ground, near: boolean, low:
       }
     }
     if (hall || gate) {
+      const plaqueZ = depth * 0.49;
+      box(0, gate ? 2.95 : 4.04, plaqueZ, 3.22, 0.95, 0.18, 0xad843c);
+      box(0, gate ? 3.04 : 4.13, plaqueZ + 0.12, 3, 0.77, 0.14, 0x273c39);
       for (const side of [-1, 1]) {
         const u = (gate ? 2.95 : 5.4) * side,
           v = depth * 0.51;
