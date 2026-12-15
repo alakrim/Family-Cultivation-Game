@@ -31,3 +31,18 @@ test('small settlements have no monumental court and ruins have no intact roofs'
   assert.ok(ruin.lots.every((l) => l.role === 'remnant'));
   assert.equal(ruin.lanes.length, 3);
 });
+
+import { architecture, heightAt } from '../../src/map/architecture.ts';
+test('courtyard produces day shadows, selected lit windows and a compact mobile mesh', () => {
+  const plan = district(19, town, exits);
+  const { ground } = heightAt(() => 0.4, 0.36, 0.115, 0.5, 0.5);
+  const mesh = architecture(plan, ground, true, true);
+  assert.ok(mesh.vertices.byteLength < 2_200_000);
+  assert.ok(mesh.mask.some((v, i) => i % 2 === 0 && v > 0));
+  assert.ok(mesh.mask.some((v, i) => i % 2 === 1 && v > 0));
+  const bytes = new Uint8Array(mesh.vertices.buffer);
+  assert.ok(bytes.some((v, i) => i % 16 === 15 && v === 255));
+  assert.equal(mesh.vertices.length % 12, 0);
+  for (let i = 0; i < mesh.vertices.length; i++)
+    if (i % 4 !== 3) assert.ok(Number.isFinite(mesh.vertices[i]));
+});
