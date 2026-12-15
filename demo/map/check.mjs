@@ -1,0 +1,132 @@
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { generateGeography } from '../../src/map/geography.ts';
+import { buildMapApp } from './build.mjs';
+import { startUiServer } from '../../src/ui/dev-server.mjs';
+
+// Optional dev-only smoke test. Playwright and its browser stay outside the app.
+const { chromium } = createRequire(import.meta.url)('playwright');
+const { server, url } = await startUiServer({ port: 0, buildDir: buildMapApp() });
+try {
+  for (const mode of ['webgl2', 'canvas']) {
+    const browser = await chromium.launch({
+      executablePath: process.env.CHROMIUM_PATH || undefined,
+      args: mode === 'webgl2' ? ['--enable-unsafe-swiftshader'] : ['--disable-webgl'],
+    });
+    try {
+      const page = await browser.newPage({
+        viewport: { width: 410, height: 820 },
+        hasTouch: true,
+        reducedMotion: 'reduce',
+      });
+      const errors = [];
+      page.on('pageerror', (err) => errors.push(err.message));
+      await page.goto(url);
+      if (mode === 'webgl2') {
+        for (const seed of [0, 7, 98765, 0xffffffff]) {
+          const data = await page.evaluate(async (n) => {
+            const { generateGeography } = await import('/src/map/geography.js');
+            return JSON.stringify(generateGeography(n));
+          }, seed);
+          assert.equal(data, JSON.stringify(generateGeography(seed)));
+        }
+        console.log('Node and Chromium geography matched on four seeds including the raster');
+      }
+      // Record the positions at which labels are painted. Tap them through
+      // the actual screen's pointer handlers, without reading private view state.
+      await page.evaluate(() => {
+        window.labels = [];
+        const orig = CanvasRenderingContext2D.prototype.fillText;
+        CanvasRenderingContext2D.prototype.fillText = function (text, x, y, ...args) {
+          if (this.canvas.id === 'map-canvas') window.labels.push({ text, x, y });
+          return orig.call(this, text, x, y, ...args);
+        };
+      });
+      await page.locator('#btn-new-world').click();
+      await page.locator('#seed-input').fill('Peony');
+      await page.locator('#btn-enter-world').click();
+      await page.locator('#btn-story-enter').click({ timeout: 90000 });
+      await page.locator('[data-atlas="' + mode + '"]').waitFor();
+      await page.waitForFunction(() => window.labels.length > 0);
+      const label = await page.evaluate(() => window.labels[0]);
+      const rect = await page.locator('#map-canvas').boundingBox();
+      await page.touchscreen.tap(rect.x + label.x, rect.y + label.y);
+      const sheet = page.locator('.county-sheet-title');
+      await sheet.waitFor({ timeout: 4000 });
+      assert.ok((await sheet.innerText()).includes(label.text));
+      await page.locator('#btn-close-county').click();
+      await page.locator('[data-layer="unrest"]').click();
+      await page.locator('#btn-map-zin').click();
+      await page.locator('#btn-map-fit').click();
+
+      // Exercise the standalone public interface on a second surface.
+      const generator = await page.evaluate(async () => {
+        const { GameSession } = await import('/src/ui/session.js');
+        const { ScrollMapView } = await import('/src/ui/map-view.js');
+        const session = new GameSession();
+        const { projection } = session.newWorld('Peony');
+        const geo = session.getGeography();
+        const root = document.createElement('div');
+        root.style.cssText = 'position:fixed;inset:0;z-index:9999';
+        const canvas = document.createElement('canvas');
+        canvas.style.cssText = 'display:block;width:100%;height:100%';
+        root.append(canvas);
+        document.body.append(root);
+        const events = [];
+        const view = new ScrollMapView(canvas, (e) => events.push(e));
+        const county = projection.knowledge.indexOf(3);
+        view.setState({ geo, projection, theme: 'night' });
+        view.focusCounty(county);
+        view.zoomBy(4);
+        window.testMap = { view, projection, events, county };
+        return geo.generator;
+      });
+      assert.match(generator, /^atlas@/);
+      await page.waitForFunction(() => window.testMap.events.some((e) => e.zoomTier === 'district'));
+      const tap = () => page.touchscreen.tap(205, 410);
+      await tap();
+      const { county, events } = await page.evaluate(() => ({
+        county: window.testMap.county,
+        events: window.testMap.events,
+      }));
+      assert.deepEqual(events.at(-1), { type: 'settlementTap', settlement: county });
+      await page.evaluate(() => {
+        const { view, projection } = window.testMap;
+        view.setState({ projection: { ...projection, settlements: [], movers: [] } });
+      });
+      await tap();
+      assert.deepEqual(await page.evaluate(() => window.testMap.events.at(-1)), {
+        type: 'countyTap',
+        county,
+      });
+      await page.mouse.move(205, 410);
+      await page.mouse.down();
+      await page.waitForTimeout(620);
+      await page.mouse.up();
+      assert.deepEqual(await page.evaluate(() => window.testMap.events.at(-1)), {
+        type: 'countyLongPress',
+        county,
+      });
+      await page.evaluate(() => {
+        const { view, projection, events } = window.testMap;
+        events.length = 0;
+        view.setState({ projection: { ...projection, knowledge: projection.knowledge.map(() => 0) } });
+      });
+      await tap();
+      assert.deepEqual(
+        await page.evaluate(() => window.testMap.events.filter((e) => e.type !== 'cameraIdle')),
+        [],
+      );
+      await page.evaluate(() => window.testMap.view.destroy());
+      assert.equal(await page.locator('[data-atlas]').count(), 1);
+      assert.deepEqual(errors, []);
+      console.log(
+        mode + ' passed opening, label tap, county sheet, layer, zoom, settlement, terrain and hidden taps',
+      );
+    } finally {
+      await browser.close();
+    }
+  }
+} finally {
+  server.close();
+}
