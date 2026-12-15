@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
+import { generateGeography } from '../../src/map/geography.ts';
 import { buildMapApp } from './build.mjs';
 import { startUiServer } from '../../src/ui/dev-server.mjs';
 
@@ -21,6 +22,16 @@ try {
       const errors = [];
       page.on('pageerror', (err) => errors.push(err.message));
       await page.goto(url);
+      if (mode === 'webgl2') {
+        for (const seed of [0, 7, 98765, 0xffffffff]) {
+          const data = await page.evaluate(async (n) => {
+            const { generateGeography } = await import('/src/map/geography.js');
+            return JSON.stringify(generateGeography(n));
+          }, seed);
+          assert.equal(data, JSON.stringify(generateGeography(seed)));
+        }
+        console.log('Node and Chromium geography matched on four seeds including the raster');
+      }
       // Record the positions at which labels are painted. Tap them through
       // the actual screen's pointer handlers, without reading private view state.
       await page.evaluate(() => {
@@ -86,6 +97,14 @@ try {
       await tap();
       assert.deepEqual(await page.evaluate(() => window.testMap.events.at(-1)), {
         type: 'countyTap',
+        county,
+      });
+      await page.mouse.move(205, 410);
+      await page.mouse.down();
+      await page.waitForTimeout(620);
+      await page.mouse.up();
+      assert.deepEqual(await page.evaluate(() => window.testMap.events.at(-1)), {
+        type: 'countyLongPress',
         county,
       });
       await page.evaluate(() => {

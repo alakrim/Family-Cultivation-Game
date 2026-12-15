@@ -136,7 +136,7 @@ export class ScrollMapView {
     if (!this.land || !this.projection || !this.canvas.clientWidth) return;
     const g = this.land.geo,
       c = this.camera;
-    const known = g.counties.filter((a) => this.projection!.knowledge[a.id] >= 2);
+    const known = g.counties.filter((a) => this.projection!.knowledge[a.id] >= 1);
     const points = (known.length ? known : g.counties).map((a) => centre(g, a.id));
     const xs = points.map((a) => a.x),
       ys = points.map((a) => a.y);
@@ -226,7 +226,11 @@ export class ScrollMapView {
       return;
     const c = this.camera,
       refresh = this.dirty || c.isMoving;
-    c.step((time - this.last) / 1000);
+    if (refresh) {
+      c.step((time - this.last) / 1000);
+      // Snap the last subpixel so terrain and the cached overlay stop together.
+      if (!c.isMoving) c.setState({}, { immediate: true });
+    }
     this.last = time;
     const night = this.theme === 'night';
     const selected = this.selected;
@@ -298,7 +302,9 @@ export class ScrollMapView {
     ctx.font = '600 13px Georgia, serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    const priority = (id: number) => (id === this.selected ? 10 : p.knowledge[id]);
+    const seats = new Map(p.factions.filter((f) => f.seat != null).map((f) => [f.seat, f]));
+    const priority = (id: number) =>
+      id === this.selected ? 10 : seats.get(id)?.isPlayer ? 9 : p.knowledge[id] * 2 + Number(seats.has(id));
     const towns = p.settlements
       .filter((s) => p.knowledge[s.county] >= 2)
       .sort((a, b) => priority(b.county) - priority(a.county) || b.population - a.population);
@@ -322,9 +328,20 @@ export class ScrollMapView {
       } else {
         dot(at, watched ? 7 : 4, colour, selected ? '#ffd064' : paper);
         if (watched) dot(at, 2, paper);
+        if (seats.has(id)) {
+          ctx.save();
+          ctx.translate(at.x, at.y);
+          ctx.rotate(Math.PI / 4);
+          ctx.strokeStyle = seats.get(id)?.isPlayer ? '#ffcd52' : ink;
+          ctx.lineWidth = 1.6;
+          ctx.strokeRect(-7, -7, 14, 14);
+          ctx.restore();
+        }
       }
-      const event: MapEvent = { type: 'settlementTap', settlement: s.id };
-      this.hits.push({ ...at, r: Math.max(13, size * 0.28), county: id, event });
+      // Screens currently interprets a settlement ID as its county ID.
+      const event: MapEvent =
+        s.id === id ? { type: 'settlementTap', settlement: s.id } : { type: 'countyTap', county: id };
+      this.hits.push({ ...at, r: Math.max(22, size * 0.28), county: id, event });
       if (labels.length >= labelBudget && !selected) continue;
       const w = ctx.measureText(s.name).width + 14,
         x = at.x;
@@ -371,7 +388,7 @@ export class ScrollMapView {
       dot(at, 6, m.faction === null ? '#738380' : '#ba4d30');
       this.hits.push({
         ...at,
-        r: 12,
+        r: 22,
         county: id,
         event: { type: 'moverTap', mover: m.faction === null ? -1 : m.id },
       });
@@ -388,6 +405,7 @@ export class ScrollMapView {
       )
       .sort(
         (a, b) =>
+          Number(!!b.halfWidth) - Number(!!a.halfWidth) ||
           Number(b.event.type === 'moverTap') - Number(a.event.type === 'moverTap') ||
           distance(a, pt) - distance(b, pt),
       )[0];
