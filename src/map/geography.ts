@@ -320,7 +320,15 @@ export function generateGeography(
       links.set(key, edge);
     }
   const edges = [...links.values()].sort((a, b) => a.a - b.a || a.b - b.b);
-  const paths = traceCorridors({ width, height, raster, centres: roots, links: edges, altitude: z });
+  const paths = traceCorridors({
+    cost: undefined,
+    width,
+    height,
+    raster,
+    centres: roots,
+    links: edges,
+    altitude: z,
+  });
   for (const [i, e] of edges.entries()) {
     const route = paths[i];
     if (!route) throw Error('Missing ATLAS crossing');
