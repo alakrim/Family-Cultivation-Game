@@ -1,0 +1,16 @@
+{
+  "appId": "com.familycultivation.game",
+  "appName": "Family Cultivation",
+  "webDir": "build/app",
+  "bundledWebRuntime": false,
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "backgroundColor": "#141820"
+  },
+  "ios": {
+    "backgroundColor": "#141820",
+    "contentInset": "automatic"
+  }
+}
