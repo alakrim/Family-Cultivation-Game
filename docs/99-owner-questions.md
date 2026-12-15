@@ -59,5 +59,5 @@
 
 | # | Question | From | My suggestion |
 |---|---|---|---|
-| 24 | Which house does the player start as in the first build, and is it chosen on a screen or by the seed? | `16` §6 Q1 | Chosen on a screen, from the houses at the start |
-| 25 | Should the first build on a phone be "watch the world" (follow a house, time controls, what it hears) before player acts exist? | `16` §6 Q2 | Yes: it tests the map, the loop and the phone early |
+| 24 | ~~Which house does the player start as in the first build, and is it chosen on a screen or by the seed?~~ **Answered (15 Dec):** a random seed; the world decides the family and tells its story | `16` §6 Q1 | Built (`src/sim/start.ts`) |
+| 25 | ~~Should the first build on a phone be "watch the world" before player acts exist?~~ **Answered (15 Dec):** yes, the first APK | `16` §6 Q2 | Built |

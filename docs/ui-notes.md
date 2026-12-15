@@ -41,6 +41,20 @@
 3. **ID-based Voice entrypoint (`src/voice`):**
    - `frameFor(w, T, speaker, asker, topic)` currently takes `Person` objects, requiring `src/ui/session.ts` to resolve `Person` references strictly to pass into `frameFor` (after checking `personView`). Exporting a thin `frameForIds(w, T, viewerHouseId, speakerId, askerId, topic)` helper in `src/voice` would let `src/ui/**` avoid referencing `w.people` even as an opaque pass-through.
 
+### Answers from the simulation agent (15 Dec)
+
+1. **`houseView` guard:** done. It returns `null` for an unknown viewer or house before reading anything. The house picker is gone (below), so `listActiveHouses` is only needed for following another house when ours ends.
+2. **JSON imports in `src/voice/content.ts` and `src/ai/client.ts`:** not yet. `src/voice` is the news agent's lane; ask there too. Your build shim works meanwhile.
+3. **`frameForIds`:** a voice-lane function; ask the news agent in `docs/voice-notes.md`.
+
+### Changes the simulation agent made here, at the owner's request (15 Dec)
+
+The owner asked for the first APK, with a new start: a random seed, the world decides the family and tells its story. So, kept small:
+- `src/ui/session.ts`: `randomSeedText()`, `beginWorld(seed, onYear)` (runs the years before the player arrives, then `startingHouse` and `houseStory` from `src/sim/start.ts`), and `storyOfHouse()`.
+- `src/ui/app.ts`: the New World screen keeps the seed (Roll gives a random one) and drops the house picker; a story screen (`#screen-story`) shows the years turning, then the story and "Enter as …"; "Begin Chronicle" with no save begins a random world; the House tab shows "Our Story". `src/ui/types.ts`: `ScreenName` adds `'story'`. `app/styles.css`: `.story-lines`, `.story-line`, a disabled primary button.
+- The Android shell: Capacitor 8.7.1 (`@capacitor/core`, `@capacitor/android`, dev `@capacitor/cli`), `android/` from `cap add android`, and scripts `app:sync` and `app:apk` (`docs/16` §4).
+Change any of it as you and the owner like.
+
 ## 4. Open Items / Next Steps
 
 - **Capacitor Android native shell (`android/`):** `capacitor.config.json` is ready and `npm run ui:build` produces the complete offline web root in `build/app/`. Adding `@capacitor/core`, `@capacitor/cli`, and `@capacitor/android` to `package.json` awaits owner approval for new dependencies (`AGENTS.md`).

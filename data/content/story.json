@@ -1,0 +1,54 @@
+{
+ "about": "Words for a house's story at the start of a game (src/sim/start.ts, docs/16). Plain words; they say only what the world's record says. {x} are filled in by the code.",
+ "kinds": {
+  "family": "family",
+  "sect": "sect",
+  "mercenary": "mercenary band",
+  "dynasty": "dynasty",
+  "cult": "cult",
+  "other": "house"
+ },
+ "roles": {
+  "family": "head",
+  "sect": "master",
+  "mercenary": "captain",
+  "dynasty": "ruler",
+  "cult": "leader",
+  "other": "head"
+ },
+ "nouns": {
+  "battle": [
+   "battle",
+   "battles"
+  ],
+  "county": [
+   "county",
+   "counties"
+  ]
+ },
+ "templates": {
+  "who": "You are of {house}, a {kind} of {members}, with its seat at {seat}. It is the year {year}.",
+  "who.landless": "You are of {house}, a {kind} of {members} with no land of its own. It is the year {year}.",
+  "founded": "It was founded in year {year} by {person}.",
+  "split": "It broke away from {from} in year {year}, led by {person}.",
+  "heads.one": "{head} has been its {role} all along.",
+  "heads.two": "{first} led it first; now {head} is its {role}.",
+  "heads.many": "{first} led it first, then {between}; now {head} is its {role}.",
+  "heads.none": "It has no {role} now; the elders decide.",
+  "wars": "It has been at war {wars} times, most often with {foe}.",
+  "wars.once": "It has been at war once, with {foe}.",
+  "wars.none": "It has kept out of war.",
+  "battles": "It won {won} and lost {lost}; {fallen} of its people fell fighting.",
+  "battles.noneFell": "It won {won} and lost {lost}, and none of its people fell fighting.",
+  "land": "It took {gained} and lost {lost}, and holds {holds} today.",
+  "land.gained": "It took {gained}, and holds {holds} today.",
+  "land.lost": "It lost {lost}, and holds {holds} today.",
+  "land.lostAll": "It lost {lost}, and holds none today.",
+  "moment": "In year {year}, {text}",
+  "strongest": "Its strongest is {person}, in {realm}.",
+  "now.war": "Today it is at war with {list}.",
+  "now.alliance": "It is allied with {list}.",
+  "now.feud": "It bears a feud with {list}.",
+  "now.calm": "Today it is at peace with all it knows."
+ }
+}

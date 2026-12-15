@@ -5,7 +5,7 @@
 // Never mutates simulation state; never passes `Math.random()` into the world.
 
 import type { HeardItem, MapEvent } from '../contracts/map.ts';
-import type { HouseView, PersonCard, PersonView, TraitName } from '../contracts/screens.ts';
+import type { HouseStory, HouseView, PersonCard, PersonView, TraitName } from '../contracts/screens.ts';
 import type { Topic } from '../voice/types.ts';
 import {
   bandWord,
@@ -31,7 +31,7 @@ import {
 } from './format.ts';
 import { ScrollMapView } from './map-view.ts';
 import { MenuSceneRenderer } from './menu-scene.ts';
-import { GameSession, PRESET_SEEDS, type SpeakResult } from './session.ts';
+import { GameSession, randomSeedText, type SpeakResult } from './session.ts';
 import {
   AUTOSAVE_SLOT_ID,
   defaultBrowserStorage,
@@ -90,10 +90,9 @@ export class CultivationApp {
   private timerId: number | null = null;
 
   // New World picker state
-  private seedIndex = 0;
-  private seedText: string = PRESET_SEEDS[0];
+  private seedText: string = randomSeedText();
+  private beginning = false;
   private seedPreview: SeedPreview | null = null;
-  private pickedHouseId = 0;
 
   // In-game selection & filter state
   private activeMapLayerId: string | null = null;
@@ -125,7 +124,6 @@ export class CultivationApp {
     this.session = new GameSession();
     this.settings = loadSettings(store);
     this.seedPreview = this.session.previewSeed(this.seedText);
-    this.pickedHouseId = this.seedPreview.houses[0]?.id ?? 0;
   }
 
   mount(): void {
@@ -176,7 +174,7 @@ export class CultivationApp {
 
               <button class="btn-scroll" id="btn-new-world" type="button">
                 <span>Begin New World</span>
-                <span class="btn-sub-hint">Seed &amp; House →</span>
+                <span class="btn-sub-hint">Choose a Seed →</span>
               </button>
 
               <div class="btn-row-2">
@@ -212,15 +210,40 @@ export class CultivationApp {
               Every seed rolls its own geography and hidden laws of cultivation. Your house discovers them only through evidence.
             </p>
 
-            <div class="section-title">Choose a House to Follow</div>
-            <div class="house-picker-grid" id="house-picker-list"></div>
+            <div class="section-title">Your House</div>
+            <p class="seed-note" id="seed-house-note">The world runs a while before you arrive. Then the seed decides which family you are born into, and you hear its story.</p>
           </div>
 
           <footer class="sticky-footer">
             <button class="btn-seal-primary" id="btn-enter-world" type="button">
               <div>
-                <span class="btn-title" id="enter-world-title">Follow House</span>
-                <span class="btn-meta" id="enter-world-meta">Enter Year 0</span>
+                <span class="btn-title" id="enter-world-title">Begin</span>
+                <span class="btn-meta" id="enter-world-meta">A new world</span>
+              </div>
+              <span class="seal-chop btn-primary-chop">入</span>
+            </button>
+          </footer>
+        </section>
+
+        <!-- SCREEN 2b: THE HOUSE'S STORY -->
+        <section id="screen-story" class="screen" aria-label="Your House">
+          <header class="scroll-header">
+            <div class="section-banner-art"></div>
+            <span class="header-spacer"></span>
+            <h2 id="story-title">The World Turns</h2>
+            <span class="header-spacer"></span>
+          </header>
+
+          <div class="scroll-body">
+            <p class="seed-note" id="story-progress">The world turns…</p>
+            <div class="story-lines" id="story-lines"></div>
+          </div>
+
+          <footer class="sticky-footer">
+            <button class="btn-seal-primary" id="btn-story-enter" type="button" disabled>
+              <div>
+                <span class="btn-title" id="story-enter-title">Please wait</span>
+                <span class="btn-meta" id="story-enter-meta"></span>
               </div>
               <span class="seal-chop btn-primary-chop">入</span>
             </button>
@@ -433,8 +456,7 @@ export class CultivationApp {
     // New World actions
     this.el('#btn-new-back').addEventListener('click', () => this.goScreen('menu'));
     this.el('#btn-roll-seed').addEventListener('click', () => {
-      this.seedIndex = (this.seedIndex + 1) % PRESET_SEEDS.length;
-      this.seedText = PRESET_SEEDS[this.seedIndex];
+      this.seedText = randomSeedText();
       this.el<HTMLInputElement>('#seed-input').value = this.seedText;
       this.previewCurrentSeed();
     });
@@ -586,7 +608,7 @@ export class CultivationApp {
 
   private goScreen(name: ScreenName): void {
     this.screen = name;
-    (['menu', 'new', 'game'] as const).forEach((s) => {
+    (['menu', 'new', 'story', 'game'] as const).forEach((s) => {
       this.el(`#screen-${s}`).classList.toggle('active', s === name);
     });
     this.menuScene?.setOptions({ active: name === 'menu' });
@@ -611,7 +633,7 @@ export class CultivationApp {
       this.el('#continue-meta').textContent = `${latest.seedLabel} · Year ${latest.year} · ${latest.houseName}`;
     } else {
       this.el('#continue-title').textContent = 'Begin Chronicle';
-      this.el('#continue-meta').textContent = `${PRESET_SEEDS[0]} · Year 0 · Quick Start`;
+      this.el('#continue-meta').textContent = 'A new world · the seed chooses your family';
     }
   }
 
@@ -629,16 +651,46 @@ export class CultivationApp {
         }
       }
     }
-    const snap = this.session.newWorld(PRESET_SEEDS[0], 0);
-    this.autosaveNow();
-    this.enterLoadedWorld(snap);
+    void this.beginNew(randomSeedText());
+  }
+
+  /** Begin a world the way a game begins: years run, the seed picks the family, its story is told (docs/16). */
+  private async beginNew(seed: string): Promise<void> {
+    if (this.beginning) return;
+    this.beginning = true;
+    const enter = this.el<HTMLButtonElement>('#btn-story-enter');
+    enter.disabled = true;
+    this.el('#story-title').textContent = 'The World Turns';
+    this.el('#story-enter-title').textContent = 'Please wait';
+    this.el('#story-enter-meta').textContent = `Seed ${seed}`;
+    this.el('#story-lines').innerHTML = '';
+    this.goScreen('story');
+    try {
+      const { snap, story } = await this.session.beginWorld(seed, (year, of) => {
+        this.el('#story-progress').textContent = `The world turns… year ${year} of ${of}`;
+      });
+      this.renderStory(story, snap.seedLabel);
+      enter.disabled = false;
+      enter.onclick = () => {
+        this.autosaveNow();
+        this.enterLoadedWorld(snap);
+        this.showToast(`You are of ${snap.ownHouse?.name ?? 'your house'}.`);
+      };
+    } finally {
+      this.beginning = false;
+    }
+  }
+
+  private renderStory(story: HouseStory | null, seedLabel: string): void {
+    this.el('#story-title').textContent = story ? story.name : 'Your House';
+    this.el('#story-progress').textContent = `Seed ${seedLabel}`;
+    this.el('#story-lines').innerHTML = (story?.lines ?? []).map((l) => `<p class="story-line">${escapeHtml(l)}</p>`).join('');
+    this.el('#story-enter-title').textContent = story ? `Enter as ${story.name}` : 'Enter the World';
+    this.el('#story-enter-meta').textContent = story ? `Year ${story.year}` : '';
   }
 
   private previewCurrentSeed(): void {
     this.seedPreview = this.session.previewSeed(this.seedText);
-    if (!this.seedPreview.houses.some((h) => h.id === this.pickedHouseId)) {
-      this.pickedHouseId = this.seedPreview.houses[0]?.id ?? 0;
-    }
     this.renderNewWorldScreen();
   }
 
@@ -646,51 +698,13 @@ export class CultivationApp {
     if (!this.seedPreview) this.seedPreview = this.session.previewSeed(this.seedText);
     const prev = this.seedPreview;
     this.el('#seed-summary').textContent =
-      `Seed "${prev.seedLabel}" · ${prev.countyCount} counties across ${prev.regionCount} circuits · ${prev.houses.length} active houses. Laws of cultivation remain hidden until observed.`;
-
-    const list = this.el('#house-picker-list');
-    list.innerHTML = prev.houses
-      .map((h) => {
-        const sel = h.id === this.pickedHouseId;
-        const realm = formatRealm(h.strongest);
-        const headText = h.head ? `${escapeHtml(h.head.name)}` : 'Elder Council';
-        return `
-          <button class="picker-card ${sel ? 'selected-card' : ''}" data-pick-house="${h.id}" type="button">
-            <div class="picker-top">
-              <span class="seal-chop picker-chop" style="color:${escapeHtml(h.colour)};border-color:${escapeHtml(h.colour)};">${escapeHtml(houseChop(h.name))}</span>
-              <div class="picker-title-block">
-                <div class="picker-name">${escapeHtml(h.name)}</div>
-                <div class="picker-kind">${escapeHtml(HOUSE_KIND_LABELS[h.kind])} · ${h.counties.length} ${h.counties.length === 1 ? 'county' : 'counties'}</div>
-              </div>
-              <span class="realm-pill ${realm.badgeClass}">${escapeHtml(realm.short)}</span>
-            </div>
-            <div class="picker-meta-row">
-              <span>Head: <strong>${headText}</strong></span>
-              <span>Members: <strong>${h.members ?? '?'}</strong></span>
-              <span>Stones: <strong>${h.stones ?? '?'}</strong></span>
-            </div>
-          </button>
-        `;
-      })
-      .join('');
-
-    list.querySelectorAll<HTMLButtonElement>('[data-pick-house]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        this.pickedHouseId = Number(btn.dataset.pickHouse);
-        this.renderNewWorldScreen();
-      });
-    });
-
-    const chosen = prev.houses.find((h) => h.id === this.pickedHouseId) ?? prev.houses[0];
-    this.el('#enter-world-title').textContent = chosen ? `Follow ${chosen.name}` : 'Enter World';
-    this.el('#enter-world-meta').textContent = `${prev.seedLabel} · Year 0 · ${chosen ? HOUSE_KIND_LABELS[chosen.kind] : ''}`;
+      `Seed "${prev.seedLabel}" · ${prev.countyCount} counties across ${prev.regionCount} circuits · ${prev.houses.length} houses at the start. Laws of cultivation remain hidden until observed.`;
+    this.el('#enter-world-title').textContent = 'Begin';
+    this.el('#enter-world-meta').textContent = `Seed ${prev.seedLabel}`;
   }
 
   private startNewWorld(): void {
-    const snap = this.session.newWorld(this.seedText, this.pickedHouseId);
-    this.autosaveNow();
-    this.enterLoadedWorld(snap);
-    this.showToast(`Following ${snap.ownHouse?.name ?? 'House'} in ${snap.seedLabel}`);
+    void this.beginNew(this.seedText);
   }
 
   private enterLoadedWorld(snap: GameSnapshot): void {
@@ -1070,6 +1084,11 @@ export class CultivationApp {
             <span>${h.heir ? `<button class="inline-link-chip" data-open-person="${h.heir.id}" type="button">${escapeHtml(h.heir.name)} →</button>` : '<span class="muted-line">None named</span>'}</span>
           </div>
         </div>
+      </div>
+
+      <div class="section-title">Our Story</div>
+      <div class="info-panel">
+        ${(this.session.storyOfHouse()?.lines ?? []).map((l) => `<p class="story-line">${escapeHtml(l)}</p>`).join('')}
       </div>
 
       <div class="section-title">Held Territory (${h.counties.length})</div>

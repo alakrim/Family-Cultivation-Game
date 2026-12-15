@@ -46,9 +46,18 @@
     "engine:save": "node tools/engine/save-stats.ts",
     "engine:profile": "node tools/engine/profile.ts",
     "ui": "node src/ui/dev-server.mjs",
-    "ui:build": "node src/ui/build.mjs"
+    "ui:build": "node src/ui/build.mjs",
+    "app:sync": "node src/ui/build.mjs && cap sync android",
+    "app:apk": "node src/ui/build.mjs && cap sync android && cd android && ./gradlew assembleDebug"
   },
   "engines": {
     "node": ">=22.18"
+  },
+  "dependencies": {
+    "@capacitor/android": "8.7.1",
+    "@capacitor/core": "8.7.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.7.1"
   }
 }

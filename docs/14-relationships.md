@@ -245,7 +245,7 @@ The witnesses taken down at the moment (fix 2) say who saw a betrayal or a rescu
 | File | Functions |
 |---|---|
 | `src/sim/factions.ts` | `opinion`, `elect`, `nameHeir`, `appointStewards`, `devoted`, `plots`, `seenBy`, `tellsOfPlot`, the contempt part of `factionYear` (all B2); `elect` (names the runner-up), `nameHeir` and `succession` (contests remembered, B3); later `grudge`, `kinIn` |
-| `src/sim/life.ts` | `die` (B1: the dead keep no acquaintances; B3: sworn kin, a master and disciples grieve and remember the killer), `enrol` (B2: remembered as taken in), `remember` (B3: a betrayal by one's own master or disciple weighs double); later the household part of `births` |
+| `src/sim/life.ts` | `die` (B1: the dead keep no acquaintances; B3: sworn kin, a master and disciples grieve and remember the killer), `enrol` (B2: remembered as taken in), `remember` (B3: a betrayal by one's own master or disciple weighs double), `householdSurname` (15 Dec: a child of a family named by its seat, "Yao family of Wuping", still takes the family's surname); later the household part of `births` |
 | `src/sim/cultivation.ts` | `breakthroughs` (B2: a crossing guarded by a stronger housemate is remembered of them; B3: one's master stands guard if there), `speed` (B3: teaching and being taught) |
 | `src/sim/wants.ts` | `wantsOf` (the bond want reads loyalty, B2) |
 | `src/sim/types.ts` | `Bond` (B1, new), `Person` (new fields `bonds` (B1), `master`, `disciples`, `sworn` (B3); later `debts`), `Memory` (new kinds `taken_in` (B2), `taught`, `rivalled` (B3)) |

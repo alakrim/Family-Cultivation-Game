@@ -13,7 +13,7 @@
 
 import type { HeardItem, RelationKind } from './map.ts';
 
-export const SCREENS_VERSION = 1;
+export const SCREENS_VERSION = 2;
 
 /** Where what we know of something came from. */
 export type Source = 'own' | 'seen' | 'heard' | 'unknown';
@@ -111,4 +111,12 @@ export interface HouseView {
   strongest: RealmAsKnown; // its strongest cultivator, as we believe
   relation: RelationKind | null; // with us; null when nothing has a name (no war, feud, alliance, truce or marriage)
   standing: number | null; // how we stand with them, -100..100
+}
+
+/** A house's story as it knows it, told at the start of a game (src/sim/start.ts). Version 2. */
+export interface HouseStory {
+  house: number;
+  name: string;
+  year: number; // the year it is told
+  lines: string[]; // a few plain sentences, in order
 }

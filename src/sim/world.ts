@@ -206,7 +206,9 @@ export function createWorld(seedText: string | number, options: WorldOptions = {
     const seat = c.pick(byValue(pool).slice(0, Math.max(t(T, 'world.family.seatChoices'), div(pool.length * t(T, 'world.family.seatBestPercent'), 100))));
     const sn = surname(seed, 'family', k);
     const years = c.range(t(T, 'world.familyAgeMin'), t(T, 'world.familyAgeMax'));
-    const f = newFaction(w, 'family', `${sn} family`, seat, -years);
+    // Two families of one surname are told apart by their seat, as founded families are (life.ts).
+    const plain = `${sn} family`;
+    const f = newFaction(w, 'family', w.factions.some((x) => x.name === plain) ? `${plain} of ${w.geo.counties[seat].name}` : plain, seat, -years);
     const lean = c.pick(ELEMENTS);
     const headFemale = c.chance(t(T, 'world.head.femalePercent'));
     const high = c.chance(t(T, 'world.head.highPercent')) ? 'high' : 'low';

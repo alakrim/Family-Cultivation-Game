@@ -1511,3 +1511,15 @@ html, body, #app {
     max-width: 420px;
   }
 }
+
+/* The house's story at the start of a game (docs/16) */
+.story-lines { display: flex; flex-direction: column; gap: 9px; }
+.story-line {
+  font-family: var(--font-serif);
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--ink);
+  margin: 0;
+}
+.info-panel .story-line { font-size: 13.5px; margin: 0 0 6px; }
+.btn-seal-primary:disabled { opacity: 0.55; cursor: default; }

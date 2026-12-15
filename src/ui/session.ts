@@ -7,7 +7,8 @@
 // - Leaves `isPlayer` untouched until simulation player acts (docs/14 B5) exist.
 
 import type { Geography } from '../contracts/map.ts';
-import type { HouseView, PersonView } from '../contracts/screens.ts';
+import type { HouseStory, HouseView, PersonView } from '../contracts/screens.ts';
+import { houseStory, prehistory, startingHouse, startYears } from '../sim/start.ts';
 import { createWorld } from '../sim/world.ts';
 import { step, XUN_PER_YEAR } from '../sim/step.ts';
 import { DEFAULT_SIM_TUNING, type Tuning } from '../sim/tuning.ts';
@@ -32,6 +33,13 @@ export const PRESET_SEEDS: readonly string[] = [
   'Broken Reed Pass',
   'Gilded Crane',
 ];
+
+/** A fresh seed for a new world: chosen outside the simulation, which is deterministic given it. */
+export function randomSeedText(): string {
+  const buf = new Uint32Array(1);
+  globalThis.crypto.getRandomValues(buf);
+  return String(100000 + (buf[0] % 900000));
+}
 
 /** Safely call `houseView(w, id, id)` without throwing when `id` is past the last house. */
 function safeOwnHouseView(w: World, id: number, T: Tuning): HouseView | null {
@@ -106,6 +114,33 @@ export class GameSession {
     this.voiceSession = createVoiceSession(this.tuning);
     this.cachedSnapshot = null;
     return this.snapshot()!;
+  }
+
+  /**
+   * Begin a world the way a game begins (docs/16): it runs its years before the player arrives,
+   * then the seed decides which family they belong to, and that family's story is told.
+   * Yields to the screen between years so it can show progress.
+   */
+  async beginWorld(seedText: string, onYear?: (year: number, of: number) => void): Promise<{ snap: GameSnapshot; story: HouseStory | null }> {
+    const clean = seedText.trim() || randomSeedText();
+    const w = createWorld(clean, { tuning: this.tuning });
+    const of = startYears(this.tuning);
+    onYear?.(w.year, of);
+    for (const year of prehistory(w, this.tuning)) {
+      onYear?.(year, of);
+      await new Promise<void>((resolve) => setTimeout(resolve, 0));
+    }
+    const house = startingHouse(w, this.tuning);
+    this.world = w;
+    this.viewerHouseId = house >= 0 ? house : 0;
+    this.voiceSession = createVoiceSession(this.tuning);
+    this.cachedSnapshot = null;
+    return { snap: this.snapshot()!, story: houseStory(w, this.viewerHouseId, this.tuning) };
+  }
+
+  /** The followed house's story as it knows it, today. */
+  storyOfHouse(): HouseStory | null {
+    return this.world ? houseStory(this.world, this.viewerHouseId, this.tuning) : null;
   }
 
   /** Switch which house's eyes the UI views the world through (read-only observer switch). */

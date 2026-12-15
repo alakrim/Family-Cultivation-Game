@@ -51,6 +51,7 @@ npm run bonds          # acquaintances, friends, rivals; what members feel for l
 npm run masters        # masters and disciples, sworn kin, rivals from contests (docs/14 §4.3)
 npm run engine:golden -- --check   # which year and part first differs; --update after a change made on purpose (docs/11)
 npm run ai:check       # does the language model answer? keys in .env (docs/10)
+npm run app:apk        # build the Android debug APK (docs/16 §4: JDK 21, Android SDK 36)
 npm run lanes -- sim   # files changed outside the simulation lane (or: news,voice,engine,fixes, map, ui, dashboard)
 ```
 

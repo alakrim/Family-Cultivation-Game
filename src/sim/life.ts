@@ -156,7 +156,9 @@ function describeRoots(roots: Partial<Record<Element, number>>): string {
 /** Which side's family name a child carries: the parent who belongs to the household by blood. */
 function householdSurname(w: World, father: Person, mother: Person, faction: number): string {
   const f = faction >= 0 ? w.factions[faction] : null;
-  if (f && f.kind === 'family' && f.name === `${mother.surname} family` && f.name !== `${father.surname} family`) return mother.surname;
+  // A family's name is its surname, told apart by its seat when two share one ("Yao family of Wuping").
+  const named = (surname: string) => !!f && (f.name === `${surname} family` || f.name.startsWith(`${surname} family of `));
+  if (f && f.kind === 'family' && named(mother.surname) && !named(father.surname)) return mother.surname;
   return father.surname;
 }
 

@@ -1,6 +1,7 @@
 # 16: Brief for the screens agent
 
-> **Status:** Draft 1 (14 Dec), by the simulation agent. The owner works with you directly on layout, art, UI and UX: this brief sets no style and no screen list. It says what the game can give a screen, what it can't give yet, and the few rules that keep the world honest.
+> **Status:** Draft 2 (15 Dec), by the simulation agent. 15 Dec: how a game begins (§1.1, the owner's answer to Q1) and how to build the APK (§4).
+> Draft 1 (14 Dec): The owner works with you directly on layout, art, UI and UX: this brief sets no style and no screen list. It says what the game can give a screen, what it can't give yet, and the few rules that keep the world honest.
 > **Read first:** `00-north-star.md`, your lane in `AGENTS.md`, then this. The read contract is `src/contracts/screens.ts`; the map's is `src/contracts/map.ts`.
 
 ---
@@ -19,6 +20,18 @@
 
 Every view takes a house id and works for any house. The player's house is a house like the others.
 
+### 1.1 How a game begins (owner, 15 Dec)
+
+A new world gets a random seed. The world runs `start.years` years (100) before the player arrives, so their house has a past. Then the seed decides which family they belong to: one of the living families with at least `start.minMembers` people. The family's story is told from its own record: its heads, wars, battles, land, a few great moments, its strongest, and where it stands today.
+
+| Call (`src/sim/start.ts`) | Gives |
+|---|---|
+| `prehistory(w)` | Runs the years before the player arrives, one at a time, so a screen can show progress |
+| `startingHouse(w)` | The house the seed decides |
+| `houseStory(w, house)` | `HouseStory`: a few plain sentences (words in `data/content/story.json`) |
+
+In the app: `GameSession.beginWorld(seed, onYear)` does all three; the story screen shows the result, and the House tab keeps it as "Our Story".
+
 ## 2. What isn't built yet
 
 - **Player acts.** There is no way yet for the player to do anything: no orders, no asking, no marrying off, no going to war. They come as the simulation's acts (`docs/14` B5), the same calls any head of a house uses. Until then a build can only watch.
@@ -36,7 +49,21 @@ Every view takes a house id and works for any house. The player's house is a hou
 
 ## 4. Building the app
 
-Stack decided: TypeScript and Capacitor (`docs/02` §1). The shell (`android/`, `capacitor.config.*`, `app/`) is in your lane. `npm run engine:build` already turns `src/sim`, `src/contracts` and `src/engine` into plain browser modules in `build/`. You may use it, or bring your own build with the owner's approval. If you need it to cover `src/ui`, `src/map` or `src/voice`, ask in `docs/engine-notes.md`. Never commit an APK, a key store or build output.
+Stack decided: TypeScript and Capacitor (`docs/02` §1). The shell (`android/`, `capacitor.config.*`, `app/`) is in your lane. `npm run ui:build` turns the app into plain browser modules in `build/app/`. Never commit an APK, a key store or build output.
+
+**The APK** (first built 15 Dec):
+
+| Needs | Version |
+|---|---|
+| Capacitor (`@capacitor/core`, `@capacitor/android`, `@capacitor/cli`) | 8.7.1. Capacitor 9 needs Node 24 |
+| JDK | 21 |
+| Android SDK | platform 36 and build-tools 36.0.0, at `ANDROID_HOME` or in `android/local.properties` (`sdk.dir=…`) |
+
+```bash
+npm run app:apk    # build the web app, copy it into android/, and build a debug APK
+```
+
+The APK lands in `android/app/build/outputs/apk/debug/app-debug.apk`. It is signed with the debug key: fine for installing by hand, not for a store. The web view must read JSON modules (`import … with { type: 'json' }`), which Android System WebView has had since version 123 (2024).
 
 ## 5. Asking for more
 
@@ -44,5 +71,5 @@ If a screen needs something a view doesn't give, write it in `docs/ui-notes.md` 
 
 ## 6. Questions for the owner
 
-1. Which house does the player start as in the first build, and is that chosen on a screen or by the seed?
-2. Should the first build on a phone be "watch the world" (a house to follow, time controls, what it hears), before player acts exist?
+1. ~~Which house does the player start as in the first build, and is that chosen on a screen or by the seed?~~ **Answered (15 Dec):** a random seed, and the seeded world decides the family, then tells its story briefly (§1.1).
+2. ~~Should the first build on a phone be "watch the world"…?~~ **Answered (15 Dec):** yes; the first APK is that.

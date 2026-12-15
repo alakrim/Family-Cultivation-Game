@@ -229,9 +229,10 @@ export function personView(w: World, viewer: number, id: number, T: Tuning = DEF
 }
 
 /** A house as `viewer` knows it, or null if they have never heard of it. */
-export function houseView(w: World, viewer: number, id: number, T: Tuning = DEFAULT_SIM_TUNING, knowledge = knowledgeOf(w, viewer, T)): HouseView | null {
+export function houseView(w: World, viewer: number, id: number, T: Tuning = DEFAULT_SIM_TUNING, counties?: number[]): HouseView | null {
   const f = w.factions[id];
-  if (!f) return null;
+  if (!f || !w.factions[viewer]) return null;
+  const knowledge = counties ?? knowledgeOf(w, viewer, T);
   const ours = id === viewer;
   const dealt = !!w.factions[viewer].relations[id];
   const holds = w.counties.filter((c) => c.owner === id && knowledge[c.id] >= RUMOURED).map((c) => c.id);

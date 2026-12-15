@@ -5,7 +5,7 @@ import type { HeardItem, MapProjection } from '../contracts/map.ts';
 import type { HouseView, PersonCard } from '../contracts/screens.ts';
 
 export type ScrollTheme = 'day' | 'night';
-export type ScreenName = 'menu' | 'new' | 'game';
+export type ScreenName = 'menu' | 'new' | 'story' | 'game';
 export type TabName = 'map' | 'house' | 'people' | 'houses' | 'word';
 export type SimSpeed = 0 | 1 | 2 | 3;
 export type VoiceMode = 'template' | 'model';
