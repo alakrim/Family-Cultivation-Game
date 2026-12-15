@@ -31,7 +31,7 @@ export function footprint(s: ProjectedSettlement) {
 }
 export function district(seed: number, s: ProjectedSettlement, exits: Site[]) {
   const key = rand(seed, 'street plan', s.county, s.id);
-  const fraction = (i: number, axis: number) => rand(key, i, axis) / 4294967296;
+  const fraction = (i: number, axis: number) => rand(key, 'plot', i, axis) / 4294967296;
   const count = footprint(s);
   const formal = s.kind === 'sect_gate' || s.kind === 'fortress';
   const court = formal || count >= 21;
@@ -53,14 +53,14 @@ export function district(seed: number, s: ProjectedSettlement, exits: Site[]) {
     rotation: number,
   ) => {
     const main = role === 'hall';
-    const thatch = !formal && (!main || !court) && fraction(i, 2) > 0.15 + 0.84 * size;
+    const thatch = !formal && (!main || !court) && fraction(i, 2) > 0.14 + 0.74 * size;
     const storeys = main
       ? s.kind === 'sect_gate'
         ? 3
         : court
           ? 2
           : 1
-      : role === 'house' && !thatch && fraction(i, 3) < size * 0.27
+      : role === 'house' && !thatch && fraction(i, 3) < size * 0.34
         ? 2
         : 1;
     lots.push({
@@ -69,7 +69,7 @@ export function district(seed: number, s: ProjectedSettlement, exits: Site[]) {
       width,
       depth,
       rotation: rotation + angle,
-      seed: rand(key, i, 'joinery'),
+      seed: rand(key, 'joinery', i),
       thatch,
       storeys,
     });

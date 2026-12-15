@@ -46,3 +46,10 @@ test('courtyard produces day shadows, selected lit windows and a compact mobile 
   for (let i = 0; i < mesh.vertices.length; i++)
     if (i % 4 !== 3) assert.ok(Number.isFinite(mesh.vertices[i]));
 });
+test('individual lots within one town have independent seeds, footprints and finishes', () => {
+  const d = district(19, town, exits);
+  const homes = d.lots.filter((l) => l.role === 'house');
+  assert.equal(new Set(homes.map((l) => l.seed)).size, homes.length);
+  assert.ok(new Set(homes.map((l) => Math.floor(l.width))).size >= 3);
+  assert.equal(new Set(homes.map((l) => l.thatch)).size, 2);
+});

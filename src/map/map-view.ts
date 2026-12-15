@@ -264,7 +264,7 @@ export class ScrollMapView {
       selectedProvinceIndex:
         selected != null && selected < 255 && this.projection.knowledge[selected] >= 2 ? selected + 1 : 0,
     });
-    this.districts?.draw(this.land, this.projection, c, night);
+    this.districts?.draw(this.land, this.projection, c, night, this.reduced.matches ? 0 : 1, time / 1000);
     if (refresh) {
       this.dirty = false;
       this.overlay(this.land, this.projection, night);

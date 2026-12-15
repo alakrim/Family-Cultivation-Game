@@ -10,11 +10,18 @@ layout(location=0) in vec3 point;
 layout(location=1) in vec4 paint;
 uniform mat4 vp;
 uniform vec3 origin;
+uniform vec3 breeze;
 out vec3 local;
 out vec4 ink;
 void main(){
   local=point; ink=paint;
-  gl_Position=vp*vec4(origin+point*${METRE},1.);
+  if(paint.a>0. && paint.a<.95){
+    float phase=dot(point.xz,vec2(.078,.042))+breeze.z*1.8;
+    float wave=.35+.26*sin(phase)+.12*sin(2.4*phase);
+    local.xz+=breeze.xy*paint.a*wave;
+    ink.a=0.;
+  }
+  gl_Position=vp*vec4(origin+local*${METRE},1.);
 }`;
 const fragment = `#version 300 es
 precision highp float;
@@ -33,6 +40,10 @@ void main(){
   float obstruction=texture(lightMap,sun).r*85.-y;
   float shade=smoothstep(.35,1.3,obstruction);
   vec4 pigment=ink;
+  if(!paving){
+    vec3 n=normalize(cross(dFdx(local),dFdy(local)));
+    pigment.rgb*=.78+.31*max(0.,dot(n,normalize(vec3(-.65,1.,.55))));
+  }
   if(paving){
     pigment=texture(streets,uv);
     if(pigment.a<.02)discard;
@@ -76,7 +87,43 @@ function paintStreets(plan: District, low: boolean) {
   const ctx = paper.getContext('2d')!;
   ctx.translate(n / 2, n / 2);
   ctx.scale(n / SPAN, n / SPAN);
-  const random = (i: number, j: number) => rand(plan.key, i, j, 'paper') / 4294967296;
+  const random = (i: number, j: number) => rand(plan.key, 'paper', i, j) / 4294967296;
+  // Thin contour strips of barley and wet rice on the margins of the yards.
+  if (plan.count > 0)
+    for (let k = 0; k < 34; k++) {
+      const a = 6.28 * random(k, 41),
+        radius = 33 + random(k, 42) * 63;
+      const x = radius * Math.cos(a),
+        z = radius * Math.sin(a);
+      if (plan.lots.some((p) => Math.hypot(x - p.x, z - p.z) < 15)) continue;
+      ctx.save();
+      ctx.translate(x, z);
+      ctx.rotate(plan.angle + (random(k, 43) - 0.5) * 0.8);
+      const hue = ['#829549', '#bca34f', '#658f64', '#748f46', '#81a390'][k % 5];
+      for (let i = 0; i < 4; i++) {
+        const dz = i * 4;
+        ctx.fillStyle = hue;
+        ctx.strokeStyle = '#5c6537';
+        ctx.lineWidth = 0.47;
+        ctx.beginPath();
+        ctx.moveTo(-14 + 1.6 * i, dz);
+        ctx.quadraticCurveTo(-3, dz - 3, 12 - i * 0.8, dz + 1);
+        ctx.lineTo(11 - i * 0.8, dz + 5);
+        ctx.quadraticCurveTo(-3, dz + 1, -13 + 1.6 * i, dz + 4);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.lineWidth = 0.31;
+        ctx.strokeStyle = '#fff5a867';
+        for (let j = 1; j <= 3; j++) {
+          ctx.beginPath();
+          ctx.moveTo(-12 + i * 1.6, dz + j);
+          ctx.quadraticCurveTo(-3, dz - 3 + j, 10 - i * 0.8, dz + 1 + j);
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+    }
   for (const p of plan.lots) {
     const radius = p.width * 1.6;
     const shade = ctx.createRadialGradient(p.x, p.z, 1, p.x, p.z, radius);
@@ -89,12 +136,19 @@ function paintStreets(plan: District, low: boolean) {
   ctx.lineJoin = ctx.lineCap = 'round';
   for (const lane of plan.lanes) {
     ctx.beginPath();
-    for (const p of lane.points) ctx.lineTo(p.x, p.z);
+    const pts = lane.points;
+    ctx.moveTo(pts[0].x, pts[0].z);
+    for (let i = 1; i < pts.length - 1; i++) {
+      const p = pts[i],
+        q = pts[i + 1];
+      ctx.quadraticCurveTo(p.x, p.z, 0.8 * p.x + 0.2 * q.x, 0.8 * p.z + 0.2 * q.z);
+    }
+    ctx.lineTo(pts.at(-1)!.x, pts.at(-1)!.z);
     for (const [width, col] of [
       [1.8, '#5d553d66'],
-      [1.32, '#967650'],
-      [1, '#c7ab7b'],
-      [0.46, '#b59a6b'],
+      [1.15, '#907951'],
+      [0.93, '#bea272'],
+      [0.4, '#af9467'],
     ] as const) {
       ctx.lineWidth = lane.width * width;
       ctx.strokeStyle = col;
@@ -143,6 +197,14 @@ function paintStreets(plan: District, low: boolean) {
     }
     ctx.restore();
   }
+  ctx.save();
+  ctx.globalCompositeOperation = 'destination-in';
+  const fade = ctx.createRadialGradient(0, 0, 81, 0, 0, 114);
+  fade.addColorStop(0, 'black');
+  fade.addColorStop(1, 'transparent');
+  ctx.fillStyle = fade;
+  ctx.fillRect(-SPAN / 2, -SPAN / 2, SPAN, SPAN);
+  ctx.restore();
   // Broken ink and grain keep large smooth yards from reading as plastic.
   ctx.globalCompositeOperation = 'source-atop';
   for (let i = 0; i < 3600; i++) {
@@ -264,7 +326,7 @@ export class DistrictRenderer {
     this.shader = program(gl);
     this.low = low;
   }
-  draw(l: Landscape, p: MapProjection, c: MapCamera, night: boolean) {
+  draw(l: Landscape, p: MapProjection, c: MapCamera, night: boolean, wind: number, time: number) {
     const gl = this.gl;
     this.active = -1;
     if (c.distance > 0.27 || gl.isContextLost()) return;
@@ -307,6 +369,8 @@ export class DistrictRenderer {
     gl.uniformMatrix4fv(loc('vp'), false, c.viewProj);
     gl.uniform3f(loc('origin'), town.u * 2 - 1, town.base, town.v * 2 - 1);
     gl.uniform1i(loc('dusk'), Number(night));
+    // ATLAS adds its wind offset to noise UVs. Features travel toward -UV.
+    gl.uniform3f(loc('breeze'), -Math.cos(0.42) * wind, -Math.sin(0.42) * wind, time);
     gl.uniform1f(loc('datum'), town.rise);
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, town.light);

@@ -4,6 +4,7 @@ import {
   bakeLightField,
 } from '../../vendor/atlas/src/renderer/structure.js';
 import { METRE, SPAN, type District } from './district.ts';
+import { trees } from './groves.ts';
 import { rand } from '../sim/util.ts';
 
 export type Ground = (x: number, z: number) => number;
@@ -128,7 +129,7 @@ export function architecture(plan: District, ground: Ground, near: boolean, low:
       mesh[j + 2] = z + u * sin + v * cos;
     }
     for (const w of windows) {
-      if (rand(seed, w.first) % 100 > (hall ? 94 : thatch ? 28 : 61)) continue;
+      if (rand(seed, 'lamp', w.first) % 100 > (hall ? 94 : thatch ? 28 : 61)) continue;
       glow.push({ start: length + w.first * 6, end: length + (w.first + w.count) * 6 });
       lamps.push({
         ...location(w.x, w.z),
@@ -140,6 +141,9 @@ export function architecture(plan: District, ground: Ground, near: boolean, low:
     }
     add(mesh);
   }
+  const grove = trees(plan, ground, low);
+  const treeStart = length / 6;
+  add(grove.mesh);
   const mesh = new Float32Array(length);
   let offset = 0;
   for (const chunk of chunks) {
@@ -170,6 +174,7 @@ export function architecture(plan: District, ground: Ground, near: boolean, low:
     for (let k = 0; k < 3; k++) bytes[4 * j + 12 + k] = mesh[i + 3 + k] * 255;
   }
   for (const { start, end } of glow) for (let i = start; i < end; i += 6) bytes[(i / 6) * 16 + 15] = 255;
+  for (let i = 0; i < grove.bend.length; i++) bytes[(treeStart + i) * 16 + 15] = grove.bend[i];
   return { vertices, mask, size, rise };
 }
 
