@@ -3,16 +3,19 @@ import type { Ground } from './architecture.ts';
 import { cursor } from '../sim/util.ts';
 
 type V = [number, number, number];
-// Lopsided, layered masses of needles, with a pale rim on each crown. The
-// height attribute anchors the trunk while gusts lift the branch tips.
+// Emit instance positions plus coarse, opaque geometry for casting shadows.
+// The instanced crowns themselves are painted once by brushTrees().
 export function trees(plan: District, ground: Ground, low: boolean) {
-  const data: number[] = [],
-    bend: number[] = [];
+  const instances: number[] = [];
+  const data: number[] = [];
+
   const rng = cursor(plan.key, 'garden');
   const r = () => rng.next() / 4294967296;
   function tree(x: number, z: number, h: number, kind: 'pine' | 'maple' | 'cypress' | 'plum') {
     const base = ground(x, z) - 0.35;
     const lean = (r() - 0.5) * 0.24;
+    const type = kind === 'plum' ? 10 : kind === 'maple' ? 8 : kind === 'cypress' ? 4 : 0;
+    instances.push(x, base, z, h, type + Math.floor(r() * (type >= 8 ? 2 : 4)), 0.84 + r() * 0.36);
     function triangle(a: V, b: V, c: V, ink: number, k: number) {
       for (const [u, y, v] of [a, b, c]) {
         data.push(
@@ -23,7 +26,6 @@ export function trees(plan: District, ground: Ground, low: boolean) {
           (((ink >> 8) & 255) * k) / 255,
           ((ink & 255) * k) / 255,
         );
-        bend.push(Math.max(0, Math.round(y * y * 86)));
       }
     }
     const bark = 0x533923;
@@ -74,27 +76,27 @@ export function trees(plan: District, ground: Ground, low: boolean) {
         tree(
           x * Math.cos(plan.angle) - k * Math.sin(plan.angle),
           x * Math.sin(plan.angle) + k * Math.cos(plan.angle),
-          k === 1 ? 6.6 : 4.7,
+          k === 1 ? 8.6 : 5.3,
           k === 1 ? (side < 0 ? 'plum' : 'maple') : 'cypress',
         );
       }
     }
   }
   for (const p of plan.lots) {
-    if (p.role !== 'house' || r() < 0.32) continue;
+    if (p.role !== 'house' || r() < 0.1) continue;
     const u = p.width * 0.5 + 1.6,
       v = (r() - 0.5) * p.depth;
     tree(
       p.x + u * Math.cos(p.rotation) - v * Math.sin(p.rotation),
       p.z + u * Math.sin(p.rotation) + v * Math.cos(p.rotation),
-      3.7 + r() * 4.6,
+      4.4 + r() * 6.1,
       r() < 0.09 ? 'maple' : r() < 0.6 ? 'cypress' : 'pine',
     );
   }
   // Scattered groups around the outskirts. Clear the roads and roofs.
-  for (let i = 0; i < (low ? 27 : 51); i++) {
+  for (let i = 0; i < (low ? 51 : 98); i++) {
     const a = 6.283 * r(),
-      radius = 24 + 76 * r();
+      radius = 22 + 96 * r();
     const cx = Math.cos(a) * radius,
       cz = Math.sin(a) * radius;
     const kind = r() < 0.1 ? 'maple' : r() < 0.2 ? 'cypress' : 'pine';
@@ -121,8 +123,8 @@ export function trees(plan: District, ground: Ground, low: boolean) {
         )
       )
         continue;
-      tree(x, z, 4 + r() * 8.5, kind);
+      tree(x, z, 6 + r() * 9.5, kind);
     }
   }
-  return { mesh: new Float32Array(data), bend: new Uint8Array(bend) };
+  return { instances: new Float32Array(instances), mesh: new Float32Array(data) };
 }

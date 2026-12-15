@@ -165,17 +165,16 @@ export function architecture(plan: District, ground: Ground, near: boolean, low:
     mask[2 * i + 1] = intensity[i];
   }
   // XYZ in metres and four normalized bytes for pigment and emission.
-  const vertices = new Float32Array((length / 6) * 4);
+  const vertices = new Float32Array(treeStart * 4);
   const bytes = new Uint8ClampedArray(vertices.buffer);
-  for (let i = 0, j = 0; i < length; i += 6, j += 4) {
+  for (let i = 0, j = 0; i < treeStart * 6; i += 6, j += 4) {
     vertices[j] = mesh[i];
     vertices[j + 1] = mesh[i + 1];
     vertices[j + 2] = mesh[i + 2];
     for (let k = 0; k < 3; k++) bytes[4 * j + 12 + k] = mesh[i + 3 + k] * 255;
   }
   for (const { start, end } of glow) for (let i = start; i < end; i += 6) bytes[(i / 6) * 16 + 15] = 255;
-  for (let i = 0; i < grove.bend.length; i++) bytes[(treeStart + i) * 16 + 15] = grove.bend[i];
-  return { vertices, mask, size, rise };
+  return { vertices, mask, size, rise, instances: grove.instances };
 }
 
 export function heightAt(
