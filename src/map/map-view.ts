@@ -11,6 +11,7 @@ import {
   type Landscape,
   type Point,
 } from './landscape.ts';
+import { DistrictRenderer } from './district-renderer.ts';
 import { Miniatures } from './settlements.ts';
 
 export interface MapCamera {
@@ -34,6 +35,7 @@ export class ScrollMapView {
   private onEvent: (ev: MapEvent) => void;
   private base = document.createElement('canvas');
   private renderer: WebGLMapRenderer | CanvasMapRenderer | null = null;
+  private districts?: DistrictRenderer;
   private camera = Object.assign(new AtlasCamera(), { flat: false });
   private land: Landscape | null = null;
   private projection: MapProjection | null = null;
@@ -62,7 +64,7 @@ export class ScrollMapView {
     this.originalStyle = canvas.style.cssText;
     canvas.style.position = 'relative';
     canvas.style.touchAction = 'none';
-    this.camera.minDistance = 0.088;
+    this.camera.minDistance = 0.012;
     this.bindInput();
     this.observer = new ResizeObserver(() => this.resize());
     this.observer.observe(canvas);
@@ -73,13 +75,18 @@ export class ScrollMapView {
     try {
       this.renderer = new WebGLMapRenderer(this.base, {
         quality: 'medium',
-        onContextRestored: () => this.draw(),
+        onContextRestored: () => {
+          this.districts = new DistrictRenderer(this.base.getContext('webgl2')!, false);
+          this.draw();
+        },
       });
     } catch {
+      this.camera.minDistance = 0.088;
       this.base = document.createElement('canvas');
       this.renderer = new CanvasMapRenderer(this.base);
       this.camera.flat = true;
     }
+    if (!this.camera.flat) this.districts = new DistrictRenderer(this.base.getContext('webgl2')!, false);
     this.base.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none';
     this.base.setAttribute('aria-hidden', 'true');
     this.base.dataset.atlas = this.camera.flat ? 'canvas' : 'webgl2';
@@ -89,6 +96,7 @@ export class ScrollMapView {
   setState(opts: MapState) {
     const changed = opts.geo !== undefined && opts.geo !== this.land?.geo;
     if (changed) {
+      this.districts?.clear();
       this.land = opts.geo ? buildLandscape(opts.geo) : null;
       this.projection = null;
       this.selected = null;
@@ -162,7 +170,13 @@ export class ScrollMapView {
   focusCounty(id: number) {
     if (!this.land?.geo.counties[id] || !this.projection?.knowledge[id]) return;
     const { x: u, y: v } = centre(this.land.geo, id);
-    this.camera.setState({ u, v, distance: Math.min(0.38, this.camera.goalDistance), pitch: 0.95 });
+    this.camera.setState({
+      u,
+      v,
+      distance: Math.min(0.145, this.camera.goalDistance),
+      pitch: 0.77,
+      yaw: 0.34,
+    });
     this.move();
   }
 
@@ -196,6 +210,7 @@ export class ScrollMapView {
     const { u, v } = c.getState();
     const z = t.sampleElevation(u, v);
     c.goalTargetY = Math.pow(Math.max(0, (z - t.seaLevel) / (1 - t.seaLevel)), 1.22) * this.relief;
+    if (!c.flat && c.goalDistance < 0.08) c.goalTargetY += 0.0012 * (1 - c.goalDistance / 0.08);
     if (immediate || this.reduced.matches) {
       c.setState({}, { immediate: true });
     }
@@ -236,11 +251,11 @@ export class ScrollMapView {
     const selected = this.selected;
     this.renderer.render(c, {
       styleId: 'xianxia',
-      mapMode: this.layer ? 'political' : 'hybrid',
+      mapMode: this.layer ? 'political' : c.distance < 0.56 ? 'terrain' : 'hybrid',
       timeOfDay: night ? 21 : 15.5,
       reliefMultiplier: 0.115 / MAP_STYLES.xianxia.reliefScale,
       showBorders: true,
-      showRoutes: true,
+      showRoutes: c.flat || c.distance > 0.115,
       elapsedSec: time / 1000,
       showClouds: true,
       cloudDensity: 0.43,
@@ -249,6 +264,7 @@ export class ScrollMapView {
       selectedProvinceIndex:
         selected != null && selected < 255 && this.projection.knowledge[selected] >= 2 ? selected + 1 : 0,
     });
+    this.districts?.draw(this.land, this.projection, c, night);
     if (refresh) {
       this.dirty = false;
       this.overlay(this.land, this.projection, night);
@@ -316,6 +332,18 @@ export class ScrollMapView {
         watched = p.knowledge[id] === 3;
       const colour = p.factions.find((f) => f.id === s.owner)?.colour ?? ink;
       const size = Math.min(380, 36 / c.distance);
+      if (this.districts?.active === id) {
+        const radius = Math.min(0.35 * c.width, Math.max(22, (c.height * 0.015) / c.distance));
+        this.hits.push({ ...at, r: radius, county: id, event: { type: 'settlementTap', settlement: s.id } });
+        if (c.distance < 0.17) continue;
+        const y = at.y + radius * 0.82;
+        ctx.strokeStyle = night ? ink : paper;
+        ctx.lineWidth = 3.4;
+        ctx.strokeText(s.name, at.x, y);
+        ctx.fillStyle = night ? paper : ink;
+        ctx.fillText(s.name, at.x, y);
+        continue;
+      }
       if (selected) dot(at, Math.max(14, size * 0.36), '#f1bb5238', '#ffd064');
       if (size >= 39) {
         ctx.drawImage(
@@ -508,6 +536,7 @@ export class ScrollMapView {
     this.observer.disconnect();
     clearTimeout(this.press);
     cancelAnimationFrame(this.frame);
+    this.districts?.dispose();
     this.renderer?.dispose();
     this.base.remove();
     this.canvas.style.cssText = this.originalStyle;

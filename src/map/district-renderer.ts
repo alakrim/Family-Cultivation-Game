@@ -1,0 +1,336 @@
+import { architecture, heightAt, type Ground } from './architecture.ts';
+import { district, footprint, METRE, SPAN, type District } from './district.ts';
+import { centre, type Landscape } from './landscape.ts';
+import type { MapProjection, ProjectedSettlement } from '../contracts/map.ts';
+import type { MapCamera } from '../../vendor/atlas/src/renderer/camera.js';
+import { rand } from '../sim/util.ts';
+
+const vertex = `#version 300 es
+layout(location=0) in vec3 point;
+layout(location=1) in vec4 paint;
+uniform mat4 vp;
+uniform vec3 origin;
+out vec3 local;
+out vec4 ink;
+void main(){
+  local=point; ink=paint;
+  gl_Position=vp*vec4(origin+point*${METRE},1.);
+}`;
+const fragment = `#version 300 es
+precision highp float;
+in vec3 local;
+in vec4 ink;
+out vec4 outColor;
+uniform sampler2D lightMap;
+uniform sampler2D streets;
+uniform bool paving;
+uniform bool dusk;
+uniform float datum;
+void main(){
+  vec2 uv=local.xz/${SPAN}.+.5;
+  float y=local.y+datum;
+  vec2 sun=uv+y*vec2(.65,-.55)/${SPAN}.;
+  float obstruction=texture(lightMap,sun).r*85.-y;
+  float shade=smoothstep(.35,1.3,obstruction);
+  vec4 pigment=ink;
+  if(paving){
+    pigment=texture(streets,uv);
+    if(pigment.a<.02)discard;
+  }
+  float grain=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.005837))));
+  vec3 day=pigment.rgb*mix(vec3(1.13,1.055,.925),vec3(.58,.68,.78),shade);
+  vec3 col=day;
+  if(dusk){
+    float lamp=texture(lightMap,uv).g;
+    col=pigment.rgb*vec3(.34,.44,.60)+vec3(.018,.04,.063);
+    col+=vec3(.84,.375,.073)*lamp*max(.0,1.-max(0.,local.y)*.105);
+    if(!paving)col=mix(col,vec3(1.,.72,.315),ink.a);
+  }
+  outColor=vec4(col+(grain-.5)*.032,paving?pigment.a:1.);
+}`;
+
+function program(gl: WebGL2RenderingContext) {
+  const p = gl.createProgram()!;
+  for (const [kind, source] of [
+    [gl.VERTEX_SHADER, vertex],
+    [gl.FRAGMENT_SHADER, fragment],
+  ] as const) {
+    const shader = gl.createShader(kind)!;
+    gl.shaderSource(shader, source);
+    gl.compileShader(shader);
+    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS))
+      throw Error(gl.getShaderInfoLog(shader) ?? 'District shader');
+    gl.attachShader(p, shader);
+    gl.deleteShader(shader);
+  }
+  gl.linkProgram(p);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(p) ?? 'District program');
+  return p;
+}
+
+// A transparent paint layer hugs the relief. The same transform is used by
+// the house foundations, the kitchen gardens and the shadow/light maps.
+function paintStreets(plan: District, low: boolean) {
+  const paper = document.createElement('canvas');
+  const n = (paper.width = paper.height = low ? 512 : 1024);
+  const ctx = paper.getContext('2d')!;
+  ctx.translate(n / 2, n / 2);
+  ctx.scale(n / SPAN, n / SPAN);
+  const random = (i: number, j: number) => rand(plan.key, i, j, 'paper') / 4294967296;
+  for (const p of plan.lots) {
+    const radius = p.width * 1.6;
+    const shade = ctx.createRadialGradient(p.x, p.z, 1, p.x, p.z, radius);
+    shade.addColorStop(0, '#a49468');
+    shade.addColorStop(0.55, '#ac9667db');
+    shade.addColorStop(1, '#87734a00');
+    ctx.fillStyle = shade;
+    ctx.fillRect(p.x - radius, p.z - radius, radius * 2, radius * 2);
+  }
+  ctx.lineJoin = ctx.lineCap = 'round';
+  for (const lane of plan.lanes) {
+    ctx.beginPath();
+    for (const p of lane.points) ctx.lineTo(p.x, p.z);
+    for (const [width, col] of [
+      [1.8, '#5d553d66'],
+      [1.32, '#967650'],
+      [1, '#c7ab7b'],
+      [0.46, '#b59a6b'],
+    ] as const) {
+      ctx.lineWidth = lane.width * width;
+      ctx.strokeStyle = col;
+      ctx.stroke();
+    }
+  }
+  for (const p of plan.lots) {
+    ctx.save();
+    ctx.translate(p.x, p.z);
+    ctx.rotate(p.rotation);
+    ctx.fillStyle = '#70594099';
+    ctx.fillRect(-p.width * 0.55, -p.depth * 0.59, p.width * 1.1, p.depth * 1.33);
+    if (p.role === 'house') {
+      ctx.fillStyle = '#c2ab7b';
+      ctx.fillRect(-p.width * 0.28, p.depth * 0.5, p.width * 0.55, 4);
+      for (let j = 0; j < 4; j++) {
+        ctx.fillStyle = j % 2 ? '#627348' : '#71834b';
+        ctx.fillRect(-p.width / 2, p.depth * 0.55 + j * 0.75, 2, 0.52);
+      }
+    }
+    ctx.restore();
+  }
+  if (plan.court) {
+    ctx.save();
+    ctx.rotate(plan.angle);
+    ctx.fillStyle = '#877e6c';
+    ctx.fillRect(-18.9, -14, 37.8, 29);
+    for (let j = 0; j < 24; j++)
+      for (let i = 0; i < 20; i++) {
+        const x = -19 + i * 1.9,
+          z = -14 + j * 1.2;
+        ctx.fillStyle = ['#b8ab92', '#c8b99b', '#c4b598', '#b5a68e'][Math.floor(random(i, j) * 4)];
+        ctx.fillRect(x + 0.04, z + 0.04, 1.82, 1.12);
+      }
+    ctx.strokeStyle = '#715d48';
+    ctx.lineWidth = 0.25;
+    ctx.strokeRect(-8, 1, 16, 11);
+    ctx.strokeStyle = '#d3bd90';
+    ctx.lineWidth = 0.17;
+    ctx.beginPath();
+    ctx.arc(0, 6.5, 4, 0, Math.PI * 2);
+    ctx.stroke();
+    for (const side of [-1, 1]) {
+      ctx.fillStyle = '#657047';
+      ctx.fillRect(9 * side - 1, 2, 2, 9);
+    }
+    ctx.restore();
+  }
+  // Broken ink and grain keep large smooth yards from reading as plastic.
+  ctx.globalCompositeOperation = 'source-atop';
+  for (let i = 0; i < 3600; i++) {
+    ctx.fillStyle = i % 2 ? '#463e342a' : '#ffe6b72e';
+    ctx.fillRect((random(i, 2) - 0.5) * 205, (random(i, 3) - 0.5) * 205, 0.25 + random(i, 4) * 1.3, 0.28);
+  }
+  return paper;
+}
+
+function paving(ground: Ground) {
+  const grid = 42;
+  const data = new Float32Array(grid * grid * 6 * 4);
+  let off = 0;
+  const node = (i: number, j: number) => {
+    const x = (i / grid - 0.5) * SPAN,
+      z = (j / grid - 0.5) * SPAN;
+    data[off++] = x;
+    data[off++] = ground(x, z);
+    data[off++] = z;
+    off++;
+  };
+  for (let i = 0; i < grid; i++)
+    for (let j = 0; j < grid; j++) {
+      node(i, j);
+      node(i + 1, j);
+      node(i, j + 1);
+      node(i + 1, j);
+      node(i + 1, j + 1);
+      node(i, j + 1);
+    }
+  return data;
+}
+
+function upload(gl: WebGL2RenderingContext, data: Float32Array) {
+  const vao = gl.createVertexArray(),
+    buffer = gl.createBuffer();
+  gl.bindVertexArray(vao);
+  gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+  gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+  gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 16, 0);
+  gl.vertexAttribPointer(1, 4, gl.UNSIGNED_BYTE, true, 16, 12);
+  gl.enableVertexAttribArray(0);
+  gl.enableVertexAttribArray(1);
+  gl.bindVertexArray(null);
+  return {
+    draw() {
+      gl.bindVertexArray(vao);
+      gl.drawArrays(gl.TRIANGLES, 0, data.length / 4);
+    },
+    dispose() {
+      gl.deleteVertexArray(vao);
+      gl.deleteBuffer(buffer);
+    },
+  };
+}
+function texture(gl: WebGL2RenderingContext) {
+  const tex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  for (const axis of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T])
+    gl.texParameteri(gl.TEXTURE_2D, axis, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  return tex;
+}
+function makeTown(
+  gl: WebGL2RenderingContext,
+  l: Landscape,
+  s: ProjectedSettlement,
+  near: boolean,
+  low: boolean,
+) {
+  const id = s.county;
+  const { x: u, y: v } = centre(l.geo, id);
+  const t = l.world.terrain;
+  const { base, ground } = heightAt(t.sampleElevation, t.seaLevel, 0.115, u, v);
+  const exits = l.world.geopolitics.routes
+    .filter((r) => r.a === id || r.b === id)
+    .map((r) => {
+      const offset = Math.min(5, r.points.length - 1);
+      const p = r.points[r.a === id ? offset : r.points.length - 1 - offset];
+      return { x: p.x - u, z: p.y - v };
+    });
+  const plan = district(l.geo.seed, s, exits);
+  const arch = architecture(plan, ground, near, low);
+  const streets = upload(gl, paving(ground)),
+    homes = upload(gl, arch.vertices);
+  const light = texture(gl);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG8, arch.size, arch.size, 0, gl.RG, gl.UNSIGNED_BYTE, arch.mask);
+  const ink = texture(gl);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, paintStreets(plan, low));
+  gl.generateMipmap(gl.TEXTURE_2D);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+  return {
+    base,
+    u,
+    v,
+    ink,
+    light,
+    streets,
+    homes,
+    rise: arch.rise,
+    dispose() {
+      streets.dispose();
+      homes.dispose();
+      gl.deleteTexture(light);
+      gl.deleteTexture(ink);
+    },
+  };
+}
+
+export class DistrictRenderer {
+  private gl: WebGL2RenderingContext;
+  private shader: WebGLProgram;
+  private cache = new Map<string, ReturnType<typeof makeTown>>();
+  private low: boolean;
+  active = -1;
+  constructor(gl: WebGL2RenderingContext, low: boolean) {
+    this.gl = gl;
+    this.shader = program(gl);
+    this.low = low;
+  }
+  draw(l: Landscape, p: MapProjection, c: MapCamera, night: boolean) {
+    const gl = this.gl;
+    this.active = -1;
+    if (c.distance > 0.27 || gl.isContextLost()) return;
+    let closest: ProjectedSettlement | undefined,
+      distance = 0.047 + c.distance * 0.24;
+    for (const s of p.settlements) {
+      if (!(p.knowledge[s.county] >= 2)) continue;
+      const at = centre(l.geo, s.county);
+      const d = Math.hypot(at.x * 2 - 1 - c.targetX, at.y * 2 - 1 - c.targetZ);
+      if (d < distance) {
+        distance = d;
+        closest = s;
+      }
+    }
+    if (!closest) return;
+    this.active = closest.county;
+    const near = c.distance < 0.076;
+    const key = [
+      l.geo.seed,
+      l.geo.generator,
+      closest.id,
+      closest.county,
+      closest.kind,
+      footprint(closest),
+      l.visibility,
+      near,
+    ].join('/');
+    let town = this.cache.get(key);
+    if (!town) {
+      if (this.cache.size >= 2) {
+        const first = this.cache.keys().next().value!;
+        this.cache.get(first)!.dispose();
+        this.cache.delete(first);
+      }
+      town = makeTown(gl, l, closest, near, this.low);
+      this.cache.set(key, town);
+    }
+    const loc = (name: string) => gl.getUniformLocation(this.shader, name);
+    gl.useProgram(this.shader);
+    gl.uniformMatrix4fv(loc('vp'), false, c.viewProj);
+    gl.uniform3f(loc('origin'), town.u * 2 - 1, town.base, town.v * 2 - 1);
+    gl.uniform1i(loc('dusk'), Number(night));
+    gl.uniform1f(loc('datum'), town.rise);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, town.light);
+    gl.uniform1i(loc('lightMap'), 0);
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, town.ink);
+    gl.uniform1i(loc('streets'), 1);
+    gl.enable(gl.DEPTH_TEST);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    gl.uniform1i(loc('paving'), 1);
+    town.streets.draw();
+    gl.disable(gl.BLEND);
+    gl.uniform1i(loc('paving'), 0);
+    town.homes.draw();
+    gl.bindVertexArray(null);
+  }
+  clear() {
+    for (const t of this.cache.values()) t.dispose();
+    this.cache.clear();
+    this.active = -1;
+  }
+  dispose() {
+    this.clear();
+    this.gl.deleteProgram(this.shader);
+  }
+}
