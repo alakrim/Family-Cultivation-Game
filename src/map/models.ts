@@ -1,7 +1,7 @@
 // Models share ATLAS's Y-up, XYZ RGB layout. Local units are common to
 // every adjoining part, from a gate post to the cap of a garden wall.
 import { createRng } from '../../vendor/atlas/src/core/rng.js';
-import { buildStructureWithWindows } from '../../vendor/atlas/src/renderer/structure.js';
+import { bakeHeightShadow, buildStructureWithWindows } from '../../vendor/atlas/src/renderer/structure.js';
 
 type Vec = [number, number, number];
 class Brush {
@@ -152,6 +152,23 @@ export function dwelling(name: Building, close: boolean) {
       seed: createRng(name).seed,
       detail: Number(close),
     });
+    // Retain cool shadow beneath the eaves as the camera turns.
+    // The light field is baked once per roof type and level of detail.
+    const { size, span, heights, dx, dz } = bakeHeightShadow(mesh, {
+      size: 96,
+      span: 42,
+      dx: 0.51,
+      dz: -0.35,
+    });
+    for (let i = 0; i < mesh.length; i += 6) {
+      const h = mesh[i + 1];
+      const u = Math.floor((0.5 + (mesh[i] + h * dx) / span) * size);
+      const v = Math.floor((0.5 + (mesh[i + 2] + h * dz) / span) * size);
+      const cover = Math.min(1, Math.max(0, ((heights[v * size + u] ?? 0) - h - 0.55) / 2.1));
+      mesh[i + 3] *= 1 - 0.34 * cover;
+      mesh[i + 4] *= 1 - 0.29 * cover;
+      mesh[i + 5] *= 1 - 0.16 * cover;
+    }
     for (const row of windows) for (let j = row.first; j < row.first + row.count; j++) mesh[6 * j + 3] *= -1;
     result = mesh;
     cache.set(key, mesh);
@@ -212,9 +229,28 @@ function distantTree(deciduous: boolean) {
 
 function enclosure() {
   const b = new Brush();
-  // Stone apron, lime walls with a dark ceramic coping and an open gate.
+  // Flagstones, shaded galleries and a tiled garden wall.
+  const rng = createRng('paving');
   b.slab(0, -0.65, 0, 31, 0.85, 31, 0xb89c74);
-  b.slab(0, 0.2, -8, 20, 0.14, 12, 0x897964);
+  for (let i = -6; i <= 6; i++)
+    for (let j = 0; j < 12; j++) {
+      const x = i * 2.22,
+        z = j * 2.28 - 12;
+      const edge = Math.abs(x) > 8 || z < -2.5;
+      const shadow = (x > 8 && z < 4) || (x < -7 && z < 4) || (x > -0.5 && z > 8);
+      b.slab(
+        x,
+        0.2,
+        z,
+        2.17,
+        0.027,
+        2.23,
+        shadow ? 0x887a61 : edge ? 0xae9570 : rng.pick([0xd6bc87, 0xceb581, 0xc0ad86]),
+      );
+    }
+  b.slab(0, 0.23, -8, 20, 0.14, 12, 0x897964);
+  b.slab(0, 0.24, -1.7, 7, 0.17, 1.3, 0x70695c);
+  b.slab(0, 0.41, -2.14, 6.6, 0.18, 1.07, 0xb4a18c);
   for (let i = 0; i < 10; i++) b.slab(0, 0.2, i * 1.6 - 2, 3.8, 0.12, 1.52, i % 3 ? 0xb7ac94 : 0xaea694);
   for (const s of [-1, 1]) {
     for (const [x, z, w, d] of [
@@ -225,7 +261,14 @@ function enclosure() {
       b.slab(x, 0.2, z, w, 2.1, d, 0xecdcb6);
       b.slab(x, 2.3, z, w + 0.45, 0.39, d + 0.45, 0x34454a);
     }
-    b.slab(s * 6, 0.21, 5, 5, 0.05, 7, 0x72804c);
+    b.slab(s * 6, 0.23, 5, 5.6, 0.19, 7.6, 0x71664d);
+    b.slab(s * 6, 0.42, 5, 5.1, 0.04, 7.1, 0x677849);
+    for (let k = 0; k < 8; k++) {
+      const x = s * 6 + rng.range(-2, 2),
+        z = 5 + rng.range(-3, 3);
+      b.slab(x, 0.46, z, 0.6, rng.range(0.2, 0.7), 0.58, rng.pick([0x526047, 0x758644, 0x898273]));
+    }
+    for (let j = 0; j < 25; j++) b.slab(s * 14.8, 2.69, j * 1.19 - 14.4, 1.23, 0.13, 0.19, 0x475858);
     b.slab(s * 3, 0.3, 16, 0.22, 4, 0.22, 0x722f20);
     b.slab(s * 3, 3.1, 16, 0.87, 1.24, 0.87, 0xc34020);
     b.slab(s * 3, 4.34, 16, 1, 0.17, 1, 0x392722);
@@ -247,6 +290,22 @@ function field() {
   }
   return b.finish();
 }
+function yard() {
+  const b = new Brush();
+  // Low coping and a slatted rail leading from a doorway to the lane.
+  for (const s of [-1, 1]) {
+    b.slab(s * 6, 0, 4, 0.28, 0.46, 7, 0x99805b);
+    for (let i = 0; i < 5; i++) b.slab(s * 6, 0.41, 1 + i * 1.62, 0.21, 1.06, 0.23, 0x62422c);
+    b.slab(s * 6, 0.9, 4.2, 0.15, 0.25, 6.64, 0x815e40);
+    b.slab(s * 6, 1.31, 4.2, 0.15, 0.21, 6.64, 0x815e40);
+  }
+  b.slab(3.9, 0.05, 5.4, 2.8, 0.29, 2.1, 0x756441);
+  for (let i = 0; i < 3; i++) b.slab(3 + i * 0.91, 0.34, 5.4, 0.7, 0.33, 1.9, i % 2 ? 0x687135 : 0x899043);
+  b.slab(-4, 0.05, 4.7, 1.18, 1, 0.95, 0x895b3e);
+  b.slab(-4, 1.05, 4.7, 1.32, 0.19, 1.11, 0x4d3827);
+  for (let i = 0; i < 4; i++) b.slab(0, 0.01, 3.8 + i * 1.1, 2.23, 0.13, 0.98, 0xbda577);
+  return b.finish();
+}
 function flat(w: number, d: number, c: number) {
   const b = new Brush();
   b.slab(0, 0, 0, w, 0, d, c);
@@ -259,5 +318,6 @@ export const models = {
   orchard: tree(89, true),
   field: field(),
   court: enclosure(),
+  yard: yard(),
   lane: flat(2.4, 16, 0xba915b),
 };

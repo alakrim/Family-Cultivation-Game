@@ -267,8 +267,9 @@ export class Places {
       groups = new Map<Float32Array, { kind: number; rows: number[] }>();
     const m = camera.viewProj;
     let trees = 0;
-    const add = (a: Placement) => {
-      const { x, y, z, model } = a;
+    const add = (a: Placement, yard = false) => {
+      const { x, y, z } = a;
+      const model = yard ? 'yard' : a.model;
       const w = m[3] * x + m[7] * y + m[11] * z + m[15];
       if (w <= 0 || w > 1.12) return;
       const pad = w + 0.009;
@@ -297,6 +298,17 @@ export class Places {
         groups.set(mesh, group);
       }
       group.rows.push(x, y, z, a.size, Math.cos(a.yaw), Math.sin(a.yaw), a.tint, a.variant);
+      if (
+        !yard &&
+        w < 0.12 &&
+        !(model in models) &&
+        model !== 'hall' &&
+        model !== 'gate' &&
+        model !== 'tower' &&
+        a.tint > 0.94
+      ) {
+        add(a, true);
+      }
     };
     for (const s of p.settlements) {
       const id = s.county;

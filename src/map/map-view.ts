@@ -201,7 +201,9 @@ export class ScrollMapView {
       : 0.1;
     const perPx = (45 * c.distance * Math.tan(c.fov / 2)) / (c.height * span);
     const totalLi =
-      [1, 2, 5, 10, 15, 30, 60, 90, 120, 180, 240, 360, 600, 900].find((v) => v >= perPx * 76) ?? 900;
+      [0.1, 0.2, 0.5, 1, 2, 5, 10, 15, 30, 60, 90, 120, 180, 240, 360, 600, 900].find(
+        (v) => v >= perPx * 76,
+      ) ?? 900;
     return { totalLi, barPx: Math.round(totalLi / perPx) };
   }
 
@@ -493,6 +495,10 @@ export class ScrollMapView {
             (pt.x + other.x) / 2,
             (pt.y + other.y) / 2,
           );
+          const angle =
+            Math.atan2(pt.y - other.y, pt.x - other.x) - Math.atan2(prev.y - other.y, prev.x - other.x);
+          if (!this.camera.flat && distance(other, pt) > 28)
+            this.camera.goalYaw += Math.atan2(Math.sin(angle), Math.cos(angle));
           this.camera.panByScreenDelta(dx / 2, dy / 2);
         } else if (e.buttons === 2 || e.shiftKey) this.camera.orbitByScreenDelta(dx, dy);
         else this.camera.panByScreenDelta(dx, dy);

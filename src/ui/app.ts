@@ -885,7 +885,7 @@ export class CultivationApp {
     const { totalLi, barPx } = this.mapView.getScaleBarLi();
     const ticks = this.el('#map-scale-ticks');
     const line = this.el('#map-scale-line');
-    const half = Math.round(totalLi / 2);
+    const half = totalLi / 2;
     ticks.innerHTML = `<span>0</span><span>${half}</span><span>${totalLi} li</span>`;
     line.style.width = `${barPx}px`;
   }
