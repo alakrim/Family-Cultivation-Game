@@ -71,3 +71,23 @@ test('journey progress follows the same road in either direction and weights leg
   const progress = (1000 * l.routes[0].days) / (l.routes[0].days + next.days);
   assert.deepEqual(at([a, b, next.b], progress), centre(g, b));
 });
+
+test('river channels are seeded, keep sites dry and guide the road along the bank', async () => {
+  const { followBanks } = await import('../../src/map/channels.ts');
+  const geo = generateGeography(91);
+  const t = buildLandscape(geo).world.terrain;
+  assert.ok(t.flow);
+  assert.equal(t.flow.bytes.length, t.flow.width * t.flow.height * 4);
+  assert.ok(t.flow.bytes.some((x, i) => i % 4 === 3 && x > 128));
+  assert.deepEqual(t.flow, buildLandscape(geo).world.terrain.flow);
+  for (const c of geo.counties) {
+    const p = centre(geo, c.id);
+    assert.equal(t.sampleRiver(p.x, p.y), 0);
+  }
+  const route = Array.from({ length: 24 }, (_, i) => ({ x: 0.25 + 0.002 * i, y: 0.5 }));
+  const wet = (x: number, y: number) => Number(x > 0.255 && x < 0.29 && Math.abs(y - 0.5) < 0.0025);
+  const dry = followBanks(route, wet, () => 0.5);
+  assert.deepEqual(dry[0], route[0]);
+  assert.deepEqual(dry.at(-1), route.at(-1));
+  assert.ok(dry.slice(4, -4).every((p) => !wet(p.x, p.y)));
+});

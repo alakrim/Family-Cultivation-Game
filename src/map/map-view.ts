@@ -81,6 +81,7 @@ export class ScrollMapView {
     try {
       this.renderer = new WebGLMapRenderer(this.base, {
         quality: 'medium',
+        flowTexture: true,
         onContextRestored: () => this.draw(),
       });
     } catch {

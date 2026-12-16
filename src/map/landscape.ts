@@ -1,6 +1,7 @@
 import type { Geography, MapLayer, MapProjection, Mover } from '../contracts/map.ts';
 import { createRng } from '../../vendor/atlas/src/core/rng.js';
 import { traceCorridors } from '../../vendor/atlas/src/core/corridors.js';
+import { channels, followBanks } from './channels.ts';
 import { biomeAt, generator, watershed } from './geography.ts';
 
 export interface Point {
@@ -41,14 +42,14 @@ export function rasterOf(g: Geography) {
   });
 }
 
-function sampler(data: ArrayLike<number>, w: number, h: number) {
+function sampler(data: ArrayLike<number>, w: number, h: number, stride = 1, offset = 0) {
   return (u: number, v: number) => {
     const x = clamp(u) * w - 0.5,
       y = clamp(v) * h - 0.5;
     const i = Math.floor(x),
       j = Math.floor(y);
     const at = (a: number, b: number) =>
-      data[Math.min(w - 1, Math.max(0, a)) + Math.min(h - 1, Math.max(0, b)) * w];
+      data[(Math.min(w - 1, Math.max(0, a)) + Math.min(h - 1, Math.max(0, b)) * w) * stride + offset];
     return mix(mix(at(i, j), at(i + 1, j), x - i), mix(at(i, j + 1), at(i + 1, j + 1), x - i), y - j);
   };
 }
@@ -140,35 +141,39 @@ function terrainFor(g: Geography, raster: Int16Array, basin?: Basin) {
         (1 - seaLevel) *
         clamp(0.06 + relief * 0.91 + ridge * (grain * 0.11 + rng.range(-0.055, 0.055)));
   }
-  if (basin) {
-    // Smooth tributaries through the same confluences. A shared point per
-    // cell keeps every incoming reach attached to the downstream bend.
-    const channels = Array.from(basin.outlet, (_, i) => ({
-      x: ((i % g.width) + 0.5 + rng.range(-0.27, 0.27)) * scale,
-      y: (Math.floor(i / g.width) + 0.5 + rng.range(-0.27, 0.27)) * scale,
-    }));
-    for (const i of basin.cells) {
-      const j = basin.outlet[i],
-        flow = basin.flow[i];
-      if (flow < 12 || j < 0) continue;
-      const a = channels[i],
-        b = channels[j],
-        c = channels[basin.outlet[j]] ?? b;
-      for (let k = 0; k <= 14; k++) {
-        const t = k / 14,
-          p = (1 - t) ** 2 * 0.5,
-          q = t * t * 0.5;
-        const x = p * a.x + (1 - p - q) * b.x + q * c.x;
-        const y = p * a.y + (1 - p - q) * b.y + q * c.y;
-        for (let v = Math.floor(y) - 1; v <= Math.floor(y) + 1; v++)
-          for (let u = Math.floor(x) - 1; u <= Math.floor(x) + 1; u++) {
-            const ix = v * w + u;
-            if (!landMask[ix]) continue;
-            const coverage = clamp(0.95 + Math.min(0.7, flow / 210) - Math.hypot(u + 0.5 - x, v + 0.5 - y));
-            riverFlux[ix] = Math.max(riverFlux[ix], coverage * Math.min(1, 0.32 + flow / 120));
-          }
+  // Ease the square corners of the simulation grid into eroded headlands.
+  // Leave the saved county mask, click targets and travel graph intact.
+  const signed = Float32Array.from(distToSea, (d, i) => d - distToLand[i]);
+  for (let i = 0; i < n; i++) {
+    if (Math.abs(signed[i]) > 6) continue;
+    const x = i % w,
+      y = Math.floor(i / w);
+    let sum = 0,
+      mass = 0;
+    for (let v = Math.max(0, y - 3); v <= Math.min(h - 1, y + 3); v++)
+      for (let u = Math.max(0, x - 3); u <= Math.min(w - 1, x + 3); u++) {
+        const weight = (4 - Math.abs(x - u)) * (4 - Math.abs(y - v));
+        sum += signed[u + w * v] * weight;
+        mass += weight;
       }
-    }
+    const d = sum / mass + 0.32 * Math.sin(x * 0.83 + y * 0.51) + 0.18 * Math.cos(y * 1.17 - x * 0.8);
+    coastDist[i] = clamp(0.5 + d / 65);
+    const blend = clamp(1.25 - Math.abs(d) * 0.33);
+    elevation[i] = mix(elevation[i], seaLevel + d * 0.026, blend);
+  }
+  const flow = basin ? channels(g, basin) : null;
+  let sampleRiver = sampler(riverFlux, w, h);
+  if (flow) {
+    const coverage = sampler(flow.bytes, flow.width, flow.height, 4, 3);
+    sampleRiver = (x, y) => coverage(x, y) / 255;
+    // Keep a coarser alluvial stain under the channel and banks.
+    for (let y = 0; y < flow.height; y++)
+      for (let x = 0; x < flow.width; x++) {
+        const a = flow.bytes[(x + y * flow.width) * 4 + 3];
+        if (!a) continue;
+        const i = (x >> 2) + (y >> 2) * w;
+        riverFlux[i] = Math.max(riverFlux[i], a / 255);
+      }
   }
   // Grade a small shelf for each settlement, feathered into surrounding
   // slopes. Quantizing the flat part also matches the RGBA8 fallback.
@@ -205,12 +210,18 @@ function terrainFor(g: Geography, raster: Int16Array, basin?: Basin) {
       biome,
       distToLand,
       sampleElevation: sampler(elevation, w, h),
-      sampleRiver: sampler(riverFlux, w, h),
+      sampleRiver,
+      flow,
     },
   };
 }
 
-function routesFor(g: Geography, raster: Int16Array, basin?: Basin) {
+function routesFor(
+  g: Geography,
+  raster: Int16Array,
+  terrain: ReturnType<typeof terrainFor>['terrain'],
+  basin?: Basin,
+) {
   const centres = g.counties.map((c) => c.y * g.width + c.x);
   const paths = centres.every((i, id) => raster[i] === id)
     ? traceCorridors({
@@ -255,7 +266,8 @@ function routesFor(g: Geography, raster: Int16Array, basin?: Basin) {
       a,
       b,
       days,
-      points,
+      points:
+        kind === 'sea' || !basin ? points : followBanks(points, terrain.sampleRiver, terrain.sampleElevation),
       kind: kind === 'land' || kind === 'river' ? 'road' : kind,
       tier: kind === 'pass' ? 2 : 1,
       discovered: true,
@@ -267,7 +279,7 @@ export function buildLandscape(g: Geography) {
   const raster = rasterOf(g),
     basin = g.generator === generator ? watershed(g.seed) : undefined;
   const { ids, terrain } = terrainFor(g, raster, basin);
-  const routes = routesFor(g, raster, basin);
+  const routes = routesFor(g, raster, terrain, basin);
   const n = ids.length;
   const geopolitics = {
     routes: [] as Routes,
