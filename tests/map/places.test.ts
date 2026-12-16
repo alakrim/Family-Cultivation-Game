@@ -107,3 +107,26 @@ test('trestles require an observed crossing and disappear with the approach road
   applyProjection(l, p, null);
   assert.equal(designTown(l, seat, true).plan.filter((a) => a.model === 'span').length, 0);
 });
+
+test('stepped gables sit on lime houses and workyards join existing plots', () => {
+  const { l, p } = start();
+  const city = p.settlements.find((s) => s.id === 13)!;
+  const plan = planTown(l, city, true);
+  for (const detail of ['firewall', 'workyard']) {
+    const parts = plan.filter((a) => a.model === detail);
+    assert.ok(parts.length > 0);
+    for (const a of parts)
+      assert.ok(
+        plan.some(
+          (b) =>
+            (detail === 'firewall'
+              ? b.model === 'lime'
+              : ['plank', 'reed', 'river', 'lime', 'loft'].includes(b.model)) &&
+            a.x === b.x &&
+            a.z === b.z &&
+            a.size === b.size &&
+            a.yaw === b.yaw,
+        ),
+      );
+  }
+});

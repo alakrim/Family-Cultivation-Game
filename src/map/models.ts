@@ -313,7 +313,7 @@ function field(seed: number, banks: boolean) {
     right = rng.range(0.2, 3.7);
   const at = (u: number, v: number, h: number): Vec => [
     -9 + left * v + u * (18 - (left + right) * v) + Math.sin(4 * v) * 0.65,
-    h + 0.15 * v,
+    h + 0.3 * (1 - v),
     -7 + 14 * v + bend * (1 - v * 0.6) * Math.sin(u * 3.1) + Math.sin(5 * u + v) * 0.63,
   ];
   function ribbon(u: number, v: number, w: number, d: number, h: number, c: number) {
@@ -323,15 +323,40 @@ function field(seed: number, banks: boolean) {
     for (let j = 0; j < 7; j++) {
       const u = j / 7,
         v = i / strips;
+      const rise = (strips - 1 - i) * 0.26;
       if (banks) {
-        ribbon(u, v, 1 / 7, 1 / strips, 0, 0x787545);
-        ribbon(u, v, 1 / 7, 0.019, 0.19, 0xa99c61);
-        if (j === 0 || j === 6) ribbon(j === 0 ? 0 : 0.978, v, 0.022, 1 / strips, 0.15, 0x696b3f);
+        const far = v + 1 / strips;
+        const u1 = u + 1 / 7;
+        b.quad(
+          at(u, far, rise + 0.07),
+          at(u1, far, rise + 0.07),
+          at(u1, far, -0.36),
+          at(u, far, -0.36),
+          0x6a593b,
+        );
+        if (i === 0)
+          b.quad(at(u, v, rise + 0.07), at(u1, v, rise + 0.07), at(u1, v, -0.36), at(u, v, -0.36), 0x725d42);
+        if (j === 0 || j === 6) {
+          const x = j === 0 ? 0 : 1;
+          b.quad(
+            at(x, v, rise + 0.07),
+            at(x, far, rise + 0.07),
+            at(x, far, -0.36),
+            at(x, v, -0.36),
+            0x6a623c,
+          );
+        }
+        ribbon(u, v, 1 / 7, 1 / strips, rise, 0x62725c);
+        ribbon(u, v, 1 / 7, 0.028, rise + 0.23, 0x99894d);
+        if (j === 0 || j === 6) ribbon(j === 0 ? 0 : 0.978, v, 0.022, 1 / strips, rise + 0.25, 0x696b3f);
+        // Dark gaps between the planted strips survive the golden harvest wash.
+        for (let k = 1; k <= 3; k++)
+          ribbon(u, v + 0.019 + (k * (1 / strips - 0.04)) / 4, 1 / 7, 0.009, rise + 0.21, 0x4f6335);
       } else {
         const colour = [0x92a354, 0x728a47, 0x9ca455, 0x849d52, 0xa7a45e][i];
-        ribbon(u + 0.003, v + 0.024, 0.137, 1 / strips - 0.041, 0.11, colour);
+        ribbon(u + 0.003, v + 0.024, 1 / 7, 1 / strips - 0.049, rise + 0.11, colour);
         for (let k = 1; k <= 3; k++)
-          ribbon(u + 0.004, v + 0.023 + (k * (1 / strips - 0.043)) / 4, 0.136, 0.011, 0.16, 0xc0be69);
+          ribbon(u + 0.004, v + 0.023 + (k * (1 / strips - 0.043)) / 4, 0.136, 0.011, rise + 0.16, 0xc0be69);
       }
     }
   return b.finish();
@@ -472,7 +497,49 @@ function rushes() {
   return b.finish();
 }
 
+// White firewalls step above a grey-tile gable. The cap projects
+// beyond each return so the profile reads even across a narrow lane.
+function firewalls() {
+  const b = new Brush();
+  for (const s of [-1, 1]) {
+    const x = s * 6.13;
+    for (let i = -2; i <= 2; i++) {
+      const y = 9.42 - Math.abs(i) * 1.17,
+        z = i * 1.65;
+      b.slab(x, 5.25, z, 0.39, y - 5.25, 1.66, 0xe8dfc7);
+      b.slab(x, y, z, 0.71, 0.24, 1.91, 0x35444a);
+      b.slab(x, y + 0.24, z, 0.34, 0.15, 1.76, 0x556163);
+    }
+    b.slab(x, 0, 0, 0.37, 5.41, 6.51, 0xe5dbc3);
+    b.slab(x, 0, 0, 0.49, 0.82, 6.64, 0x767266);
+    b.slab(x + s * 0.2, 2.1, 0, 0.11, 1.51, 2.21, 0x47372d);
+    for (let i = -1; i <= 1; i++) b.slab(x + s * 0.31, 2.1, i * 0.61, 0.1, 1.53, 0.1, 0xa07a54);
+  }
+  return b.finish();
+}
+
+function workyard() {
+  const b = new Brush();
+  b.slab(0, -0.17, -6.47, 11.38, 0.26, 6.15, 0x9b865e);
+  for (const s of [-1, 1]) {
+    b.slab(s * 5.53, 0.08, -6.47, 0.36, 1.74, 6.32, 0xcbbb95);
+    b.slab(s * 5.53, 1.82, -6.47, 0.63, 0.24, 6.45, 0x414746);
+    b.slab(s * 3.47, 0.08, -9.41, 4.14, 1.74, 0.35, 0xd1bc96);
+    b.slab(s * 3.47, 1.82, -9.41, 4.45, 0.24, 0.68, 0x435050);
+  }
+  // Firewood under a lean-to and drying racks on the sunny side.
+  for (const x of [-4.8, -1.34]) b.slab(x, 0.09, -6.81, 0.27, 2.73, 0.26, 0x684333);
+  b.quad([-5.27, 3.8, -3.35], [-0.91, 3.8, -3.35], [-0.91, 2.71, -7.2], [-5.27, 2.71, -7.2], 0x76513b);
+  for (let i = 0; i < 4; i++) b.slab(-3.1, 0.09 + i * 0.39, -5.24, 2.5 + 0.34 * (i % 2), 0.34, 2, 0xa47746);
+  for (let i = 0; i < 2; i++) {
+    b.slab(3.21, 0.09, -5.56 - i * 1.96, 2.72, 0.47, 1.7, 0x745233);
+    b.slab(3.21, 0.56, -5.56 - i * 1.96, 2.42, 0.09, 1.48, i ? 0xd4a23d : 0x9e5633);
+  }
+  return b.finish();
+}
 export const models = {
+  firewall: firewalls(),
+  workyard: workyard(),
   rushes: rushes(),
   span: span(),
   lanterns: lanterns(),

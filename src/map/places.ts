@@ -252,6 +252,7 @@ export function designTown(l: Landscape, s: ProjectedSettlement, watched: boolea
     );
   }
   const service: Street[] = [];
+  const backs: { p: Point; size: number; angle: number; kind: Building }[] = [];
   let built = 0;
   // Walk outward from the gate. Short, continuous terraces alternate
   // with open yards. A door always faces the tangent of its own lane.
@@ -284,6 +285,7 @@ export function designTown(l: Landscape, s: ProjectedSettlement, watched: boolea
             city && (built === 0 || rng.chance(market ? 0.57 : 0.19)) ? 'loft' : rng.pick(tradition);
           const facing = angle + rng.range(-0.035, 0.035);
           put(kind, p.x, p.y, size, facing, 0.08);
+          backs.push({ p, size, angle: facing, kind });
           if (market && kind !== 'reed') {
             put(rng.chance(0.51) ? 'awning' : 'indigo', p.x, p.y, size, facing, 0.08);
           } else if (rng.chance(0.73)) put('yard', p.x, p.y, size, facing, 0.07);
@@ -293,6 +295,35 @@ export function designTown(l: Landscape, s: ProjectedSettlement, watched: boolea
         }
         along -= len;
       }
+    }
+  }
+  // Test rear plots after the frontages are occupied. Two small
+  // reservations allow a narrow court along the full back wall.
+  const craft = createRng(seed + '/joinery');
+  const plaster = tradition.filter((m) => m === 'lime').length;
+  for (const { p, size, angle, kind } of backs) {
+    if (kind === 'lime' && craft.chance(0.42 + plaster * 0.21)) {
+      put('firewall', p.x, p.y, size, angle, 0.08);
+    }
+    if (!craft.chance(0.65)) continue;
+    const c = Math.cos(angle),
+      s = Math.sin(angle);
+    const rear = [-1, 1].map((side) => ({
+      x: p.x + (side * 2.7 * c + 8.1 * s) * size,
+      y: p.y + (side * 2.7 * s - 8.1 * c) * size,
+    }));
+    const r = 3.1 * size;
+    const free = rear.every(
+      (pt) =>
+        dry(pt) &&
+        lots.every((a) => (a.x === p.x && a.y === p.y) || Math.hypot(a.x - pt.x, a.y - pt.y) > a.r + r) &&
+        !fronts.some((f) => distanceToStreet(pt, f) < r) &&
+        !roads.some((f) => distanceToStreet(pt, f) < r) &&
+        Math.max(Math.abs(pt.x), Math.abs(pt.y)) > (court ? 16 : 10) + r,
+    );
+    if (free) {
+      for (const pt of rear) lots.push({ ...pt, r });
+      put('workyard', p.x, p.y, size, angle, 0.05);
     }
   }
   // Patchwork follows the outer lanes. Reserve a whole paddy before
@@ -427,7 +458,9 @@ export class Places {
       if (w > 0.145 && (model === 'span' || model === 'lanterns')) return;
       if (
         w > 0.12 &&
-        (model === 'rushes' ||
+        (model === 'workyard' ||
+          model === 'firewall' ||
+          model === 'rushes' ||
           model === 'well' ||
           model === 'yard' ||
           model === 'awning' ||
@@ -577,7 +610,7 @@ function paintGround(x: number, z: number, plan: Placement[], streets: Street[])
     }
   }
   for (const a of plan) {
-    if (a.model === 'span' || a.model === 'rushes') continue;
+    if (a.model === 'span' || a.model === 'rushes' || a.model === 'firewall') continue;
     const dx = (a.x - x) / unit,
       dz = (a.z - z) / unit;
     ctx.save();
@@ -591,10 +624,12 @@ function paintGround(x: number, z: number, plan: Placement[], streets: Street[])
         -0.31 * Math.cos(a.yaw) - 0.52 * Math.sin(a.yaw),
         0.54,
         0.48,
-        '#ec0000',
+        '#aa0000',
       );
     } else if (a.model === 'yard' || a.model === 'well' || a.model === 'indigo' || a.model === 'awning') {
       dab(0, a.model === 'well' ? 0 : 5, 5, 3, '#770000');
+    } else if (a.model === 'workyard') {
+      dab(1, -6, 9, 7, '#962d00');
     } else if (a.model === 'lanterns') {
       if (a.variant > 0.35) dab(0, 0, 9, 6, '#000077');
     } else if (a.model === 'court') {
