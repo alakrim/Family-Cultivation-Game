@@ -174,6 +174,7 @@ export function designTown(l: Landscape, s: ProjectedSettlement, watched: boolea
   }
 
   const lots: (Point & { r: number })[] = [];
+  if (court) lots.push({ x: -11, y: 18.3, r: 2.5 }, { x: 13.5, y: 18.45, r: 2.9 });
   const fronts: Street[] = [];
   function lane(width: number, ...line: number[][]) {
     const points = line.map(([x, y]) => ({ x, y }));

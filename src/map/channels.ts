@@ -45,7 +45,9 @@ export function channels(g: Geography, basin: ReturnType<typeof watershed>) {
       for (let v = Math.floor(y - bank - 1); v <= y + bank + 1; v++)
         for (let u = Math.floor(x - bank - 1); u <= x + bank + 1; u++) {
           if (u < 0 || v < 0 || u >= width || v >= height) continue;
-          const d = Math.hypot(u + 0.5 - x, v + 0.5 - y);
+          const d2 = (u + 0.5 - x) ** 2 + (v + 0.5 - y) ** 2;
+          if (d2 > (bank + 0.75) ** 2) continue;
+          const d = Math.sqrt(d2);
           const coverage = Math.round(255 * clamp(0.48 + 0.64 * (bank - d)));
           const o = 4 * (u + v * width);
           const depth = Math.round(255 * clamp(1 - d / (bank + 0.4)));
@@ -81,6 +83,13 @@ export function followBanks(
 ) {
   const n = points.length;
   if (n < 4) return points;
+  // Only allocate alternative alignments within a few samples of an
+  // obstacle. Most of the map is dry and already follows its corridor.
+  const detour = new Uint8Array(n);
+  for (let i = 0; i < n; i++) {
+    const p = points[i];
+    if (river(p.x, p.y) > 0.01 || height(p.x, p.y) < 0.36) detour.fill(1, Math.max(0, i - 5), i + 6);
+  }
   const paths: Point[][] = [],
     prev: number[][] = [];
   let costs = [0];
@@ -91,7 +100,7 @@ export function followBanks(
     const dx = b.x - a.x,
       dy = b.y - a.y,
       len = Math.hypot(dx, dy) || 1;
-    const count = Math.min(5, i, n - 1 - i);
+    const count = detour[i] ? Math.min(5, i, n - 1 - i) : 0;
     const row: Point[] = [],
       parents: number[] = [],
       next: number[] = [];
