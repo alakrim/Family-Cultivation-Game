@@ -1,4 +1,5 @@
 import type { Geography, MapLayer, MapProjection, Mover } from '../contracts/map.ts';
+import { createRng } from '../../vendor/atlas/src/core/rng.js';
 import { traceCorridors } from '../../vendor/atlas/src/core/corridors.js';
 import { biomeAt, generator, watershed } from './geography.ts';
 
@@ -122,20 +123,71 @@ function terrainFor(g: Geography, raster: Int16Array, basin?: Basin) {
       ao[i] = 1;
     }
   }
-  // Trace actual drainage. Thin streams run along the centres of adjacent cells.
-  if (basin)
+  // Combine the broad elevation field with broken, narrowing ridges.
+  // This is a presentation surface. Travel costs use the saved elevations.
+  const rng = createRng(g.seed ^ 0x531ac);
+  for (let i = 0; i < n; i++) {
+    if (!landMask[i]) continue;
+    const x = i % w,
+      y = Math.floor(i / w);
+    const grain = Math.sin(0.43 * x + 0.32 * y + Math.sin(0.65 * y)) * Math.sin(0.29 * x - 0.58 * y);
+    const relief = (elevation[i] - seaLevel) / (1 - seaLevel);
+    const ridge = clamp((relief - 0.16) * 1.8);
+    const coast = clamp((distToSea[i] - 0.4) / 3.2);
+    elevation[i] =
+      seaLevel +
+      coast *
+        (1 - seaLevel) *
+        clamp(0.06 + relief * 0.91 + ridge * (grain * 0.11 + rng.range(-0.055, 0.055)));
+  }
+  if (basin) {
+    // Smooth tributaries through the same confluences. A shared point per
+    // cell keeps every incoming reach attached to the downstream bend.
+    const channels = Array.from(basin.outlet, (_, i) => ({
+      x: ((i % g.width) + 0.5 + rng.range(-0.27, 0.27)) * scale,
+      y: (Math.floor(i / g.width) + 0.5 + rng.range(-0.27, 0.27)) * scale,
+    }));
     for (const i of basin.cells) {
       const j = basin.outlet[i],
         flow = basin.flow[i];
-      if (flow < 14 || j < 0) continue;
-      const stride = Math.abs(i - j) === 1 ? j - i : Math.sign(j - i) * w;
-      const start = (Math.floor(i / g.width) * w + (i % g.width)) * scale + 2 * w + 2;
-      for (let k = 0; k <= scale; k++) {
-        const px = start + k * stride;
-        riverFlux[px] = Math.max(riverFlux[px], Math.min(1, 0.34 + flow / 120));
-        if (flow >= 60) riverFlux[px + 1 + w] = Math.max(0.42, riverFlux[px + 1 + w]);
+      if (flow < 12 || j < 0) continue;
+      const a = channels[i],
+        b = channels[j],
+        c = channels[basin.outlet[j]] ?? b;
+      for (let k = 0; k <= 14; k++) {
+        const t = k / 14,
+          p = (1 - t) ** 2 * 0.5,
+          q = t * t * 0.5;
+        const x = p * a.x + (1 - p - q) * b.x + q * c.x;
+        const y = p * a.y + (1 - p - q) * b.y + q * c.y;
+        for (let v = Math.floor(y) - 1; v <= Math.floor(y) + 1; v++)
+          for (let u = Math.floor(x) - 1; u <= Math.floor(x) + 1; u++) {
+            const ix = v * w + u;
+            if (!landMask[ix]) continue;
+            const coverage = clamp(0.95 + Math.min(0.7, flow / 210) - Math.hypot(u + 0.5 - x, v + 0.5 - y));
+            riverFlux[ix] = Math.max(riverFlux[ix], coverage * Math.min(1, 0.32 + flow / 120));
+          }
       }
     }
+  }
+  // Grade a small shelf for each settlement, feathered into surrounding
+  // slopes. Quantizing the flat part also matches the RGBA8 fallback.
+  const sample = sampler(elevation, w, h);
+  for (const county of g.counties) {
+    const { x, y } = centre(g, county.id);
+    const shelf = Math.round(Math.max(seaLevel + 0.061, sample(x, y)) * 255) / 255;
+    const rx = Math.ceil(0.027 * w),
+      ry = Math.ceil(0.027 * h);
+    for (let v = Math.max(0, Math.floor(y * h) - ry); v <= Math.min(h - 1, Math.floor(y * h) + ry); v++)
+      for (let u = Math.max(0, Math.floor(x * w) - rx); u <= Math.min(w - 1, Math.floor(x * w) + rx); u++) {
+        const i = v * w + u;
+        if (ids[i] !== county.id) continue;
+        const r = 2 * Math.hypot((u + 0.5) / w - x, (v + 0.5) / h - y);
+        const t = clamp((0.054 - r) / 0.031);
+        elevation[i] = mix(elevation[i], shelf, t * t * (3 - 2 * t));
+        riverFlux[i] *= clamp((r - 0.007) / 0.006);
+      }
+  }
   return {
     ids,
     terrain: {
@@ -176,14 +228,26 @@ function routesFor(g: Geography, raster: Int16Array, basin?: Basin) {
       x: ((k % g.width) + 0.5) / g.width,
       y: (Math.floor(k / g.width) + 0.5) / g.height,
     }));
-    // Cut the corners of the least-cost grid path without moving its ends.
+    // A repeatable bend at each interior waypoint. The very same
+    // polyline drives travellers. Endpoints remain exact for save replay.
+    const rng = createRng(g.seed ^ (a * 65537 + b));
+    for (const p of grid.slice(1, -1)) {
+      p.x += rng.range(-0.21, 0.21) / g.width;
+      p.y += rng.range(-0.21, 0.21) / g.height;
+    }
     const points = [grid[0]];
     for (let j = 1; j < grid.length; j++) {
-      const start = grid[j - 1],
-        end = grid[j];
-      for (const t of [0.25, 0.75]) points.push({ x: mix(start.x, end.x, t), y: mix(start.y, end.y, t) });
+      const a = grid[j - 1],
+        b = grid[j],
+        c = grid[j + 1] ?? b;
+      for (let k = 1; k <= 6; k++) {
+        const t = k / 6,
+          p = (1 - t) ** 2 * (j === 1 ? 1 : 0.5),
+          q = t * t * 0.5;
+        points.push({ x: p * a.x + (1 - p - q) * b.x + q * c.x, y: p * a.y + (1 - p - q) * b.y + q * c.y });
+      }
     }
-    points.push(grid[grid.length - 1]);
+    points[points.length - 1] = grid[grid.length - 1];
     return {
       a,
       b,

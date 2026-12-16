@@ -301,6 +301,7 @@ export class CultivationApp {
                   <div class="map-controls">
                     <button class="map-ctrl-btn" id="btn-map-zin" type="button" title="Zoom in">+</button>
                     <button class="map-ctrl-btn" id="btn-map-zout" type="button" title="Zoom out">−</button>
+                    <button class="map-ctrl-btn" id="btn-map-home" type="button" aria-label="Visit family seat" title="Visit family seat">⌂</button>
                     <button class="map-ctrl-btn" id="btn-map-fit" type="button" title="Center on known land">◎</button>
                   </div>
                   <div class="map-legend" id="map-legend" hidden></div>
@@ -502,6 +503,12 @@ export class CultivationApp {
     this.el('#btn-map-zout').addEventListener('click', () => {
       this.mapView?.zoomBy(0.8);
       this.updateMapScaleBar();
+    });
+    this.el('#btn-map-home').addEventListener('click', () => {
+      this.activeMapLayerId = null;
+      this.syncMapState(false);
+      this.renderMapChrome();
+      this.mapView?.visitHome();
     });
     this.el('#btn-map-fit').addEventListener('click', () => {
       this.mapView?.fitToKnown();
@@ -839,9 +846,12 @@ export class CultivationApp {
     const snap = this.session.snapshot();
     const geo = this.session.getGeography();
     if (!snap || !geo || !this.mapView) return;
+    const seat = snap.ownHouse?.seat;
+    this.el('#btn-map-home').hidden = seat == null || snap.projection.knowledge[seat] < 2;
     this.mapView.setState({
       geo,
       projection: snap.projection,
+      home: snap.ownHouse?.seat ?? null,
       theme: this.settings.theme,
       activeLayerId: this.activeMapLayerId,
       selectedCounty: this.selectedCounty,
@@ -865,7 +875,8 @@ export class CultivationApp {
     if (!snap) return;
     const modeBar = this.el('#map-mode-bar');
     const modes: { id: string | null; label: string }[] = [
-      { id: null, label: 'Political' },
+      { id: null, label: 'Terrain' },
+      { id: 'political', label: 'Political' },
       ...snap.projection.layers.map((l) => ({ id: l.id, label: l.label })),
     ];
     modeBar.innerHTML = modes

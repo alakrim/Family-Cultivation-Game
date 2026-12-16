@@ -20,6 +20,7 @@ export interface MapCamera {
 export interface MapState {
   geo?: Geography | null;
   projection?: MapProjection | null;
+  home?: number | null;
   theme?: 'day' | 'night';
   activeLayerId?: string | null;
   selectedCounty?: number | null;
@@ -37,6 +38,7 @@ export class ScrollMapView {
   private land: Landscape | null = null;
   private projection: MapProjection | null = null;
   private layer: string | null = null;
+  private home: number | null = null;
   private selected: number | null = null;
   private theme: 'day' | 'night' = 'day';
   private initialized = false;
@@ -60,7 +62,7 @@ export class ScrollMapView {
     this.originalStyle = canvas.style.cssText;
     canvas.style.position = 'relative';
     canvas.style.touchAction = 'none';
-    this.camera.minDistance = 0.088;
+    this.camera.minDistance = 0.013;
     this.bindInput();
     this.observer = new ResizeObserver(() => this.resize());
     this.observer.observe(canvas);
@@ -90,12 +92,14 @@ export class ScrollMapView {
       this.land = opts.geo ? buildLandscape(opts.geo) : null;
       this.projection = null;
       this.selected = null;
+      this.home = null;
       this.initialized = false;
     }
     const oldFocus = this.projection?.focus?.county;
     if (opts.projection !== undefined) this.projection = opts.projection;
     if (opts.activeLayerId !== undefined) this.layer = opts.activeLayerId;
     if (opts.selectedCounty !== undefined) this.selected = opts.selectedCounty;
+    if (opts.home !== undefined) this.home = opts.home;
     if (opts.theme !== undefined) this.theme = opts.theme;
     this.hits = [];
     if (!this.land || !this.projection) {
@@ -155,6 +159,13 @@ export class ScrollMapView {
     );
     this.initialized = true;
     this.move(true);
+  }
+
+  visitHome() {
+    if (this.home == null || !this.land || (this.projection?.knowledge[this.home] ?? 0) < 2) return;
+    const { x: u, y: v } = centre(this.land.geo, this.home);
+    this.camera.setState({ u, v, distance: 0.049, pitch: 0.73, yaw: -0.31 });
+    this.move();
   }
 
   focusCounty(id: number) {
@@ -234,12 +245,15 @@ export class ScrollMapView {
     const selected = this.selected;
     this.renderer.render(c, {
       styleId: 'xianxia',
-      mapMode: this.layer ? 'political' : 'hybrid',
+      mapMode: this.layer ? 'political' : 'terrain',
+      solarTerm: this.projection.term,
+      windAngle: 0.45,
+      windSpeed: this.reduced.matches ? 0 : 0.88,
       timeOfDay: night ? 21 : 15.5,
       reliefMultiplier: 0.115 / MAP_STYLES.xianxia.reliefScale,
       showBorders: true,
       showRoutes: true,
-      elapsedSec: time / 1000,
+      elapsedSec: this.reduced.matches ? 0 : time / 1000,
       showClouds: true,
       cloudDensity: 0.43,
       showWeather: false,
@@ -302,7 +316,7 @@ export class ScrollMapView {
     ctx.textBaseline = 'middle';
     const seats = new Map(p.factions.filter((f) => f.seat != null).map((f) => [f.seat, f]));
     const priority = (id: number) =>
-      id === this.selected ? 10 : seats.get(id)?.isPlayer ? 9 : p.knowledge[id] * 2 + Number(seats.has(id));
+      id === this.selected ? 10 : id === this.home ? 9 : p.knowledge[id] * 2 + Number(seats.has(id));
     const towns = p.settlements
       .filter((s) => p.knowledge[s.county] >= 2)
       .sort((a, b) => priority(b.county) - priority(a.county) || b.population - a.population);
@@ -316,11 +330,11 @@ export class ScrollMapView {
       if (selected) dot(at, 14, '#f1bb5238', '#ffd064');
       dot(at, watched ? 7 : 4, colour, selected ? '#ffd064' : paper);
       if (watched) dot(at, 2, paper);
-      if (seats.has(id)) {
+      if (seats.has(id) || id === this.home) {
         ctx.save();
         ctx.translate(at.x, at.y);
         ctx.rotate(Math.PI / 4);
-        ctx.strokeStyle = seats.get(id)?.isPlayer ? '#ffcd52' : ink;
+        ctx.strokeStyle = id === this.home ? '#ffcd52' : ink;
         ctx.lineWidth = 1.6;
         ctx.strokeRect(-7, -7, 14, 14);
         ctx.restore();
