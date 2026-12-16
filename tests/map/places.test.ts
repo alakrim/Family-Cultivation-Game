@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { GameSession } from '../../src/ui/session.ts';
 import { buildLandscape, centre, applyProjection } from '../../src/map/landscape.ts';
-import { planTown, Places } from '../../src/map/places.ts';
+import { designTown, planTown, Places } from '../../src/map/places.ts';
 import { dwelling } from '../../src/map/models.ts';
 import { MapCamera } from '../../vendor/atlas/src/renderer/camera.js';
 
@@ -62,4 +62,37 @@ test('Instancing respects the family projection and camera distance', () => {
   p.knowledge.fill(3);
   camera.setState({ distance: 2 }, { immediate: true });
   assert.deepEqual(places.visible(camera, p), []);
+});
+
+test('county roads reach the south gate, and market doors face a matching lane', async () => {
+  const { district, unit } = await import('../../src/map/streets.ts');
+  const { l, p } = start();
+  const city = p.settlements.find((s) => s.id === 13)!;
+  const at = centre(l.geo, city.county);
+  const { local } = district(l.geo.seed, city.county);
+  for (const r of l.routes.filter((r) => r.a === city.county || r.b === city.county)) {
+    const approach = local(r.a === city.county ? r.points[1] : r.points.at(-2)!, at);
+    assert.ok(Math.hypot(approach.x, approach.y - 23) < 0.001);
+  }
+  const { plan, streets } = designTown(l, city, true);
+  const shops = plan.filter((a) => a.model === 'awning' || a.model === 'indigo');
+  assert.ok(shops.length >= 3);
+  for (const a of shops) {
+    const x = (a.x - at.x * 2 + 1) / unit,
+      y = (a.z - at.y * 2 + 1) / unit;
+    assert.ok(
+      streets.some(({ points: [door, foot] }) => {
+        if (Math.hypot(door.x - x, door.y - y) > 0.001) return false;
+        const dx = foot.x - x,
+          dy = foot.y - y;
+        return (dy * Math.cos(a.yaw) - dx * Math.sin(a.yaw)) / Math.hypot(dx, dy) > 0.999;
+      }),
+    );
+  }
+  p.knowledge.fill(0);
+  p.knowledge[city.county] = 3;
+  applyProjection(l, p, null);
+  const hidden = designTown(l, city, true);
+  assert.deepEqual(hidden.plan, plan);
+  assert.ok(hidden.streets.length < streets.length);
 });

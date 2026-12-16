@@ -326,11 +326,55 @@ function yard() {
   for (let i = 0; i < 4; i++) b.slab(0, 0.01, 3.8 + i * 1.1, 2.23, 0.13, 0.98, 0xbda577);
   return b.finish();
 }
-function flat(w: number, d: number, c: number) {
+// Sagging cloth on bamboo poles, split shop curtains and a narrow
+// counter. The repeated fronts are one instanced pass per fabric dye.
+function shop(cloth: number, edge: number) {
   const b = new Brush();
-  b.slab(0, 0, 0, w, 0, d, c);
+  const post = 0x5c3326;
+  for (const side of [-1, 1]) {
+    b.slab(side * 4.4, 0, 7, 0.2, 3.75, 0.2, post);
+    b.slab(side * 4.4, 3.35, 5.25, 0.18, 0.2, 3.8, post);
+    b.slab(side * 4.1, 2.1, 7, 0.66, 0.96, 0.66, 0xbb4223);
+    b.slab(side * 4.1, 2.93, 7, 0.79, 0.17, 0.79, 0x542522);
+    b.slab(side * 4.1, 1.94, 7, 0.59, 0.19, 0.59, 0x7f3823);
+  }
+  for (let i = 0; i < 7; i++) {
+    const x = -4.9 + i * 1.4;
+    const c = i === 0 || i === 6 ? edge : cloth;
+    const a: Vec = [x, 4.27, 3.6],
+      u: Vec = [x + 1.4, 4.27, 3.6];
+    const d: Vec = [x, 3.56, 5.6],
+      v: Vec = [x + 1.4, 3.56, 5.6];
+    const e: Vec = [x, 3.41, 7.53],
+      w: Vec = [x + 1.4, 3.41, 7.53];
+    b.quad(a, u, v, d, c, i % 2 ? 1 : 0.91);
+    b.quad(d, v, w, e, c, 1.16);
+    const y = i === 3 ? 3 : 2.52;
+    b.quad(e, w, [x + 1.35, y, 7.53], [x + 0.09, y, 7.53], cloth, 0.94);
+    b.quad([x, y + 0.16, 7.56], [x + 1.28, y + 0.16, 7.56], [x + 1.28, y, 7.56], [x, y, 7.56], edge);
+  }
+  b.slab(-1.3, 0, 6.35, 5.2, 1.04, 1.23, 0x643925);
+  b.slab(-1.3, 1.04, 6.35, 5.6, 0.18, 1.55, 0xb68756);
+  for (let i = 0; i < 4; i++)
+    b.slab(-3.2 + i * 1.31, 1.25, 6.35, 1.16, 0.52, 1.2, [0xcc8441, 0x91773b, 0xdbc38b, 0x7b934c][i]);
   return b.finish();
 }
+
+function well() {
+  const b = new Brush();
+  b.slab(0, 0, 0, 4, 0.34, 4, 0x897a60);
+  b.slab(0, 0.35, 0, 2.35, 0.35, 2.35, 0x26474a);
+  for (const s of [-1, 1]) {
+    b.slab(s * 1.4, 0.34, 0, 0.53, 1.03, 3.22, 0xa2967e);
+    b.slab(0, 0.34, s * 1.35, 2.28, 1.03, 0.54, 0xc0ad8e);
+    b.slab(s * 1.47, 0.31, 0, 0.35, 4.12, 0.41, 0x5b3526);
+  }
+  b.slab(0, 3.56, 0, 4.5, 0.39, 0.39, 0x754133);
+  b.slab(0.1, 2.95, 0, 0.88, 1.02, 1.02, 0xc39c5d);
+  b.slab(0.11, 0.7, 0, 0.15, 2.66, 0.15, 0x50321d);
+  return b.finish();
+}
+
 export const models = {
   pineFar: distantTree(false),
   orchardFar: distantTree(true),
@@ -342,5 +386,7 @@ export const models = {
   terraceEdge: field(72, true),
   court: enclosure(),
   yard: yard(),
-  lane: flat(2.4, 16, 0xba915b),
+  well: well(),
+  awning: shop(0x9f3923, 0xeab866),
+  indigo: shop(0x28485e, 0xd3c28a),
 };

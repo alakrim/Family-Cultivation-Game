@@ -1,6 +1,7 @@
 import type { Geography, MapLayer, MapProjection, Mover } from '../contracts/map.ts';
 import { createRng } from '../../vendor/atlas/src/core/rng.js';
 import { traceCorridors } from '../../vendor/atlas/src/core/corridors.js';
+import { approach } from './streets.ts';
 import { channels, followBanks } from './channels.ts';
 import { biomeAt, generator, watershed } from './geography.ts';
 
@@ -262,12 +263,17 @@ function routesFor(
       }
     }
     points[points.length - 1] = grid[grid.length - 1];
+    let aligned =
+      kind === 'sea' || !basin ? points : followBanks(points, terrain.sampleRiver, terrain.sampleElevation);
+    if (kind !== 'sea') {
+      aligned = approach(aligned, g.seed, a);
+      aligned = approach(aligned.reverse(), g.seed, b).reverse();
+    }
     return {
       a,
       b,
       days,
-      points:
-        kind === 'sea' || !basin ? points : followBanks(points, terrain.sampleRiver, terrain.sampleElevation),
+      points: aligned,
       kind: kind === 'land' || kind === 'river' ? 'road' : kind,
       tier: kind === 'pass' ? 2 : 1,
       discovered: true,
