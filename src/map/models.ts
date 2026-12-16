@@ -275,21 +275,41 @@ function enclosure() {
   }
   return b.finish();
 }
-function field() {
-  const b = new Brush();
-  for (let j = 0; j < 4; j++) {
-    const z = j * 4 - 8;
-    b.quad(
-      [-9 + j * 0.56, 0, z],
-      [10 - j * 0.6, 0, z],
-      [9.4 - j * 0.6, 0, z + 3.68],
-      [-8.5 + j * 0.56, 0, z + 3.68],
-      j % 2 ? 0x94aa52 : 0xb7b557,
-    );
-    for (let k = 1; k < 5; k++) b.slab(0, 0.018, z + k * 0.7, 15 - j, 0.01, 0.085, 0xd7d28a);
+// Follow one shared curve for adjacent paddies. Packed-earth bunds
+// remain visible after the rice is harvested or the fields frost over.
+function field(seed: number, banks: boolean) {
+  const b = new Brush(),
+    rng = createRng(seed);
+  const bend = rng.range(-2.7, 2.7);
+  const strips = rng.int(3, 5);
+  const left = rng.range(0.3, 3.8),
+    right = rng.range(0.2, 3.7);
+  const at = (u: number, v: number, h: number): Vec => [
+    -9 + left * v + u * (18 - (left + right) * v) + Math.sin(4 * v) * 0.65,
+    h + 0.15 * v,
+    -7 + 14 * v + bend * (1 - v * 0.6) * Math.sin(u * 3.1) + Math.sin(5 * u + v) * 0.63,
+  ];
+  function ribbon(u: number, v: number, w: number, d: number, h: number, c: number) {
+    b.quad(at(u, v, h), at(u + w, v, h), at(u + w, v + d, h), at(u, v + d, h), c, rng.range(0.86, 1.08));
   }
+  for (let i = 0; i < strips; i++)
+    for (let j = 0; j < 7; j++) {
+      const u = j / 7,
+        v = i / strips;
+      if (banks) {
+        ribbon(u, v, 1 / 7, 1 / strips, 0, 0x787545);
+        ribbon(u, v, 1 / 7, 0.019, 0.19, 0xa99c61);
+        if (j === 0 || j === 6) ribbon(j === 0 ? 0 : 0.978, v, 0.022, 1 / strips, 0.15, 0x696b3f);
+      } else {
+        const colour = [0x92a354, 0x728a47, 0x9ca455, 0x849d52, 0xa7a45e][i];
+        ribbon(u + 0.003, v + 0.024, 0.137, 1 / strips - 0.041, 0.11, colour);
+        for (let k = 1; k <= 3; k++)
+          ribbon(u + 0.004, v + 0.023 + (k * (1 / strips - 0.043)) / 4, 0.136, 0.011, 0.16, 0xc0be69);
+      }
+    }
   return b.finish();
 }
+
 function yard() {
   const b = new Brush();
   // Low coping and a slatted rail leading from a doorway to the lane.
@@ -316,7 +336,10 @@ export const models = {
   orchardFar: distantTree(true),
   pine: tree(34, false),
   orchard: tree(89, true),
-  field: field(),
+  field: field(113, false),
+  fieldEdge: field(113, true),
+  terrace: field(72, false),
+  terraceEdge: field(72, true),
   court: enclosure(),
   yard: yard(),
   lane: flat(2.4, 16, 0xba915b),

@@ -191,7 +191,7 @@ export function planTown(l: Landscape, s: ProjectedSettlement, watched: boolean)
       z = d * Math.sin(a);
     if (!suitable(x, z, 10)) continue;
     occupied.push({ x, z, r: 10 });
-    put('field', x, z, rng.range(0.71, 1), rng.range(-0.29, 0.29), 0.08);
+    put(i % 2 ? 'field' : 'terrace', x, z, rng.range(0.71, 1), rng.range(-0.29, 0.29), 0.08);
   }
   for (let i = 0; i < 140; i++) {
     const a = rng.range(0, Math.PI * 2),
@@ -280,7 +280,16 @@ export class Places {
         return;
       const tree = model === 'pine' || model === 'orchard';
       if (tree && ++trees > 1850) return;
-      const kind = tree ? (model === 'pine' ? 1 : 2) : model === 'field' ? 3 : model === 'lane' ? 4 : 0;
+      const crop = model === 'field' || model === 'terrace';
+      const kind = tree
+        ? model === 'pine'
+          ? 1
+          : 2
+        : crop
+          ? 3
+          : model === 'fieldEdge' || model === 'terraceEdge'
+            ? 4
+            : 0;
       const mesh =
         tree && w > 0.175
           ? model === 'pine'
@@ -298,6 +307,7 @@ export class Places {
         groups.set(mesh, group);
       }
       group.rows.push(x, y, z, a.size, Math.cos(a.yaw), Math.sin(a.yaw), a.tint, a.variant);
+      if (crop && w < 0.17) add({ ...a, model: model === 'field' ? 'fieldEdge' : 'terraceEdge' });
       if (
         !yard &&
         w < 0.12 &&
@@ -415,7 +425,9 @@ function paintGround(x: number, z: number, plan: Placement[]) {
     } else if (a.model === 'lane') {
       dab(0, 0, 5, 21, '#006300');
       dab(0, 0, 1.8, 14, '#00a000');
-    } else if (a.model !== 'field') {
+    } else if (a.model === 'field' || a.model === 'terrace') {
+      dab(0, 0, 16, 15, '#875800');
+    } else {
       dab(0, 0, 17, 14, '#276200');
       dab(3, -2, 11, 8, '#e90000');
       ctx.fillStyle = '#750000';
