@@ -188,7 +188,7 @@ Each year a faction's **council** meets once:
 - the leader, with weight 3 in a family, 2 in a sect, 4 in a mercenary company;
 - up to 4 elders: the strongest grown members at hand, each with weight 1. Those withdrawn or on a journey do not sit (doc 06 §3.6–3.7).
 
-**A leader away** (owner, doc 06 §8 Q10). A leader withdrawn or on a journey still leads from afar for a short absence. Once they have been away 2 years (`council.awayYears`), the named heir takes the leader's seat and weight, if the heir is at hand. With no heir at hand, no one takes it and the elders decide alone. The acting head also appoints stewards and gives out the faction's treasures. The chronicle notes when this begins and when the leader is back. `npm run seclusion` counts the decisions made this way (doc 06 §3.6).
+**A leader away** (owner, doc 06 §8 Q10). A leader withdrawn or on a journey still leads from afar for a short absence. Once they have been away 2 years (`council.awayYears`), the one who would inherit takes the leader's seat and weight, if grown and at hand (owner, doc 99 Q26): the named heir under the 'heir' custom; under 'eldest' and 'strongest', whom the custom would raise now. Where the elders elect, no one is chosen before the vote. With no one to act, the elders decide alone. The acting head also appoints stewards and gives out the faction's treasures. The chronicle notes when this begins and when the leader is back. `npm run seclusion` counts the decisions made this way (doc 06 §3.6).
 
 Every councillor scores every option from **their own** personality, memories and the faction's situation. The weighted sum of scores decides. The chronicle says who wanted what.
 

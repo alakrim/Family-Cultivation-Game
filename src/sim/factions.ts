@@ -202,16 +202,21 @@ const LEADER_TITLE: Record<string, string> = { family: 'the head', sect: 'the se
 // --------------------------------------------------------------- decisions
 
 /**
- * Who sits in the head's seat (owner's answer, doc 06 §8 Q10). The leader, even from afar, unless
- * they have been away for `council.awayYears` years or more, withdrawn or on the road. Then the
- * named heir acts for them, if at hand; with no heir at hand, no one does and the elders decide alone.
+ * Who sits in the head's seat (owner's answers, doc 06 §8 Q10 and doc 99 Q26). The leader, even
+ * from afar, unless they have been away for `council.awayYears` years or more, withdrawn or on the
+ * road. Then the one who would inherit acts for them, if grown and at hand: the named heir where
+ * the leader names one, else whom the custom would raise now (the eldest of the blood, the
+ * strongest). Where the elders elect, no one is chosen before the vote. With no one to act, the
+ * elders decide alone.
  */
 export function actingHead(w: World, T: Tuning, f: Faction): Person | null {
   if (f.leader < 0) return null;
   const leader = w.people[f.leader];
   if (awayYears(w, leader) < t(T, 'council.awayYears')) return leader;
-  const heir = (f.heir ?? -1) >= 0 ? w.people[f.heir!] : null;
-  return heir && alive(heir) && heir.faction === f.id && !absent(w, heir) ? heir : null;
+  let next: Person | null = null;
+  if (f.succession === 'heir') next = (f.heir ?? -1) >= 0 ? w.people[f.heir!] : null;
+  else if (f.succession !== 'council') next = chooseSuccessor(w, T, f, members(w, f.id).filter((p) => p.id !== leader.id));
+  return next && alive(next) && next.faction === f.id && next.id !== leader.id && !absent(w, next) && age(w, next) >= t(T, 'life.adultAge') ? next : null;
 }
 
 export function council(w: World, T: Tuning, f: Faction, people: Person[]): { p: Person; weight: number }[] {

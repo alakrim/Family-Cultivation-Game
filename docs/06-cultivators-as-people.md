@@ -346,7 +346,7 @@ What it does:
 - **A withdrawn expert leaves their people open.** 22 battles were fought at home while the defenders' expert was away.
 - **One-sided caution.** A council whose only expert is withdrawn sees itself outmatched and starts no fight. Its rivals do not know (nothing tells them yet), so they stay deterred too. In one seed, eight powers, each with an expert, kept to themselves for a century (`05` §8). Once a seclusion can be seen or rumoured (§4), it becomes an opening.
 - **Bottlenecks at the heights are rare** because from Spirit Refinement up, what stands at the wall is the missing treasure, not the heart.
-- **A leader away for years hands over the seat** (owner, §8 Q10). In `npm run seclusion` (6 seeds, 300 years), 202 of 25,700 council decisions were made with the leader away for years: 18 with the heir acting, 184 by the elders alone. Most factions name no heir (`05` §5.5), so the elders decide.
+- **A leader away for years hands over the seat** (owner, §8 Q10 and `99` Q26). In `npm run seclusion` (6 seeds, 300 years), 344 of 23,653 council decisions were made with the leader away for years: 220 with the one who would inherit acting, 124 by the elders alone. Before Q26 only a named heir acted, and most factions name none (`05` §5.5): the same script then gave 53 and 295.
 
 ### 3.7 Journeys (built)
 
@@ -466,5 +466,5 @@ Each step gets a test, a script, a section here and a commit.
 | 7 | Are these the lessons you want (§3.1)? For example: a humiliation makes the humble careful and the proud hard; grief makes the proud more ambitious; a child makes a parent gentler and more careful | **Decided:** yes |
 | 8 | Hard times wear loyalty down over the centuries, and coups double (§3.1). Is that the world you want? | **Decided:** hard times erode loyalty, but slowly; betraying family members and public humiliation should have a more drastic effect. Built: hard times −1 a year, wrongs by close kin −25 on top, humiliation −15 (−20 for the proud) |
 | 9 | Do higher realms travel faster? (§3.7) | **Decided:** yes, but not dramatically. Built: 10% more road a xun for each realm. The owner is also bringing every cultivator onto the map, seen when near the player's people (a scout, a stronghold) |
-| 10 | Who leads a faction while its leader is away, on a journey or in seclusion? (§3.7) | **Decided:** they lead from afar for a short absence; for an absence of years, the heir acts, or the elders decide alone. Built (`05` §5.1) |
+| 10 | Who leads a faction while its leader is away, on a journey or in seclusion? (§3.7) | **Decided:** they lead from afar for a short absence; for an absence of years, the heir acts, or the elders decide alone. Built (`05` §5.1). 16 Dec (`99` Q26): the heir is whoever would inherit, named or by custom |
 | 11 | Should equals ever give way to each other at a treasure? Now only someone who sees the rival as stronger may (§3.7) | **Deferred** (owner): it should come from a fuller mind of each cultivator, how they think. Come back to it once that is built |

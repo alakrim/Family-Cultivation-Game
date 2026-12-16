@@ -68,6 +68,6 @@ Two points the review called bugs are choices for you, not bugs.
 
 | # | Question | From | My suggestion |
 |---|---|---|---|
-| 26 | A head away for years: today only a *named* heir acts for them (your answer to `06` §8 Q10); with none, the elders decide alone. Families pass the seat to the eldest child, but never name an heir, so an absent family head is never stood in for. Should the one who would inherit act instead? | Review; `05` §5.1 | Yes: the one who would inherit acts, if grown and at hand. A small change in `actingHead` |
-| 27 | Two limits at the heights: seats per element (one main, two lesser, `05` §6.3) and the circuit's capacity law (a crossing with no room left kills, `03`). They do not know of each other. Should they be one rule? | Review; `03`, `05` §6.3 | Leave both for now. They rarely meet: seats are not yet tested by the world (`05` §6.3), since the heights are reached so rarely |
+| 26 | ~~A head away for years: today only a *named* heir acts for them (your answer to `06` §8 Q10); with none, the elders decide alone. Families pass the seat to the eldest child, but never name an heir, so an absent family head is never stood in for. Should the one who would inherit act instead?~~ **Answered (16 Dec):** yes | Review; `05` §5.1 | Built (`actingHead`, `05` §5.1) |
+| 27 | ~~Two limits at the heights: seats per element (one main, two lesser, `05` §6.3) and the circuit's capacity law (a crossing with no room left kills, `03`). They do not know of each other. Should they be one rule?~~ **Answered (16 Dec):** they stay as they are | Review; `03`, `05` §6.3 | Both stay |
 

@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { createWorld } from '../src/sim/world.ts';
 import { runYears } from '../src/sim/step.ts';
 import { journeys, pace, setOut } from '../src/sim/journeys.ts';
-import { council, decide, factionYear } from '../src/sim/factions.ts';
+import { actingHead, council, decide, factionYear } from '../src/sim/factions.ts';
 import { speed } from '../src/sim/cultivation.ts';
 import { absent } from '../src/sim/seclusion.ts';
 import { travelDays, UNREACHABLE } from '../src/sim/reach.ts';
@@ -206,6 +206,7 @@ test('a leader away for years: the heir acts for them, or else the elders decide
   const leader = w.people[f.leader];
   const heir = people.find((p) => p.id !== leader.id && p.realm >= 2 && w.year - p.born >= 20)!;
   const weight = t(T, `council.leaderWeight.${f.kind}`);
+  f.succession = 'heir';
   f.heir = heir.id;
   leader.secluded = { why: 'wounds', since: w.year, until: w.year + 10 };
   assert.equal(council(w, T, f, people)[0].p.id, leader.id, 'away a short while: they still lead');
@@ -225,6 +226,27 @@ test('a leader away for years: the heir acts for them, or else the elders decide
     factionYear(w, T);
     assert.ok(w.chronicle.some((e) => e.kind === 'head.back' && e.people[0] === leader.id), 'and notes their return');
   }
+});
+
+test('a leader away for years: where no heir is named, the one the custom would raise acts; where the elders elect, no one does', () => {
+  const w = createWorld('Journey Test');
+  const grownOf = (id: number) => w.living.filter((p) => p.faction === id && p.died < 0 && p.id !== w.factions[id].leader && w.year - p.born >= t(T, 'life.adultAge'));
+  const fam = w.factions.find((x) => x.ended < 0 && x.kind === 'family' && x.leader >= 0 && grownOf(x.id).some((p) => p.realm >= 1))!;
+  const leader = w.people[fam.leader];
+  leader.secluded = { why: 'wounds', since: w.year - t(T, 'council.awayYears'), until: w.year + 10 };
+  for (const custom of ['eldest', 'strongest'] as const) {
+    fam.succession = custom;
+    const head = actingHead(w, T, fam);
+    assert.ok(head && head.id !== leader.id && head.faction === fam.id, `${custom}: someone acts`);
+    assert.ok(w.year - head!.born >= t(T, 'life.adultAge'), `${custom}: they are grown`);
+  }
+  fam.succession = 'eldest';
+  const standIn = actingHead(w, T, fam)!;
+  standIn.secluded = { why: 'wounds', since: w.year, until: w.year + 5 };
+  assert.equal(actingHead(w, T, fam), null, 'the one who would inherit is away too: the elders decide');
+  delete standIn.secluded;
+  fam.succession = 'council';
+  assert.equal(actingHead(w, T, fam), null, 'the elders elect: no one acts before the vote');
 });
 
 test('on the road there is no vein, and cultivation is slower', () => {
