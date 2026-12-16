@@ -1,5 +1,7 @@
 // E3: Measure save size breakdown and save/load speed at years 100 and 300
-// (docs/11-engine-brief.md §2 E3).
+// (docs/11-engine-brief.md §2 E3). E5: the compressed save, its time to compress and
+// decompress, and the text a browser keeps (base64). The world uses the map's geography, as
+// the game does.
 //
 //   npm run engine:save
 //   npm run engine:save -- "Crimson Winter"
@@ -7,10 +9,10 @@
 import { performance } from 'node:perf_hooks';
 import { gzipSync } from 'node:zlib';
 
-import { createWorld } from '../../src/sim/world.ts';
+import { createMapWorld } from '../../src/map/adapter.ts';
 import { runYears } from '../../src/sim/step.ts';
 import { DEFAULT_SIM_TUNING as T } from '../../src/sim/tuning.ts';
-import { loadWorld, saveWorld } from '../../src/engine/save.ts';
+import { bytesToBase64, loadCompressed, loadWorld, saveCompressed, saveWorld } from '../../src/engine/save.ts';
 import type { World } from '../../src/sim/types.ts';
 
 function kb(bytes: number): string {
@@ -98,14 +100,33 @@ function measureWorld(w: World, iters = 5) {
   };
 }
 
+/** E5: the compressed save, averaged over a few runs after a warm-up. */
+async function measureCompressed(w: World, iters = 5) {
+  let bytes = await saveCompressed(w);
+  await loadCompressed(bytes);
+  let packMs = 0;
+  let unpackMs = 0;
+  for (let i = 0; i < iters; i++) {
+    const t0 = performance.now();
+    bytes = await saveCompressed(w);
+    const t1 = performance.now();
+    await loadCompressed(bytes);
+    unpackMs += performance.now() - t1;
+    packMs += t1 - t0;
+  }
+  return { year: w.year, bytes: bytes.length, base64: bytesToBase64(bytes).length, packMs: packMs / iters, unpackMs: unpackMs / iters };
+}
+
 const seed = process.argv[2] ?? 'Crimson Winter';
-const w = createWorld(seed, { tuning: T });
+const w = createMapWorld(seed, { tuning: T });
 
 runYears(w, 100, T);
 const at100 = measureWorld(w);
+const gz100 = await measureCompressed(w);
 
 runYears(w, 200, T);
 const at300 = measureWorld(w);
+const gz300 = await measureCompressed(w);
 
 console.log(`### Save and load measurements (\`${seed}\`)\n`);
 console.log('| Year | Raw JSON | Gzipped | Save (ms) | Load (ms) | People (living / dead) | Chronicle events | News items |');
@@ -114,6 +135,13 @@ for (const m of [at100, at300]) {
   console.log(
     `| ${m.year} | ${mb(m.totalBytes)} (${kb(m.totalBytes)}) | ${mb(m.gzipBytes)} (${kb(m.gzipBytes)}) | ${m.saveMs.toFixed(1)} | ${m.loadMs.toFixed(1)} | ${m.counts.people} (${m.counts.living} / ${m.counts.dead}) | ${m.counts.chronicle} | ${m.counts.newsItems} |`,
   );
+}
+
+console.log('\n#### Compressed saves (E5: `saveCompressed`, `loadCompressed`)\n');
+console.log('| Year | Raw JSON, characters | Compressed | As base64 text (what a browser keeps) | Compress, with saving (ms) | Decompress, with loading (ms) |');
+console.log('|---:|---:|---:|---:|---:|---:|');
+for (const [m, g] of [[at100, gz100], [at300, gz300]] as const) {
+  console.log(`| ${g.year} | ${m.totalBytes.toLocaleString('en')} | ${kb(g.bytes)} | ${g.base64.toLocaleString('en')} | ${g.packMs.toFixed(1)} | ${g.unpackMs.toFixed(1)} |`);
 }
 
 for (const m of [at100, at300]) {

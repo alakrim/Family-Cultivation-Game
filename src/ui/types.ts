@@ -30,13 +30,15 @@ export interface SaveSlotMeta {
 }
 
 export interface UiSaveEnvelope {
-  uiSaveVersion: 1;
+  /** 1: `simSave` holds the engine's save text. 2: `simSaveGz` holds it compressed (gzip, base64; docs/11 E5). */
+  uiSaveVersion: 1 | 2;
   seedLabel: string;
   houseId: number;
   houseName: string;
   label: string;
   savedAt: string;
-  simSave: string;
+  simSave?: string;
+  simSaveGz?: string;
 }
 
 /**

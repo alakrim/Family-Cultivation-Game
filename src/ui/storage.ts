@@ -123,16 +123,16 @@ export function deleteSaveSlot(id: string, store: StorageLike = defaultBrowserSt
   }
 }
 
-export function parseSaveText(text: string): { simSave: string; houseId?: number; seedLabel?: string; label?: string } {
+/** A save read from text: the engine's save as text (`simSave`) or compressed (`simSaveGz`, base64 gzip). */
+export function parseSaveText(text: string): { simSave?: string; simSaveGz?: string; houseId?: number; seedLabel?: string; label?: string } {
   const parsed = JSON.parse(text) as Partial<UiSaveEnvelope> & { version?: number; world?: unknown };
-  if (parsed && parsed.uiSaveVersion === 1 && typeof parsed.simSave === 'string') {
-    return {
-      simSave: parsed.simSave,
-      houseId: typeof parsed.houseId === 'number' ? parsed.houseId : undefined,
-      seedLabel: typeof parsed.seedLabel === 'string' ? parsed.seedLabel : undefined,
-      label: typeof parsed.label === 'string' ? parsed.label : undefined,
-    };
-  }
+  const meta = () => ({
+    houseId: typeof parsed.houseId === 'number' ? parsed.houseId : undefined,
+    seedLabel: typeof parsed.seedLabel === 'string' ? parsed.seedLabel : undefined,
+    label: typeof parsed.label === 'string' ? parsed.label : undefined,
+  });
+  if (parsed && parsed.uiSaveVersion === 1 && typeof parsed.simSave === 'string') return { simSave: parsed.simSave, ...meta() };
+  if (parsed && parsed.uiSaveVersion === 2 && typeof parsed.simSaveGz === 'string') return { simSaveGz: parsed.simSaveGz, ...meta() };
   // Also accept raw `saveWorld(w)` output directly for seamless compatibility with engine saves.
   if (parsed && typeof parsed.version === 'number' && parsed.world) {
     return { simSave: text };

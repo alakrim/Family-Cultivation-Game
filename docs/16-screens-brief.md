@@ -12,7 +12,7 @@
 |---|---|---|
 | The world | `createWorld(seed, { geography? })` in `src/sim/world.ts` | A new world from a seed. Without a geography it uses the placeholder land. |
 | The clock | `step(w)` in `src/sim/step.ts` | One tick: a *xun*, 10 days; 36 make a year. About 1 ms a tick at today's size (`npm run smoothness`). `runYears(w, n)` runs whole years. |
-| Saves | `saveWorld(w)` and `loadWorld(text)` in `src/engine/save.ts` | A string, and the same world back. Compressed saves and a yearly autosave rule are planned (`docs/11` E5), not built. |
+| Saves | `saveWorld(w)` and `loadWorld(text)`; compressed: `saveCompressed(w)` and `loadCompressed(bytes)`, with `bytesToBase64` and `base64ToBytes` for text storage; `autosaveDue(w)`, all in `src/engine/save.ts` | A string or gzip bytes, and the same world back. The app's save slots hold the compressed form (`docs/11` E5, built 16 Dec). |
 | What a house knows | `src/sim/views.ts` | `rosterOf`, `peopleKnownTo`, `personView`, `houseView`, `housesKnownTo`. Types in `src/contracts/screens.ts`. |
 | The map | `projectFor(w, house)` in `src/sim/projection.ts` | What the map draws for that house: owners, fog, settlements, travellers, omens, layers. The map agent draws it (`src/map`). |
 | What was heard | `heardBy(w, house)` in `src/sim/projection.ts` | News as it reached the house, newest first: what it is, where, who, how sure, and from whom. It can be wrong. |

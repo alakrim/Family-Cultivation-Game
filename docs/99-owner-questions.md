@@ -71,3 +71,9 @@ Two points the review called bugs are choices for you, not bugs.
 | 26 | ~~A head away for years: today only a *named* heir acts for them (your answer to `06` §8 Q10); with none, the elders decide alone. Families pass the seat to the eldest child, but never name an heir, so an absent family head is never stood in for. Should the one who would inherit act instead?~~ **Answered (16 Dec):** yes | Review; `05` §5.1 | Built (`actingHead`, `05` §5.1) |
 | 27 | ~~Two limits at the heights: seats per element (one main, two lesser, `05` §6.3) and the circuit's capacity law (a crossing with no room left kills, `03`). They do not know of each other. Should they be one rule?~~ **Answered (16 Dec):** they stay as they are | Review; `03`, `05` §6.3 | Both stay |
 
+## Saves (16 Dec)
+
+| # | Question | From | My suggestion |
+|---|---|---|---|
+| 28 | Saves are now compressed: about 0.5 million characters at year 100, 1.4 million at year 300. The app keeps them in the browser's storage, which holds about 5 million per site: about ten saves early, three late. Move saves to IndexedDB (no new dependency, far more room) or to the phone's files (a Capacitor plugin, a new dependency)? | `ui-notes`, `engine-notes` R8 | IndexedDB, when the screens worker next touches saves |
+

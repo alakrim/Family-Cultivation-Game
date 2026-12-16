@@ -119,6 +119,8 @@ export class CultivationApp {
   private toastTimer: number | null = null;
   /** The last autosave could not be stored; the player has been told once. */
   private autosaveFailed = false;
+  /** Counts autosaves begun, so a slow one never overwrites a newer one. */
+  private autosaveSeq = 0;
 
   constructor(root: HTMLElement, store: StorageLike = defaultBrowserStorage()) {
     this.root = root;
@@ -448,7 +450,7 @@ export class CultivationApp {
 
     // Main menu actions
     this.el('#btn-menu-theme').addEventListener('click', () => this.toggleTheme());
-    this.el('#btn-continue').addEventListener('click', () => this.continueOrQuickStart());
+    this.el('#btn-continue').addEventListener('click', () => void this.continueOrQuickStart());
     this.el('#btn-new-world').addEventListener('click', () => {
       this.renderNewWorldScreen();
       this.goScreen('new');
@@ -477,7 +479,7 @@ export class CultivationApp {
     this.el('#btn-hud-saves').addEventListener('click', () => this.openSavesModal());
     this.el('#btn-hud-menu').addEventListener('click', () => {
       this.setSpeed(0);
-      this.autosaveNow();
+      void this.autosaveNow();
       this.refreshMenuButtons();
       this.goScreen('menu');
     });
@@ -562,11 +564,11 @@ export class CultivationApp {
       const file = (e.target as HTMLInputElement).files?.[0];
       if (!file) return;
       const reader = new FileReader();
-      reader.onload = () => {
+      reader.onload = async () => {
         try {
           const text = String(reader.result ?? '');
-          const snap = this.session.importSave(text);
-          this.autosaveNow();
+          const snap = await this.session.importSaveAny(text);
+          void this.autosaveNow();
           this.closeDrawer();
           this.enterLoadedWorld(snap);
           this.showToast(`Loaded ${snap.ownHouse?.name ?? 'Chronicle'} · Year ${snap.year}`);
@@ -644,13 +646,13 @@ export class CultivationApp {
     }
   }
 
-  private continueOrQuickStart(): void {
+  private async continueOrQuickStart(): Promise<void> {
     const slots = listSaveSlots(this.store);
     if (slots.length > 0) {
       const payload = getSaveSlotPayload(slots[0].id, this.store);
       if (payload) {
         try {
-          const snap = this.session.importSave(payload);
+          const snap = await this.session.importSaveAny(payload);
           this.enterLoadedWorld(snap);
           return;
         } catch {
@@ -679,7 +681,7 @@ export class CultivationApp {
       this.renderStory(story, snap.seedLabel);
       enter.disabled = false;
       enter.onclick = () => {
-        this.autosaveNow();
+        void this.autosaveNow();
         this.enterLoadedWorld(snap);
         this.showToast(`You are of ${snap.ownHouse?.name ?? 'your house'}.`);
       };
@@ -756,7 +758,7 @@ export class CultivationApp {
   private onWorldAdvanced(): void {
     const snap = this.session.snapshot();
     if (!snap) return;
-    if (snap.xun === 0) this.autosaveNow();
+    if (snap.xun === 0) void this.autosaveNow();
     this.renderHud();
     this.syncMapState(false);
     this.renderActiveTab();
@@ -1867,12 +1869,15 @@ export class CultivationApp {
       });
   }
 
-  private autosaveNow(): void {
+  private async autosaveNow(): Promise<void> {
     if (!this.session.hasWorld()) return;
     const snap = this.session.snapshot();
     if (!snap) return;
+    // Compression finishes later; if a newer autosave began meanwhile, this one is not written.
+    const seq = ++this.autosaveSeq;
     try {
-      const payload = this.session.exportSave(`Autosave · ${snap.ownHouse?.name ?? 'House'}`);
+      const payload = await this.session.exportSaveCompact(`Autosave · ${snap.ownHouse?.name ?? 'House'}`);
+      if (seq !== this.autosaveSeq) return;
       putSaveSlot(
         AUTOSAVE_SLOT_ID,
         {
@@ -1956,12 +1961,12 @@ export class CultivationApp {
     this.openDrawer('saves', 'Saves & Chronicles', bodyHtml);
     const sheet = this.el('#drawer-sheet');
 
-    sheet.querySelector('#btn-save-now')?.addEventListener('click', () => {
+    sheet.querySelector('#btn-save-now')?.addEventListener('click', async () => {
       if (!snap) return;
       const lbl = sheet.querySelector<HTMLInputElement>('#save-label-input')?.value.trim() || `Year ${snap.year}`;
       const id = `slot-${Date.now()}`;
       try {
-        const payload = this.session.exportSave(lbl);
+        const payload = await this.session.exportSaveCompact(lbl);
         putSaveSlot(
           id,
           {
@@ -2007,12 +2012,12 @@ export class CultivationApp {
     });
 
     sheet.querySelectorAll<HTMLButtonElement>('[data-load-slot]').forEach((btn) => {
-      btn.addEventListener('click', () => {
+      btn.addEventListener('click', async () => {
         const id = btn.dataset.loadSlot!;
         const payload = getSaveSlotPayload(id, this.store);
         if (!payload) return;
         try {
-          const loaded = this.session.importSave(payload);
+          const loaded = await this.session.importSaveAny(payload);
           this.closeDrawer();
           this.enterLoadedWorld(loaded);
           this.showToast(`Loaded ${loaded.ownHouse?.name ?? 'Chronicle'} · Year ${loaded.year}`);

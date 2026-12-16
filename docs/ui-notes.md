@@ -70,6 +70,16 @@ An independent review of commit 9169e8e found bugs, and the owner asked me to fi
 1. **The preview world.** The New World screen builds a whole world for its preview at start-up and after each pause in typing (`previewSeed`, about 0.1–0.16 s each on a desktop; slower on a phone). The preview only shows the county and circuit counts now, since the house picker is gone. Consider previewing from `generateGeography(seed)` alone, or not at all.
 2. **Android 15+ edge to edge** (from the review; not checked on a phone): with target SDK 36 the app draws behind the system bars. Please check on a device that the HUD and tab bar keep clear of the status and navigation bars.
 
+### Compressed saves in the app (16 Dec, at the owner's request)
+
+The owner asked me to build compressed saves (`docs/11` E5) and put them in the app. What changed here:
+- `src/ui/session.ts`: `exportSaveCompact(label)` (an envelope with `uiSaveVersion: 2` and `simSaveGz`, the engine's gzip save as base64) and `importSaveAny(text)`, which loads version 2, version 1 and raw `saveWorld` text. `exportSave` and `importSave` are unchanged (plain text), and `importSave` refuses a version 2 save with a clear message.
+- `src/ui/app.ts`: the autosave and "Save now" store the compact form; Continue, Load and Import read any form. An autosave that finishes after a newer one began is not written. "Export save file" still writes plain text.
+- `src/ui/storage.ts`: `parseSaveText` reads version 2. `src/ui/types.ts`: `UiSaveEnvelope` allows both.
+- Tests: `tests/app-saves.test.ts`. Checked in Chromium: begin, autosave, Save now, reload, Continue, no errors; each save at year 100 is about 495,000 characters.
+
+**Still a limit:** a browser keeps about 5 million characters per site. At year 100 that is about ten saves; at year 300 (1.4 million each) about three. Moving saves to IndexedDB (no new dependency) or the phone's files (a Capacitor plugin) would lift it; that is an owner question (`docs/99` Q28).
+
 ## 4. Open Items / Next Steps
 
 - **Capacitor Android native shell (`android/`):** `capacitor.config.json` is ready and `npm run ui:build` produces the complete offline web root in `build/app/`. Adding `@capacitor/core`, `@capacitor/cli`, and `@capacitor/android` to `package.json` awaits owner approval for new dependencies (`AGENTS.md`).

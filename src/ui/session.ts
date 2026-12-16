@@ -15,7 +15,7 @@ import { DEFAULT_SIM_TUNING, type Tuning } from '../sim/tuning.ts';
 import type { World } from '../sim/types.ts';
 import { houseView, housesKnownTo, peopleKnownTo, personView, rosterOf } from '../sim/views.ts';
 import { heardBy, projectFor } from '../sim/projection.ts';
-import { loadWorld, saveWorld } from '../engine/save.ts';
+import { base64ToBytes, bytesToBase64, loadCompressed, loadWorld, saveCompressed, saveWorld } from '../engine/save.ts';
 import { createVoiceSession, decideSpeech, frameFor, speak } from '../voice/index.ts';
 import type { SpeakerFrame, SpeechDecision, Topic, VoiceReply, VoiceSession } from '../voice/types.ts';
 import { parseSaveText } from './storage.ts';
@@ -333,26 +333,52 @@ export class GameSession {
   /** Export the live world wrapped with UI metadata (using `src/engine/save.ts`). */
   exportSave(label?: string): string {
     if (!this.world) throw new Error('No active world to save.');
+    const envelope: UiSaveEnvelope = { ...this.saveHead(label), uiSaveVersion: 1, simSave: saveWorld(this.world) };
+    return JSON.stringify(envelope);
+  }
+
+  /** What a save says of itself, without the world. */
+  private saveHead(label?: string): Omit<UiSaveEnvelope, 'uiSaveVersion' | 'simSave' | 'simSaveGz'> {
     const snap = this.snapshot()!;
     const houseName = snap.ownHouse?.name ?? `House ${this.viewerHouseId}`;
-    const envelope: UiSaveEnvelope = {
-      uiSaveVersion: 1,
+    return {
       seedLabel: snap.seedLabel,
       houseId: this.viewerHouseId,
       houseName,
       label: label?.trim() || `${houseName} · Year ${snap.year}`,
       savedAt: new Date().toISOString(),
-      simSave: saveWorld(this.world),
     };
+  }
+
+  /**
+   * A save for the app's own storage: the engine's compressed save (docs/11 E5) in a small envelope,
+   * about a seventh of `exportSave`. The world is read when this is called, before anything is awaited.
+   */
+  async exportSaveCompact(label?: string): Promise<string> {
+    if (!this.world) throw new Error('No active world to save.');
+    const head = this.saveHead(label);
+    const bytes = await saveCompressed(this.world);
+    const envelope: UiSaveEnvelope = { ...head, uiSaveVersion: 2, simSaveGz: bytesToBase64(bytes) };
     return JSON.stringify(envelope);
+  }
+
+  /** Load any save this app has written: compressed (version 2), plain (version 1), or the engine's raw text. */
+  async importSaveAny(text: string): Promise<GameSnapshot> {
+    const parsed = parseSaveText(text);
+    if (parsed.simSaveGz === undefined) return this.importSave(text);
+    return this.adoptLoaded(await loadCompressed(base64ToBytes(parsed.simSaveGz)), parsed.houseId);
   }
 
   /** Replace the active world completely from either a UI save envelope or a raw `saveWorld` JSON string. */
   importSave(text: string): GameSnapshot {
     const parsed = parseSaveText(text);
-    const loaded = loadWorld(parsed.simSave);
+    if (parsed.simSave === undefined) throw new Error('This save is compressed: load it with importSaveAny.');
+    return this.adoptLoaded(loadWorld(parsed.simSave), parsed.houseId);
+  }
+
+  private adoptLoaded(loaded: World, savedHouse: number | undefined): GameSnapshot {
     const active = listActiveHouses(loaded, this.tuning);
-    let houseId = parsed.houseId;
+    let houseId = savedHouse;
     if (houseId === undefined || !safeOwnHouseView(loaded, houseId, this.tuning)) {
       houseId = active[0]?.id ?? 0;
     }

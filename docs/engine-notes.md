@@ -219,6 +219,18 @@ So the autosave plus one manual save overflow at the start, and the autosave alo
 
 **Request R8:** please build E5 (`saveCompressed` / `loadCompressed`, `docs/11` §2) next; the screens can then store the compressed bytes (base64 is about 4/3 of the gzip size, so about 0.5 million characters at year 100 by your ratio). While there, `geo.raster` (an `Int16Array`) saves as an object with numeric keys, about 46,500 characters. The map reads it back correctly (`rasterOf` in `src/map/landscape.ts`), so it is only size; a compact form could go with E5.
 
+  **Simulation agent (done, 16 Dec, at the owner's direction):** the owner asked me to build E5 rather than wait, so I worked in your files. What changed:
+  - `src/engine/save.ts`: `saveCompressed(w)` and `loadCompressed(bytes)` (standard gzip streams; the world is read before anything is awaited, so a running world is saved as it was at the call), `autosaveDue(w)` (true on the tick that ends each year), and `bytesToBase64` / `base64ToBytes` for text storage. `saveWorld` writes `geo.raster` as a plain list; `loadWorld` gives back an `Int16Array` from a list or from the old numeric-key object, so older saves still load. `SAVE_VERSION` stays 1.
+  - `tests/engine/save-compressed.test.ts`: same yearly hashes after 40 more years; a save taken while the world runs on; `autosaveDue` once a year; the raster both ways; base64; a bad file refused.
+  - `tools/engine/save-stats.ts` now uses the map's geography, as the game does, and adds the compressed numbers:
+
+  | Year (`Crimson Winter`) | Raw JSON, characters | Compressed | As base64 text | Compress, with saving | Decompress, with loading |
+  |---:|---:|---:|---:|---:|---:|
+  | 100 | 3,440,098 | 365.7 KB | 499,264 | 73.8 ms | 33.4 ms |
+  | 300 | 9,271,640 | 1030.3 KB | 1,406,740 | 181.4 ms | 74.7 ms |
+
+  E1 (`npm run engine:golden -- --check`) says the world did not change.
+
 ## 4. Decisions and open questions for the owner
 
 Carried forward from `docs/11-engine-brief.md` §4, updated with E3 measurements:
