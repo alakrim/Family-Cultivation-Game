@@ -40,7 +40,14 @@ export function hearths(buildings: Placement[], watched: boolean) {
 // time and wind uniforms change when the player is watching a still map.
 export class Atmosphere {
   private rows = empty();
-  private gusts: ({ anchor: Anchor; score: number } | undefined)[] = [];
+  private gusts: ({ tree: Placement; depth: number; score: number } | undefined)[] = [];
+  private previous: (Placement | undefined)[];
+  constructor(previous: (Placement | undefined)[] = []) {
+    this.previous = previous;
+  }
+  get anchors() {
+    return this.gusts.map((g) => g?.tree);
+  }
   private put(name: Wash, a: Anchor, size: number, opacity: number, phase = a.variant, mirror = 1) {
     const rows = this.rows[name];
     if (rows.length >= budget[name] * 8) return;
@@ -63,22 +70,21 @@ export class Atmosphere {
       // Prefer visible canopies away from the screen centre. One stroke
       // per sector, staggered to leave pauses between successive gusts.
       if (depth < 0.72 && Math.abs(nx) < 0.86 && Math.abs(ny) < 0.82) {
-        const sector = ny < -0.21 ? 2 : nx < 0 ? 0 : 1;
+        // A camera pan must not keep restarting a stroke on the next
+        // nearest tree. Reuse an anchor only if this visibility pass
+        // encounters the same tree, even if it has crossed a sector line.
+        const held = this.previous.indexOf(a);
+        const sector = held >= 0 ? held : ny < -0.21 ? 2 : nx < 0 ? 0 : 1;
         const score =
-          (Math.abs(nx) - 0.42) ** 2 + (ny - (sector === 2 ? -0.49 : 0.42)) ** 2 + 0.023 * variant;
-        if (!this.gusts[sector] || this.gusts[sector]!.score > score) {
-          this.gusts[sector] = {
-            score,
-            anchor: {
-              ...a,
-              y: a.y + Math.max(size * 1.04, depth * 0.038),
-              size: depth * (0.171 + 0.058 * variant),
-            },
-          };
+          held >= 0
+            ? -1
+            : (Math.abs(nx) - 0.42) ** 2 + (ny - (sector === 2 ? -0.49 : 0.42)) ** 2 + 0.023 * variant;
+        if (score < (this.gusts[sector]?.score ?? Infinity)) {
+          this.gusts[sector] = { score, tree: a, depth };
         }
       }
       if (model === 'orchard' && depth < 0.11 && variant < 0.32 && Math.abs(nx) < 0.84 && Math.abs(ny) < 0.88)
-        this.put('leaf', a, size, 0.92, variant * 3);
+        this.put('leaf', a, size, 0.92 * Math.min(1, (0.11 - depth) / 0.04), variant * 3);
       return;
     }
     if (!watched) return;
@@ -86,7 +92,7 @@ export class Atmosphere {
       const steam = this.rows.steam;
       for (let i = 0; i < steam.length; i += 8)
         if ((steam[i] - a.x) ** 2 + (steam[i + 2] - a.z) ** 2 < (unit * 23) ** 2) return;
-      this.put('steam', a, size * (13 + 5 * variant), 0.77);
+      this.put('steam', a, size * (13 + 5 * variant), 0.77 * Math.min(1, (0.107 - depth) / 0.032));
     } else if (model === 'lanterns') {
       for (let i = -3; i <= 3; i++) {
         const x = i * 1.38;
@@ -103,12 +109,13 @@ export class Atmosphere {
   batches(): InstanceBatch[] {
     for (const [i, g] of this.gusts.entries()) {
       if (!g) continue;
+      const { tree, depth } = g;
       this.put(
         'curl',
-        g.anchor,
-        g.anchor.size,
-        0.71,
-        (1 - i / 3 + g.anchor.variant * 0.041) % 1,
+        { ...tree, y: tree.y + Math.max(tree.size * 1.04, depth * 0.038) },
+        depth * (0.171 + 0.058 * tree.variant),
+        0.71 * Math.min(1, (0.72 - depth) / 0.16),
+        (1 - i / 3 + tree.variant * 0.041) % 1,
         i % 2 ? -1 : 1,
       );
     }

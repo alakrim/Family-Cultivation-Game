@@ -456,6 +456,7 @@ function grove(l: Landscape, id: number) {
 export class Places {
   air: InstanceBatch[] = [];
   wash: ReturnType<typeof paintGround> | null = null;
+  private gustAnchors: (Placement | undefined)[] = [];
   private groves = new Map<number, Placement[]>();
   private towns = new Map<number, { key: string } & ReturnType<typeof designTown>>();
   private landscape: Landscape;
@@ -464,11 +465,12 @@ export class Places {
   }
   visible(camera: Camera, p: MapProjection): InstanceBatch[] {
     this.air = [];
-    const atmosphere = new Atmosphere();
+    const atmosphere = new Atmosphere(this.gustAnchors);
     let nearest = 0.026;
     let site: ({ x: number; z: number } & ReturnType<typeof designTown>) | null = null;
     if (camera.distance > 1.15) {
       this.wash = null;
+      this.gustAnchors = [];
       return [];
     }
     const l = this.landscape,
@@ -585,6 +587,7 @@ export class Places {
     if (!site) this.wash = null;
     else if (this.wash?.plan !== site.plan && typeof document !== 'undefined')
       this.wash = paintGround(site.x, site.z, site.plan, site.streets);
+    this.gustAnchors = atmosphere.anchors;
     this.air = atmosphere.batches();
     if (shade.length) groups.set(models.shade, { kind: 5, rows: shade });
     return [...groups].map(([mesh, { kind, rows }]) => ({ mesh, kind, rows: new Float32Array(rows) }));

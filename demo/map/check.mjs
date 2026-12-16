@@ -61,7 +61,9 @@ try {
       await page.locator('#btn-map-zin').click();
       await page.locator('#btn-map-fit').click();
       await page.locator('#btn-map-home').click();
-      await page.waitForFunction(() => document.querySelector('[data-layer=""]').classList.contains('active'));
+      await page.waitForFunction(() =>
+        document.querySelector('[data-layer=""]').classList.contains('active'),
+      );
 
       // Exercise the standalone public interface on a second surface.
       const generator = await page.evaluate(async () => {
@@ -121,6 +123,44 @@ try {
         await page.evaluate(() => window.testMap.events.filter((e) => e.type !== 'cameraIdle')),
         [],
       );
+      if (mode === 'webgl2') {
+        // Observe actual draws on the second map. Switching the system
+        // motion setting should also wake an otherwise idle surface.
+        await page.evaluate(async () => {
+          const { view, projection } = window.testMap;
+          const { airKinds } = await import('/vendor/atlas/src/renderer/air.js');
+          const gl = Array.from(document.querySelectorAll('[data-atlas]')).at(-1).getContext('webgl2');
+          const draw = gl.drawArraysInstanced.bind(gl);
+          const counts = { gusts: 0, steam: 0 };
+          gl.drawArraysInstanced = (...args) => {
+            if (gl.isEnabled(gl.BLEND) && !gl.getParameter(gl.DEPTH_WRITEMASK)) {
+              const prog = gl.getParameter(gl.CURRENT_PROGRAM);
+              const loc = gl.getUniformLocation(prog, 'kind');
+              const kind = loc && gl.getUniform(prog, loc);
+              if (kind === airKinds.curl) counts.gusts++;
+              if (kind === airKinds.steam) counts.steam++;
+            }
+            draw(...args);
+          };
+          window.airCounts = counts;
+          view.setState({ projection, theme: 'day' });
+          view.visitSettlement(13);
+          await new Promise(requestAnimationFrame);
+        });
+        assert.deepEqual(await page.evaluate(() => window.airCounts), { gusts: 0, steam: 0 });
+        await page.emulateMedia({ reducedMotion: 'no-preference' });
+        await page.waitForFunction(() => window.airCounts.gusts >= 2 && window.airCounts.steam >= 2);
+        await page.emulateMedia({ reducedMotion: 'reduce' });
+        const stopped = await page.evaluate(async () => {
+          for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame);
+          const before = { ...window.airCounts };
+          window.testMap.view.draw();
+          await new Promise(requestAnimationFrame);
+          return [before, window.airCounts];
+        });
+        assert.deepEqual(stopped[0], stopped[1]);
+        console.log('Wind and steam followed live motion preferences');
+      }
       await page.evaluate(() => window.testMap.view.destroy());
       assert.equal(await page.locator('[data-atlas]').count(), 1);
       assert.deepEqual(errors, []);

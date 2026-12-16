@@ -74,6 +74,7 @@ export class ScrollMapView {
     this.bindInput();
     this.observer = new ResizeObserver(() => this.resize());
     this.observer.observe(canvas);
+    this.reduced.addEventListener('change', () => this.draw(), { signal: this.events.signal });
     document.addEventListener('visibilitychange', () => this.draw(), { signal: this.events.signal });
   }
 

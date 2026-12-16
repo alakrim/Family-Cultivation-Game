@@ -187,3 +187,28 @@ test('Air washes follow visible architecture and lose signs of habitation outsid
   places.visible(camera, p);
   assert.deepEqual(places.air, []);
 });
+
+test('A gust stays with its canopy during a pan and releases it on loss of visibility', async () => {
+  const { Atmosphere } = await import('../../src/map/atmosphere.ts');
+  const tree = {
+    model: 'pine' as const,
+    x: 0.31,
+    y: 0.01,
+    z: -0.28,
+    yaw: 0,
+    size: 0.004,
+    tint: 1,
+    variant: 0.7,
+  };
+  const first = new Atmosphere();
+  first.add(tree, 0.12, -0.43, 0.5, true);
+  const moved = new Atmosphere(first.anchors);
+  const next = { ...tree, x: 0.26 };
+  moved.add(next, 0.12, -0.42, 0.42, true);
+  moved.add(tree, 0.12, 0.01, 0.49, true);
+  assert.equal(moved.anchors[0], tree);
+  assert.deepEqual(moved.batches()[0].rows, first.batches()[0].rows);
+  const hidden = new Atmosphere(moved.anchors);
+  assert.deepEqual(hidden.batches(), []);
+  assert.deepEqual(hidden.anchors, []);
+});
