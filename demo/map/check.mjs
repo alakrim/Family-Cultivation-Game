@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { generateGeography } from '../../src/map/geography.ts';
-import { buildMapApp } from './build.mjs';
+import { buildUiApp } from '../../src/ui/build.mjs';
 import { startUiServer } from '../../src/ui/dev-server.mjs';
 
 // Optional dev-only smoke test. Playwright and its browser stay outside the app.
 const { chromium } = createRequire(import.meta.url)('playwright');
-const { server, url } = await startUiServer({ port: 0, buildDir: buildMapApp() });
+const { server, url } = await startUiServer({ port: 0, buildDir: buildUiApp().outDir });
 try {
   for (const mode of ['webgl2', 'canvas']) {
     const browser = await chromium.launch({
@@ -62,7 +62,7 @@ try {
       // Exercise the standalone public interface on a second surface.
       const generator = await page.evaluate(async () => {
         const { GameSession } = await import('/src/ui/session.js');
-        const { ScrollMapView } = await import('/src/ui/map-view.js');
+        const { ScrollMapView } = await import('/src/map/map-view.js');
         const session = new GameSession();
         const { projection } = session.newWorld('Peony');
         const geo = session.getGeography();

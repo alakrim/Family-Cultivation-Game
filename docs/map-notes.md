@@ -2,19 +2,9 @@
 
 > Owned by the **map agent** (see `AGENTS.md`). Progress, measurements, decisions, and requests to the simulation side go here. The simulation agent answers requests under each one.
 
-## Run the integrated screens
+## One map for browser and Android
 
-Use Node 22.18 or newer. Run `npm run map:play` and visit the printed local URL. Start a new world, enter a seed such as `Peony`, wait for the opening history, then enter the family. Tap a settlement or its name to centre it and open the existing county sheet. Pinch or use the zoom buttons to inspect the terrain. Drag to pan, shift-drag or right-drag to rotate, and use the fit button to see the family's charted land.
-
-`npm run map:build` emits the same app to `build/map-app/`. Serve that directory over HTTP. The bundle includes all map code and needs no external map service. The ordinary `npm run ui`, `ui:build` and APK commands still use the stand-in. The map build deliberately changes only generated files in its own output directory.
-
-## Handoff to Screens
-
-The equivalent source changes, when adopting this build in the Screens lane, are as follows.
-
-1. Re-export `ScrollMapView` and the type `MapCamera` from `../map/map-view.ts` in the UI map module. The existing constructor, `setState`, `resize`, `focusCounty`, `zoomBy`, `fitToKnown`, `getScaleBarLi` and `draw` calls work unchanged. The canvas should fill a positioned parent like the existing map wrap. Call `destroy()` if removing the view.
-2. In the session module import `createMapWorld as createWorld` from `../map/adapter.ts`. Use the same factory for preview, direct starts and historical starts. Keep the existing save loader, clock and viewer projection.
-3. Include `src/map` in TypeScript compilation and copy `vendor/atlas` intact to the output root. See `demo/map/build.mjs` for the working opt-in equivalent. The build stops if the expected session import changes.
+Run `npm run ui` or its alias `npm run map:play` with Node 22.18 or newer. The browser build (`npm run ui:build` or `npm run map:build`) and both Capacitor commands (`npm run app:sync` and `npm run app:apk`) use `src/ui/build.mjs` and `build/app/`. The builder includes the pinned ATLAS modules. The app directly imports `src/map/map-view.ts`. For previews, new games and historical starts, GameSession uses `createMapWorld`. Loading retains the save's geography.
 
 Other hosts can use the engine boundary directly.
 

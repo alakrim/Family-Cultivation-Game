@@ -5,8 +5,8 @@
   "type": "module",
   "description": "A deterministic cultivation sandbox for mobile: simulation core, reference rules and design documents.",
   "scripts": {
-    "map:build": "node demo/map/build.mjs",
-    "map:play": "node demo/map/build.mjs --serve",
+    "map:build": "node src/ui/build.mjs",
+    "map:play": "node src/ui/dev-server.mjs",
     "map:check": "node demo/map/check.mjs",
     "test": "node --test \"tests/**/*.test.mjs\" \"tests/**/*.test.ts\"",
     "calibrate": "node tools/breakthrough.mjs",

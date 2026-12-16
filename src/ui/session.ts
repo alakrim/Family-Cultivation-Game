@@ -9,7 +9,7 @@
 import type { Geography } from '../contracts/map.ts';
 import type { HouseStory, HouseView, PersonView } from '../contracts/screens.ts';
 import { houseStory, prehistory, startingHouse, startYears } from '../sim/start.ts';
-import { createWorld } from '../sim/world.ts';
+import { createMapWorld } from '../map/adapter.ts';
 import { step, XUN_PER_YEAR } from '../sim/step.ts';
 import { DEFAULT_SIM_TUNING, type Tuning } from '../sim/tuning.ts';
 import type { World } from '../sim/types.ts';
@@ -93,7 +93,7 @@ export class GameSession {
   /** Deterministically preview starting houses for a seed on the New World screen. */
   previewSeed(seedText: string): SeedPreview {
     const clean = seedText.trim() || PRESET_SEEDS[0];
-    const w = createWorld(clean, { tuning: this.tuning });
+    const w = createMapWorld(clean, { tuning: this.tuning });
     const houses = listActiveHouses(w, this.tuning);
     return {
       seedLabel: w.seedText,
@@ -106,7 +106,7 @@ export class GameSession {
   /** Create a fresh world from `seedText` and follow `houseId` without enabling `isPlayer`. */
   newWorld(seedText: string, houseId = 0): GameSnapshot {
     const clean = seedText.trim() || PRESET_SEEDS[0];
-    const w = createWorld(clean, { tuning: this.tuning });
+    const w = createMapWorld(clean, { tuning: this.tuning });
     const houses = listActiveHouses(w, this.tuning);
     const chosen = houses.find((h) => h.id === houseId) ?? houses[0];
     this.world = w;
@@ -123,7 +123,7 @@ export class GameSession {
    */
   async beginWorld(seedText: string, onYear?: (year: number, of: number) => void): Promise<{ snap: GameSnapshot; story: HouseStory | null }> {
     const clean = seedText.trim() || randomSeedText();
-    const w = createWorld(clean, { tuning: this.tuning });
+    const w = createMapWorld(clean, { tuning: this.tuning });
     const of = startYears(this.tuning);
     onYear?.(w.year, of);
     for (const year of prehistory(w, this.tuning)) {

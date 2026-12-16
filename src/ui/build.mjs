@@ -16,7 +16,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 export const DEFAULT_UI_BUILD_DIR = join(ROOT, 'build', 'app');
 
-const SRC_SUBDIRS = ['src/sim', 'src/contracts', 'src/engine', 'src/voice', 'src/ui'];
+const SRC_SUBDIRS = ['src/sim', 'src/contracts', 'src/engine', 'src/voice', 'src/ui', 'src/map', 'vendor/atlas'];
 
 function rewriteTsImports(code) {
   return code
@@ -85,7 +85,7 @@ export function buildUiApp(outDir = DEFAULT_UI_BUILD_DIR) {
     tsFiles++;
   };
 
-  // 1. Compile TypeScript modules from sim, contracts, engine, voice, ui
+  // 1. Compile TypeScript modules from the game and copy the pinned ATLAS modules
   for (const sub of SRC_SUBDIRS) {
     for (const srcPath of walkFiles(join(ROOT, sub))) {
       const rel = relative(ROOT, srcPath).replace(/\\/g, '/');

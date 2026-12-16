@@ -29,7 +29,7 @@ import {
   TRAIT_LABELS,
   wantLabel,
 } from './format.ts';
-import { ScrollMapView } from './map-view.ts';
+import { ScrollMapView } from '../map/map-view.ts';
 import { MenuSceneRenderer } from './menu-scene.ts';
 import { GameSession, randomSeedText, type SpeakResult } from './session.ts';
 import {
@@ -430,7 +430,7 @@ export class CultivationApp {
     this.menuScene.start();
 
     const mapCanvas = this.el<HTMLCanvasElement>('#map-canvas');
-    this.mapView = new ScrollMapView(mapCanvas, (ev) => this.handleMapEvent(ev), './assets');
+    this.mapView = new ScrollMapView(mapCanvas, (ev) => this.handleMapEvent(ev));
     this.mapView.setState({ theme: this.settings.theme });
   }
 

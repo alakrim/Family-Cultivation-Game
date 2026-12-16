@@ -26,7 +26,7 @@
 - `src/ui/storage.ts` — `StorageLike` adapter for settings and save slots (supports `localStorage` in browsers/Capacitor and an in-memory store in tests).
 - `src/ui/session.ts` — strict read-only boundary over `createWorld`, `step`, `src/sim/views.ts`, `src/sim/projection.ts`, `src/engine/save.ts`, and `src/voice`.
 - `src/ui/menu-scene.ts` — unified-coordinate HTML5 Canvas engine for the living Main Menu.
-- `src/ui/map-view.ts` — interactive pan/zoom placeholder scroll map consuming only `Geography` + `MapProjection` and emitting `MapEvent`s (ready for ATLAS to drop in later).
+- `src/map/map-view.ts` renders the ATLAS map in the browser and Capacitor from the same family projection.
 - `src/ui/app.ts` & `src/ui/main.ts` — full screen controller and browser entry.
 - `src/ui/build.mjs` & `src/ui/dev-server.mjs` — zero-dependency Node 22 TypeScript-to-browser builder (`npm run ui:build` -> `build/app/`) and local `127.0.0.1` runner (`npm run ui`).
 - `capacitor.config.json` — mobile shell config pointing `webDir` to `build/app` (zero npm dependencies added yet; Capacitor packages can be installed once owner approves).
@@ -58,5 +58,4 @@ Change any of it as you and the owner like.
 ## 4. Open Items / Next Steps
 
 - **Capacitor Android native shell (`android/`):** `capacitor.config.json` is ready and `npm run ui:build` produces the complete offline web root in `build/app/`. Adding `@capacitor/core`, `@capacitor/cli`, and `@capacitor/android` to `package.json` awaits owner approval for new dependencies (`AGENTS.md`).
-- **ATLAS map swap-in:** Once the Map Agent delivers the ATLAS renderer against `src/contracts/map.ts`, it can replace `ScrollMapView` in `src/ui/app.ts` with zero changes to the surrounding screens.
 - **Player acts (`docs/14` B5):** Once simulation acts exist, House/People/Map action buttons will call simulation acts directly and enable `isPlayer` on the chosen house.

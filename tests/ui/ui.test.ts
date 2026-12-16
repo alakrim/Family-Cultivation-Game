@@ -246,6 +246,13 @@ test('Browser build emits complete offline bundle with zero node:* imports', () 
     assert.ok(existsSync(join(tempOut, 'assets/cultivator_night.webp')));
     assert.ok(existsSync(join(tempOut, 'src/ui/main.js')));
 
+    assert.ok(existsSync(join(tempOut, 'src/map/map-view.js')));
+    assert.ok(existsSync(join(tempOut, 'vendor/atlas/src/renderer/webgl-renderer.js')));
+    assert.ok(!existsSync(join(tempOut, 'src/ui/map-view.js')));
+    assert.ok(!existsSync(join(tempOut, 'assets/map_scroll_valley.jpg')));
+    assert.match(readFileSync(join(tempOut, 'src/ui/app.js'), 'utf8'), /from ['"]\.\.\/map\/map-view\.js['"]/);
+    assert.match(readFileSync(join(tempOut, 'src/ui/session.js'), 'utf8'), /from ['"]\.\.\/map\/adapter\.js['"]/);
+
     // Verify zero `node:` imports anywhere inside built browser JS files.
     const checkDir = (dir: string) => {
       for (const entry of readdirSync(dir, { withFileTypes: true })) {

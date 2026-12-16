@@ -53,7 +53,7 @@ export class ScrollMapView {
   private observer: ResizeObserver;
   private originalStyle: string;
 
-  constructor(canvas: HTMLCanvasElement, onEvent: (ev: MapEvent) => void, _assetBase = './assets') {
+  constructor(canvas: HTMLCanvasElement, onEvent: (ev: MapEvent) => void) {
     this.canvas = canvas;
     this.onEvent = onEvent;
     this.ctx = canvas.getContext('2d')!;
