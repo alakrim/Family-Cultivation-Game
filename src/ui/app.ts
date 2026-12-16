@@ -117,6 +117,8 @@ export class CultivationApp {
   private voiceBusy = false;
   private voiceLast: SpeakResult | null = null;
   private toastTimer: number | null = null;
+  /** The last autosave could not be stored; the player has been told once. */
+  private autosaveFailed = false;
 
   constructor(root: HTMLElement, store: StorageLike = defaultBrowserStorage()) {
     this.root = root;
@@ -1886,8 +1888,11 @@ export class CultivationApp {
         payload,
         this.store,
       );
+      this.autosaveFailed = false;
     } catch {
-      // Ignore storage limits gracefully.
+      // Storage is full or unavailable. Say so once, not every year.
+      if (!this.autosaveFailed) this.showToast('Autosave failed: no room left to save. Delete an old save.');
+      this.autosaveFailed = true;
     }
   }
 
@@ -1955,21 +1960,27 @@ export class CultivationApp {
       if (!snap) return;
       const lbl = sheet.querySelector<HTMLInputElement>('#save-label-input')?.value.trim() || `Year ${snap.year}`;
       const id = `slot-${Date.now()}`;
-      const payload = this.session.exportSave(lbl);
-      putSaveSlot(
-        id,
-        {
-          label: lbl,
-          seedLabel: snap.seedLabel,
-          year: snap.year,
-          term: snap.term,
-          houseId: snap.houseId,
-          houseName: snap.ownHouse?.name ?? `House ${snap.houseId}`,
-          savedAt: new Date().toISOString(),
-        },
-        payload,
-        this.store,
-      );
+      try {
+        const payload = this.session.exportSave(lbl);
+        putSaveSlot(
+          id,
+          {
+            label: lbl,
+            seedLabel: snap.seedLabel,
+            year: snap.year,
+            term: snap.term,
+            houseId: snap.houseId,
+            houseName: snap.ownHouse?.name ?? `House ${snap.houseId}`,
+            savedAt: new Date().toISOString(),
+          },
+          payload,
+          this.store,
+        );
+      } catch {
+        // Storage is full or unavailable: nothing was saved, and the player must know.
+        this.showToast('Could not save: no room left. Delete an old save, or export this one to a file.');
+        return;
+      }
       this.refreshMenuButtons();
       this.showToast(`Saved "${lbl}"`);
       this.openSavesModal();

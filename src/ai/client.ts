@@ -9,7 +9,7 @@
 // one fails (no answer in time, an error, an empty or unreadable reply). Keys come only from
 // the environment and never appear in an error or a log.
 
-import { readFileSync } from 'node:fs';
+import aiConfig from '../../data/ai.json' with { type: 'json' };
 
 export type ProviderId = 'openrouter' | 'nanogpt';
 
@@ -81,10 +81,9 @@ export class AiError extends Error {
   }
 }
 
-const CONFIG_URL = new URL('../../data/ai.json', import.meta.url);
-
+/** A fresh copy each call, so a caller that changes it changes no one else's. A JSON import, not a file read, so it loads in a browser too. */
 export function loadAiConfig(): AiConfig {
-  return JSON.parse(readFileSync(CONFIG_URL, 'utf8')) as AiConfig;
+  return JSON.parse(JSON.stringify(aiConfig)) as AiConfig;
 }
 
 const processEnv = (): Record<string, string | undefined> => (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env ?? {};

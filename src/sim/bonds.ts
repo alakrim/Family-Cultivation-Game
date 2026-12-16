@@ -14,9 +14,10 @@
 import type { Bond, Memory, Person, World } from './types.ts';
 import { clamp, div, rand } from './util.ts';
 import { knobs, type Tuning, DEFAULT_SIM_TUNING } from './tuning.ts';
-import { alive } from './people.ts';
+import { alive, isCloseKin } from './people.ts';
 import { isBlood } from './lineage.ts';
 import { renownRegard } from './standing.ts';
+import { veiledRealm } from './news/perception.ts';
 
 export const FEELINGS = ['affection', 'trust', 'respect', 'fear', 'resentment', 'gratitude'] as const;
 export type Feeling = (typeof FEELINGS)[number];
@@ -32,6 +33,7 @@ const knob = knobs([
   'bond.fitBase', 'bond.fitStep', 'bond.trustPerMeeting', 'bond.cap', 'bond.fadePerYear', 'bond.max',
   'bond.friend.affection', 'bond.friend.trust', 'bond.enemy.resentment', 'bond.rival.respect', 'bond.rival.resentment',
   'bond.loyalty.seat', 'bond.loyalty.ambition', 'bond.sworn.affection', 'bond.sworn.trust',
+  'news.perception.realmGap',
 ]);
 
 // ------------------------------------------------------------------ episodes
@@ -113,6 +115,22 @@ export function unlikeness(a: Person, b: Person): number {
 }
 
 /**
+ * The realm `a` takes `b` to be when weighing them, from sight (news/perception.ts): the true
+ * realm for one's own house and close kin, who live alongside them; for anyone else the realm
+ * `b` shows, which is lower if they hide their strength, and no higher than one past what `a`
+ * can read ("far beyond me"). One no stronger than `a` is weighed as they are: hiding only
+ * lowers what shows, so it cannot change how they compare.
+ */
+function seenRealm(w: World, T: Tuning, a: Person, b: Person, K: Readonly<Record<'news.perception.realmGap', number>>): number {
+  if (b.realm <= a.realm) return b.realm;
+  if (a.faction >= 0 && a.faction === b.faction) return b.realm;
+  if (isCloseKin(w, a, b)) return b.realm;
+  const shown = veiledRealm(T, b);
+  const most = a.realm + K['news.perception.realmGap'];
+  return shown > most ? most + 1 : shown;
+}
+
+/**
  * What `a` feels for `b`. Read when needed from what is kept: kinship, the acquaintance, the
  * episodes `a` remembers of `b`, `b`'s strength as `a` sees it, and, if `b` leads `a`'s
  * faction, their record, whether the house provides, and whether they sit by right.
@@ -168,7 +186,7 @@ export function regard(w: World, a: Person, b: Person, T: Tuning = DEFAULT_SIM_T
     thanks += div(mag * vec[5], 100);
   }
   // Their strength, as `a` sees it.
-  const gap = b.realm - a.realm;
+  const gap = seenRealm(w, T, a, b, K) - a.realm;
   if (gap > 0) {
     r.respect += gap * K['bond.respectPerRealm'];
     r.fear += gap * K['bond.fearPerRealm'];

@@ -70,6 +70,17 @@ function stewardEffect(w: World, T: Tuning, c: World['counties'][number]): numbe
 
 export const hasSteward = (w: World, c: World['counties'][number]) => c.steward >= 0 && alive(w.people[c.steward]) && w.people[c.steward].faction === c.owner;
 
+/**
+ * What each is paid from a purse that may not cover what all have earned: in full if it does,
+ * else the same part of each one's due, rounded down, so the order they are paid in matters not.
+ */
+export function shareOut(earned: readonly number[], purse: number): number[] {
+  const owed = earned.reduce((a, b) => a + b, 0);
+  if (owed <= purse) return earned.slice();
+  const left = Math.max(0, purse);
+  return earned.map((e) => div(e * left, owed));
+}
+
 export function economy(w: World, T: Tuning): void {
   ensureAccounting(w);
   const K = knob(T);
@@ -162,8 +173,12 @@ export function economy(w: World, T: Tuning): void {
     const jobs = div(c.mortals, K['work.mortalsPerJob']);
     if (jobs <= 0) continue;
     const share = Math.min(100, div(jobs * 100, ps.length));
-    for (const p of ps) {
-      const requested = div(t(T, `work.pay.${REALM_KEYS[p.realm]}`) * share, 100);
+    // When the county cannot pay everyone in full, each is paid the same part of what they earned,
+    // so no one is paid first for being early in the list.
+    const pay = shareOut(ps.map((p) => div(t(T, `work.pay.${REALM_KEYS[p.realm]}`) * share, 100)), balanceOf(w, { kind: 'county', id: county }));
+    for (let i = 0; i < ps.length; i++) {
+      const p = ps[i];
+      const requested = pay[i];
       if (requested <= 0) continue;
       const paid = transferStones(w, { kind: 'county', id: county }, { kind: 'faction', id: p.faction }, requested, 'work_pay');
       if (paid > 0) p.working = p.realm >= 1;

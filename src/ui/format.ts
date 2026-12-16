@@ -135,20 +135,16 @@ export const OMEN_LABELS: Record<Omen['kind'], string> = {
   festival: 'Grand Gathering',
 };
 
+/** One label per want the simulation holds (`WantKind` in src/sim/wants.ts). */
 export const WANT_LABELS: Record<string, string> = {
-  breakthrough: 'Break through to the next realm',
-  cultivate: 'Deepen cultivation',
+  realm: 'Break through to the next realm',
   treasure: 'Seek a spirit treasure',
-  seclude: 'Enter quiet seclusion',
-  avenge: 'Settle an old blood debt',
-  lead: 'Claim leadership of the house',
-  protect: 'Guard their kin and house',
-  prosper: 'Grow the house stores',
-  marry: 'Form a worthy match',
-  disciple: 'Take a promising disciple',
-  master: 'Find a true master',
-  rivalry: 'Surpass a rival',
-  travel: 'Walk the wider world',
+  standing: 'Lead the house, or at least be heard',
+  revenge: 'Settle an old score',
+  heirs: 'Have children with spirit roots',
+  stones: 'Gather spirit stones',
+  bond: 'Stand by the head of the house',
+  safety: 'Be safe from what they fear',
 };
 
 export function escapeHtml(text: string): string {

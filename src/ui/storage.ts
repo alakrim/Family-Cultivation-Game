@@ -14,6 +14,8 @@ const SETTINGS_KEY = 'fcg.ui.settings.v1';
 const INDEX_KEY = 'fcg.ui.saves.index.v1';
 const SLOT_PREFIX = 'fcg.ui.saves.slot.v1.';
 export const AUTOSAVE_SLOT_ID = 'autosave';
+/** The most save slots kept; the oldest beyond it are deleted. */
+const MAX_SLOTS = 16;
 
 export const DEFAULT_UI_SETTINGS: UiSettings = {
   theme: 'day',
@@ -85,10 +87,21 @@ export function putSaveSlot(
   store: StorageLike = defaultBrowserStorage(),
 ): SaveSlotMeta {
   const entry: SaveSlotMeta = { id, ...meta };
+  const before = listSaveSlots(store);
+  const isNew = !before.some((s) => s.id === id);
+  // Throws when storage is full: nothing changed, and the caller tells the player.
   store.setItem(SLOT_PREFIX + id, payload);
-  const existing = listSaveSlots(store).filter((s) => s.id !== id);
+  const existing = before.filter((s) => s.id !== id);
   existing.unshift(entry);
-  writeSaveIndex(existing.slice(0, 16), store);
+  try {
+    writeSaveIndex(existing.slice(0, MAX_SLOTS), store);
+  } catch (err) {
+    // A save no list points to could never be loaded or deleted: take it back out.
+    if (isNew) store.removeItem(SLOT_PREFIX + id);
+    throw err;
+  }
+  // Slots that fell off the list take their saves with them, or they would fill storage unseen.
+  for (const dropped of existing.slice(MAX_SLOTS)) store.removeItem(SLOT_PREFIX + dropped.id);
   return entry;
 }
 

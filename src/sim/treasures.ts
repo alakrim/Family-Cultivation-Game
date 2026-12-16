@@ -172,7 +172,7 @@ export function seatGate(w: World, T: Tuning, p: Person, target: number): 'none'
   if (s.main < 0 || !alive(w.people[s.main])) return 'main';
   if (s.lesser.filter((id) => alive(w.people[id])).length >= t(T, 'seat.lesser')) return null;
   const holder = w.people[s.main];
-  if (opinion(w, holder, p) >= t(T, 'seat.consent')) return 'lesser';
+  if (opinion(w, holder, p, T) >= t(T, 'seat.consent')) return 'lesser';
   // Refused. The aspirant remembers it, once.
   if (!p.memories.some((m) => m.kind === 'refused_seat' && m.person === holder.id)) {
     remember(T, p, { year: w.year, kind: 'refused_seat', person: holder.id, faction: holder.faction, weight: -t(T, 'seat.deniedGrudge') });
@@ -239,7 +239,7 @@ export function treasureYear(w: World, T: Tuning): void {
     const leader = actingHead(w, T, f) ?? (f.leader >= 0 ? w.people[f.leader] : null);
     const want = w.living.filter((q) => q.faction === f.id && q.method === tr.element && !q.journey && needsTreasure(w, T, q));
     if (!want.length || !leader) continue;
-    const to = want.find((q) => q.id === leader.id) ?? want.sort((a, b) => opinion(w, leader, b) - opinion(w, leader, a) || a.id - b.id)[0];
+    const to = want.find((q) => q.id === leader.id) ?? want.sort((a, b) => opinion(w, leader, b, T) - opinion(w, leader, a, T) || a.id - b.id)[0];
     tr.holder = to.id;
     tr.keeper = -1;
     if (to.id !== leader.id) record(w, 'treasure.given', { people: [to.id, leader.id], factions: [f.id], x: tr.element, notability: 1 });

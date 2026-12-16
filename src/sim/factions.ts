@@ -180,10 +180,13 @@ export function believedCountyValue(
 
 // ------------------------------------------------------------------ people
 
-/** What one person thinks of another: kinship, likeness of character, and memories. */
-export function opinion(w: World, a: Person, b: Person): number {
+/**
+ * What one person thinks of another: kinship, likeness of character, and memories.
+ * `T` is the world's tuning; the default is only for callers that have none.
+ */
+export function opinion(w: World, a: Person, b: Person, T: Tuning = DEFAULT_SIM_TUNING): number {
   // What one feels for another, weighed into one number (bonds.ts, docs/14 §3.4).
-  return feel(w, a, b, 'opinion', T0);
+  return feel(w, a, b, 'opinion', T);
 }
 
 /** A councillor's grievance against another faction: what they personally remember. */
@@ -193,7 +196,6 @@ function grudge(T: Tuning, p: Person, faction: number): number {
   return Math.min(g, t(T, 'council.grudgeCap'));
 }
 
-const T0 = DEFAULT_SIM_TUNING;
 
 const LEADER_TITLE: Record<string, string> = { family: 'the head', sect: 'the sect master', mercenary: 'the captain' };
 
@@ -316,8 +318,10 @@ function score(w: World, T: Tuning, f: Faction, p: Person, o: DecisionOption, s:
   const ex = (o.kind === 'raid' || o.kind === 'war') && o.target >= 0 ? s.experts.get(o.target) : undefined;
   if (ex) {
     const theirBest = ex.beyond ? Math.max(s.best + 1, K['duel.minRealm']) : ex.realm;
-    const seat = w.factions[o.target].seat;
-    const home = s.fields.get(o.target) === seat;
+    // Their seat, only if we know where it is (we see or have heard of its county); else -1.
+    const trueSeat = w.factions[o.target].seat;
+    const seat = trueSeat >= 0 && s.k[trueSeat] >= 1 ? trueSeat : -1;
+    const home = seat >= 0 && s.fields.get(o.target) === seat;
     if (theirBest < K['duel.minRealm'] && !s.here.has(seat)) {
       peril = div(s.prior * pc(q.prudence, 'decision.peril.unknown'), 100);
       if (!home && peril > 0) peril = Math.max(K['decision.peril.away'] > 0 ? 1 : 0, div(peril * K['decision.peril.away'], 100));
@@ -826,7 +830,7 @@ function challenge(w: World, T: Tuning, f: Faction, people: Person[]): void {
   if (f.succession !== 'strongest' || f.leader < 0) return;
   const leader = w.people[f.leader];
   const rivals = people
-    .filter((p) => p.id !== leader.id && p.realm > leader.realm && age(w, p) >= t(T, 'challenge.minAge') && p.personality.ambition >= t(T, 'challenge.ambition') && p.personality.loyalty < t(T, 'challenge.loyalty') && opinion(w, p, leader) < 0)
+    .filter((p) => p.id !== leader.id && p.realm > leader.realm && age(w, p) >= t(T, 'challenge.minAge') && p.personality.ambition >= t(T, 'challenge.ambition') && p.personality.loyalty < t(T, 'challenge.loyalty') && opinion(w, p, leader, T) < 0)
     .sort((a, b) => b.realm - a.realm || b.personality.ambition - a.personality.ambition || a.id - b.id);
   if (!rivals.length) return;
   const rival = rivals[0];
@@ -955,7 +959,8 @@ export function commonEnemies(w: World, T: Tuning): void {
 }
 
 /** Devoted: so loyal to the leader that they will not betray them, and tell them of anyone who would. */
-export const devoted = (w: World, q: Person, f: Faction): boolean => f.leader >= 0 && q.id !== f.leader && loyaltyTo(w, q, w.people[f.leader], T0) >= t(T0, 'devotion.threshold');
+export const devoted = (w: World, q: Person, f: Faction, T: Tuning = DEFAULT_SIM_TUNING): boolean =>
+  f.leader >= 0 && q.id !== f.leader && loyaltyTo(w, q, w.people[f.leader], T) >= t(T, 'devotion.threshold');
 
 const strength = (w: World, T: Tuning, list: Person[]) => list.reduce((s, p) => s + personPower(w, T, p), 0);
 
@@ -979,7 +984,7 @@ function plots(w: World, T: Tuning, f: Faction, people: Person[]): void {
   // A new plot, at most one a year.
   for (const p of people) {
     if (p.id === f.leader || inPlot.has(p.id) || p.dissent < t(T, 'schism.dissent') || p.personality.ambition < t(T, 'schism.ambition') || p.realm < t(T, 'schism.minRealm')) continue;
-    if (rand(w.seed, 'PLOT', w.year, p.id) % 100 >= t(T, 'schism.chance') || devoted(w, p, f)) continue;
+    if (rand(w.seed, 'PLOT', w.year, p.id) % 100 >= t(T, 'schism.chance') || devoted(w, p, f, T)) continue;
     // One who could lead in the leader's place means to take it; one who could not means to leave with followers.
     const couldLead = f.kind !== 'family' || legitimacy(w, p, f) === 2;
     f.plots.push({ by: p.id, against: f.leader, since: w.year, members: [p.id], aim: couldLead && p.personality.ruthlessness >= t(T, 'plot.coupRuthlessness') ? 'coup' : 'breakaway' });
@@ -1006,7 +1011,7 @@ function plots(w: World, T: Tuning, f: Faction, people: Person[]): void {
       .slice(0, t(T, 'plot.approaches'));
     let teller: Person | null = null;
     for (const { q, l } of asked) {
-      const faithful = devoted(w, q, f);
+      const faithful = devoted(w, q, f, T);
       if (l > 0 && !faithful) {
         pl.members.push(q.id);
         inPlot.add(q.id);
@@ -1034,7 +1039,7 @@ function plots(w: World, T: Tuning, f: Faction, people: Person[]): void {
     const waited = w.year - pl.since >= t(T, 'plot.patience');
     if (pl.aim === 'coup') {
       // Only the leader and the devoted stand in the way of a blade; the rest wait to see who wins.
-      const guard = strength(w, T, [leader, ...people.filter((q) => !inPlot.has(q.id) && q.realm >= 1 && devoted(w, q, f))]);
+      const guard = strength(w, T, [leader, ...people.filter((q) => !inPlot.has(q.id) && q.realm >= 1 && devoted(w, q, f, T))]);
       const mine = strength(w, T, pl.members.map((id) => w.people[id]));
       if (pl.members.length >= t(T, 'plot.minMembers') && (mine * 100 >= guard * t(T, 'plot.coupRatio') || waited)) {
         if (!pl.heard) w.stats['plot.struckUnheard'] = (w.stats['plot.struckUnheard'] ?? 0) + 1;
@@ -1048,7 +1053,7 @@ function plots(w: World, T: Tuning, f: Faction, people: Person[]): void {
       if (!pl.heard) w.stats['plot.struckUnheard'] = (w.stats['plot.struckUnheard'] ?? 0) + 1;
       f.plots = f.plots.filter((x) => x !== pl);
       // When the banner is raised, those who favour the rebel go too, with the rebel's household.
-      const followers = people.filter((q) => q.id !== by.id && q.id !== f.leader && (pl.members.includes(q.id) || (lean(q) > 0 && !devoted(w, q, f)) || q.spouse === by.id || q.father === by.id || q.mother === by.id));
+      const followers = people.filter((q) => q.id !== by.id && q.id !== f.leader && (pl.members.includes(q.id) || (lean(q) > 0 && !devoted(w, q, f, T)) || q.spouse === by.id || q.father === by.id || q.mother === by.id));
       breakAway(w, T, f, by, followers);
       return; // one break a year is plenty
     }
@@ -1110,7 +1115,7 @@ function coup(w: World, T: Tuning, f: Faction, pl: Plot, people: Person[], inPlo
   const leader = w.people[f.leader];
   const by = w.people[pl.by];
   const rebels = pl.members.map((id) => w.people[id]);
-  const guard = [leader, ...people.filter((q) => !inPlot.has(q.id) && q.realm >= 1 && devoted(w, q, f))];
+  const guard = [leader, ...people.filter((q) => !inPlot.has(q.id) && q.realm >= 1 && devoted(w, q, f, T))];
   const a = Math.max(1, strength(w, T, rebels));
   const d = Math.max(1, strength(w, T, guard));
   const won = rand(w.seed, 'PLOT/coup', w.year, pl.by) % 1000 < div(a * 1000, a + d);
@@ -1184,7 +1189,7 @@ function hardTimes(w: World, T: Tuning, f: Faction, people: Person[]): boolean {
   for (const p of people) {
     if (p.id === f.leader || p.id === f.heir || p.spouse === f.leader || age(w, p) < t(T, 'life.adultAge') || going.has(p.id) || p.marryOut) continue;
     const lean = leanOf(p);
-    if (lean <= 0 || rand(w.seed, 'LEAVE', w.year, p.id) % 100 >= div(lean * t(T, 'leave.percent'), 100) || devoted(w, p, f)) continue;
+    if (lean <= 0 || rand(w.seed, 'LEAVE', w.year, p.id) % 100 >= div(lean * t(T, 'leave.percent'), 100) || devoted(w, p, f, T)) continue;
     const single = p.spouse < 0 || !alive(w.people[p.spouse]);
     if (single && p.rooted && p.realm >= 2) {
       const sect = takenInBy(w, T, p);
@@ -1220,7 +1225,7 @@ function hardTimes(w: World, T: Tuning, f: Faction, people: Person[]): boolean {
 function desert(w: World, T: Tuning, f: Faction, people: Person[]): boolean {
   const going = new Set<number>();
   for (const p of people) {
-    if (p.id === f.leader || p.realm < 2 || age(w, p) < t(T, 'life.adultAge') || going.has(p.id) || devoted(w, p, f)) continue;
+    if (p.id === f.leader || p.realm < 2 || age(w, p) < t(T, 'life.adultAge') || going.has(p.id) || devoted(w, p, f, T)) continue;
     const lean = p.personality.greed - p.personality.loyalty + t(T, 'desert.base');
     if (lean <= 0 || rand(w.seed, 'DESERT', w.year, p.id) % 100 >= div(lean * t(T, 'desert.percent'), 100)) continue;
     going.add(p.id);
@@ -1323,7 +1328,7 @@ export function factionYear(w: World, T: Tuning, xun?: number): void {
     fadeRenown(T, f);
     // When most of the young hold the leader in awe, the chronicle notes it, once a leader.
     const young = living(w, f.id).filter((p) => p.realm >= 1 && age(w, p) < K['admire.aweYoungAge']);
-    const rapt = young.filter((p) => devoted(w, p, f)).length;
+    const rapt = young.filter((p) => devoted(w, p, f, T)).length;
     if (!f.tenure.revered && rapt >= K['admire.aweMin'] && rapt * 100 >= young.length * K['admire.aweShare']) {
       f.tenure.revered = true;
       record(w, 'awe', { people: [f.leader], factions: [f.id], notability: 2 });
