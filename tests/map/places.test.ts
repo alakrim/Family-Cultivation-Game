@@ -96,3 +96,14 @@ test('county roads reach the south gate, and market doors face a matching lane',
   assert.deepEqual(hidden.plan, plan);
   assert.ok(hidden.streets.length < streets.length);
 });
+
+test('trestles require an observed crossing and disappear with the approach road', () => {
+  const { l, p, seat } = start();
+  const deck = designTown(l, seat, true).plan.filter((a) => a.model === 'span');
+  assert.ok(deck.length > 6);
+  assert.ok(deck.some((a) => l.world.terrain.sampleRiver(0.5 + a.x * 0.5, 0.5 + a.z * 0.5) > 0.7));
+  p.knowledge.fill(0);
+  p.knowledge[seat.county] = 3;
+  applyProjection(l, p, null);
+  assert.equal(designTown(l, seat, true).plan.filter((a) => a.model === 'span').length, 0);
+});

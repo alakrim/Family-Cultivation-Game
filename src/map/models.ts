@@ -176,40 +176,67 @@ export function dwelling(name: Building, close: boolean) {
   return result!;
 }
 
-// Irregular swept crowns. Their vertices carry the highlight on top and
-// the denser pools of ink below, leaving the trunk fixed in the wind.
+// The trunk bends away from the heavy side of the crown. Each bough
+// ends in a spreading, torn-edged pad of needles or a cluster of leaves.
 function tree(seed: number, deciduous: boolean) {
-  const rng = createRng(seed),
-    b = new Brush();
-  const trunk = 0x594332;
-  b.slab(0, -0.18, 0, 0.065, 0.97, 0.065, trunk);
-  function tuft(x: number, y: number, z: number, r: number, h: number, colour: number) {
-    const lower: Vec[] = [],
-      upper: Vec[] = [];
-    for (let i = 0; i < 7; i++) {
-      const a = (i * Math.PI * 2) / 7,
-        radius = r * rng.range(0.7, 1.21);
-      const dx = Math.cos(a) * radius,
-        dz = Math.sin(a) * radius;
-      lower.push([x + dx, y + h * rng.range(-0.16, 0.11), z + dz]);
-      upper.push([x + dx * 0.61, y + h * rng.range(0.4, 0.8), z + dz * 0.61]);
-    }
-    for (let i = 0; i < 7; i++) {
-      const j = (i + 1) % 7;
-      b.triangle([x, y - h * 0.33, z], lower[i], lower[j], colour, 0.51);
-      b.quad(lower[i], upper[i], upper[j], lower[j], colour, rng.range(0.62, 0.95));
-      b.triangle(upper[i], upper[j], [x + 0.12 * r, y + h, z], colour, rng.range(0.98, 1.32));
-    }
+  const b = new Brush(),
+    rng = createRng(seed);
+  function stem(a: Vec, c: Vec, r: number) {
+    const offset = b.data.length;
+    const ring = ([x, y, z]: Vec, i: number, s: number): Vec => [
+      x + s * Math.cos(i * 2.094),
+      y,
+      z + s * Math.sin(i * 2.094),
+    ];
+    for (let i = 0; i < 3; i++)
+      b.quad(
+        ring(a, i, r),
+        ring(a, i + 1, r),
+        ring(c, i + 1, r * 0.59),
+        ring(c, i, r * 0.59),
+        0x554331,
+        0.59 + 0.23 * i,
+      );
+    // Negative green tells the leaf shader to leave the bark alone.
+    for (let i = offset + 4; i < b.data.length; i += 6) b.data[i] *= -1;
   }
-  if (deciduous) {
-    for (let i = 0; i < 5; i++) {
-      const x = Math.cos(i * 2.39) * 0.19,
-        z = Math.sin(i * 2.39) * 0.19;
-      tuft(x, 0.46 + i * 0.085, z, 0.25, 0.25, i < 2 ? 0x597944 : 0x92a751);
+  const split: Vec = [0.036, 0.32, -0.027],
+    elbow: Vec = [-0.074, 0.61, 0.013],
+    top: Vec = [0.042, 0.91, 0.024];
+  stem([0, -0.17, 0], split, 0.047);
+  stem(split, elbow, 0.036);
+  stem(elbow, top, 0.025);
+  const count = deciduous ? 7 : 6;
+  for (let i = 0; i < count; i++) {
+    const t = i / (count - 1),
+      a = i * 2.4;
+    const r = (deciduous ? 0.26 : 0.3) * (1 - t * 0.43);
+    const reach = deciduous ? 0.26 * (1 - t * t) : 0.31 * (1 - t);
+    const x = Math.cos(a) * reach,
+      z = Math.sin(a) * reach;
+    const y = (deciduous ? 0.43 : 0.34) + t * (deciduous ? 0.42 : 0.57) + rng.range(-0.045, 0.045);
+    const h = (deciduous ? 0.234 : 0.12) * rng.range(0.84, 1.22);
+    const root: Vec = [x, y, z];
+    if (i < count - 1) stem(t < 0.48 ? split : elbow, root, 0.016);
+    const colour = deciduous ? (i < 3 ? 0x4c6b39 : 0x749151) : i < 4 ? 0x1d4b42 : 0x326954;
+    const ring: Vec[] = [],
+      upper: Vec[] = [];
+    const sides = 6;
+    for (let j = 0; j < sides; j++) {
+      const radius = r * rng.range(0.78, 1.22),
+        theta = (j * Math.PI * 2) / sides;
+      const dx = radius * Math.cos(theta),
+        dz = radius * Math.sin(theta);
+      ring.push([x + dx, y + h * rng.range(-0.32, 0.19), z + dz]);
+      upper.push([x + dx * 0.7, y + h * rng.range(0.42, 0.82), z + dz * 0.73]);
     }
-  } else {
-    for (let i = 0; i < 4; i++)
-      tuft(0.037 * Math.sin(i * 3), 0.25 + i * 0.18, 0, 0.33 - i * 0.063, 0.34, i < 2 ? 0x235342 : 0x39725a);
+    const tip: Vec = [x - 0.042, y + h, z + 0.029];
+    for (let j = 0; j < sides; j++) {
+      const k = (j + 1) % sides;
+      b.triangle([x, y - h * 0.31, z], ring[j], ring[k], colour, rng.range(0.44, 0.67));
+      b.quad(ring[j], upper[j], upper[k], ring[k], colour, rng.range(0.57, 0.98));
+      b.triangle(tip, upper[j], upper[k], colour, rng.range(0.88, 1.29));
+    }
   }
   return b.finish();
 }
@@ -315,7 +342,7 @@ function yard() {
   // Low coping and a slatted rail leading from a doorway to the lane.
   for (const s of [-1, 1]) {
     b.slab(s * 6, 0, 4, 0.28, 0.46, 7, 0x99805b);
-    for (let i = 0; i < 5; i++) b.slab(s * 6, 0.41, 1 + i * 1.62, 0.21, 1.06, 0.23, 0x62422c);
+    for (let i = 0; i < 3; i++) b.slab(s * 6, 0.41, 1 + i * 3.24, 0.21, 1.06, 0.23, 0x62422c);
     b.slab(s * 6, 0.9, 4.2, 0.15, 0.25, 6.64, 0x815e40);
     b.slab(s * 6, 1.31, 4.2, 0.15, 0.21, 6.64, 0x815e40);
   }
@@ -375,7 +402,80 @@ function well() {
   return b.finish();
 }
 
+// A short repeatable bay of a timber trestle, including a dark sill,
+// pale stone piers and a pair of low balustrades. Aligned along local X.
+function span() {
+  const b = new Brush();
+  b.slab(0, -0.54, 0, 4.24, 0.54, 4.4, 0x563c31);
+  for (let i = 0; i < 5; i++) b.slab(i * 0.8 - 1.6, 0, 0, 0.76, 0.14, 4.5, i % 2 ? 0xa4764b : 0xb98d62);
+  for (const s of [-1, 1]) {
+    b.slab(0, -2.62, s * 1.65, 0.91, 2.52, 0.98, 0x807767);
+    b.slab(-1.9, 0.13, s * 2, 0.39, 1.63, 0.37, 0x762c20);
+    b.slab(-1.9, 1.76, s * 2, 0.53, 0.26, 0.56, 0xc0ad8e);
+    b.slab(0, 1.36, s * 2, 4.32, 0.22, 0.28, 0xae4a32);
+    b.slab(0, 0.57, s * 2, 4.32, 0.14, 0.17, 0x88341e);
+  }
+  return b.finish();
+}
+
+// Horizontal lantern strings hung from a pair of posts beside the gate.
+function lanterns() {
+  const b = new Brush();
+  for (const s of [-1, 1]) {
+    b.slab(s * 4.85, 0, 0, 0.23, 5.9, 0.23, 0x60271c);
+    b.slab(s * 4.85, 0, 0, 0.84, 1.17, 0.84, 0x897f6c);
+    b.slab(s * 4.85, 5.92, 0, 0.45, 0.51, 0.45, 0xd18c42);
+  }
+  const at = (x: number): Vec => [x, 4.74 + x * x * 0.046, 0];
+  for (let i = -3; i <= 3; i++) {
+    const x = i * 1.38;
+    const a = at(x - 0.7),
+      c = at(x + 0.7);
+    b.quad(a, c, [c[0], c[1] + 0.09, 0.08], [a[0], a[1] + 0.09, 0.08], 0x4a2d21);
+    const y = at(x)[1] - 0.17;
+    b.slab(x, y - 0.07, 0, 0.57, 0.21, 0.53, 0x622b19);
+    const start = b.data.length;
+    b.slab(x, y - 0.93, 0, 0.83, 0.88, 0.79, i % 2 ? 0xdf4e28 : 0xd43a1d);
+    for (let j = start + 3; j < b.data.length; j += 6) b.data[j] *= -1;
+    b.slab(x, y - 1.02, 0, 0.59, 0.16, 0.56, 0xe89c43);
+    b.slab(x, y - 1.36, 0, 0.14, 0.39, 0.13, 0xa2331d);
+  }
+  return b.finish();
+}
+
+// Rushes and weathered rocks make a broken, narrow edge along the
+// shallows. Small clusters use the same material as the field banks.
+function rushes() {
+  const b = new Brush(),
+    rng = createRng('bank');
+  for (let i = 0; i < 8; i++) {
+    const x = rng.range(-2.2, 2.2),
+      z = rng.range(-1.28, 1.28);
+    for (let j = -1; j < 2; j++) {
+      b.triangle(
+        [x - 0.31, -0.1, z - 0.18],
+        [x + 0.28, 0, z + 0.19],
+        [x + j * 0.71, rng.range(0.5, 1.85), z - 0.29],
+        rng.pick([0x486537, 0x697945, 0xab9e51]),
+      );
+    }
+    if (i % 2 === 0) {
+      const rock: Vec = [x + 0.45, rng.range(0.32, 0.85), z + 0.23];
+      const at = (k: number): Vec => [
+        x + Math.cos((k * Math.PI) / 2) * 1.24,
+        -0.08,
+        z + Math.sin((k * Math.PI) / 2) * 0.85,
+      ];
+      for (let j = 0; j < 4; j++) b.triangle(at(j), rock, at(j + 1), 0x897f62, 0.66 + j * 0.17);
+    }
+  }
+  return b.finish();
+}
+
 export const models = {
+  rushes: rushes(),
+  span: span(),
+  lanterns: lanterns(),
   pineFar: distantTree(false),
   orchardFar: distantTree(true),
   pine: tree(34, false),

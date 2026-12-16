@@ -104,6 +104,54 @@ export function designTown(l: Landscape, s: ProjectedSettlement, watched: boolea
     put('orchard', -7, 4, 8);
   }
 
+  // Follow the centreline at one local unit per sample. Only span a
+  // channel when the entire crossing and both landings fit the shelf.
+  const bridges: Point[] = [];
+  function crossing(path: Point[]) {
+    const chain: Point[] = [];
+    for (let i = 1; i < path.length; i++) {
+      const a = path[i - 1],
+        b = path[i];
+      const n = Math.ceil(Math.hypot(b.x - a.x, b.y - a.y));
+      for (let j = 0; j < n; j++)
+        chain.push({ x: a.x + ((b.x - a.x) * j) / n, y: a.y + ((b.y - a.y) * j) / n });
+    }
+    const wet = chain.map((p) => {
+      const { x, z } = world(p);
+      return t.sampleRiver(0.5 + x * 0.5, 0.5 + z * 0.5);
+    });
+    let start = 0;
+    for (let i = 0; i < chain.length; i++) {
+      if (wet[i] > 0.095) continue;
+      if (
+        i - start >= 9 &&
+        wet[start] <= 0.095 &&
+        dry(chain[i]) &&
+        dry(chain[start]) &&
+        wet.slice(start, i).some((d) => d > 0.57)
+      ) {
+        const length = i - start;
+        const bays = Math.round(length / 4);
+        for (let j = 0; j < bays; j++) {
+          const a = chain[start + Math.round((j * length) / bays)],
+            b = chain[start + Math.round(((j + 1) * length) / bays)];
+          const x = (a.x + b.x) * 0.5,
+            y = (a.y + b.y) * 0.5;
+          if (bridges.some((p) => Math.hypot(p.x - x, p.y - y) < 2.6)) continue;
+          bridges.push({ x, y });
+          put(
+            'span',
+            x,
+            y,
+            Math.max(1, Math.hypot(b.x - a.x, b.y - a.y) / 4),
+            Math.atan2(b.y - a.y, b.x - a.x),
+            1.04 + 0.83 * Math.sin((Math.PI * (j + 0.5)) / bays),
+          );
+        }
+      }
+      start = i;
+    }
+  }
   const roads: Street[] = [];
   // Reserve every physical right of way. Only paint approaches known
   // to the current observer. This keeps the lots stable while scouting.
@@ -276,6 +324,23 @@ export function designTown(l: Landscape, s: ProjectedSettlement, watched: boolea
       put(evergreen ? 'pine' : 'orchard', x, y, rng.range(5.4, 15), a + j * 2.7);
     }
   }
+  const bank = createRng(seed + '/reeds');
+  for (let i = 0; i < 1300; i++) {
+    const x = bank.range(-99, 99),
+      y = bank.range(-99, 99);
+    if (x * x + y * y > 99 * 99) continue;
+    const at = world({ x, y });
+    const depth = t.sampleRiver(0.5 + at.x * 0.5, 0.5 + at.z * 0.5);
+    if (depth < 0.09 || depth > 0.32 || Math.abs(ground(l, at.x, at.z) - level) > unit * 0.23) continue;
+    if (roads.some((f) => distanceToStreet({ x, y }, f) < 2)) continue;
+    put('rushes', x, y, bank.range(0.58, 1.35), bank.range(-1.2, 1.2));
+  }
+  // These details must not consume RNG used by parcel layout.
+  if (city && court) {
+    put('lanterns', 0, 19.5, 1);
+    plan.at(-1)!.variant = watched ? 1 : 0;
+  }
+  for (const street of roads) if (streets.includes(street)) crossing(street.points);
   return {
     plan,
     streets: [...streets, ...service].map(({ points, width }) => ({ points: points.map(rotate), width })),
@@ -359,7 +424,15 @@ export class Places {
         Math.abs(m[1] * x + m[5] * y + m[9] * z + m[13]) > pad
       )
         return;
-      if (w > 0.12 && (model === 'well' || model === 'yard' || model === 'awning' || model === 'indigo'))
+      if (w > 0.145 && (model === 'span' || model === 'lanterns')) return;
+      if (
+        w > 0.12 &&
+        (model === 'rushes' ||
+          model === 'well' ||
+          model === 'yard' ||
+          model === 'awning' ||
+          model === 'indigo')
+      )
         return;
       const tree = model === 'pine' || model === 'orchard';
       if (tree && ++trees > 1850) return;
@@ -370,11 +443,11 @@ export class Places {
           : 2
         : crop
           ? 3
-          : model === 'fieldEdge' || model === 'terraceEdge'
+          : model === 'fieldEdge' || model === 'terraceEdge' || model === 'rushes'
             ? 4
             : 0;
       const mesh =
-        tree && w > 0.175
+        tree && (w > 0.105 || a.size < w * 0.022)
           ? model === 'pine'
             ? models.pineFar
             : models.orchardFar
@@ -437,11 +510,12 @@ export class Places {
 // Paint when entering a site or changing its plan, never per frame.
 function paintGround(x: number, z: number, plan: Placement[], streets: Street[]) {
   const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = 512;
+  const side = 768;
+  canvas.width = canvas.height = side;
   const ctx = canvas.getContext('2d', { alpha: false })!;
   const span = unit * 270;
-  ctx.translate(256, 256);
-  ctx.scale(512 / 270, 512 / 270);
+  ctx.translate(side / 2, side / 2);
+  ctx.scale(side / 270, side / 270);
 
   function dab(x: number, y: number, w: number, h: number, colour: string) {
     ctx.save();
@@ -460,13 +534,13 @@ function paintGround(x: number, z: number, plan: Placement[], streets: Street[])
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
   for (const [extra, green] of [
-    [5, 47],
-    [2.5, 91],
+    [3.8, 41],
+    [1.9, 86],
     [0.85, 148],
-    [0, 232],
+    [0, 209],
   ]) {
-    ctx.strokeStyle = 'rgb(0,' + green + ',0)';
     for (const { points, width } of streets) {
+      ctx.strokeStyle = 'rgb(0,' + (width >= 5 && extra === 0 ? 255 : green) + ',0)';
       ctx.beginPath();
       for (const { x, y } of points) ctx.lineTo(x, y);
       ctx.lineWidth = width + extra;
@@ -492,15 +566,18 @@ function paintGround(x: number, z: number, plan: Placement[], streets: Street[])
       }
       if (street.width >= 5) {
         for (let x = 0.15; x < len; x += 1.55) {
-          ctx.fillStyle = '#280000';
-          ctx.fillRect(x, -1.85, 0.24, 3.7);
-          ctx.fillRect(x, -0.1, 1.48, 0.24);
+          ctx.fillStyle = '#760000';
+          ctx.fillRect(x, -2.04, 0.31, 4.08);
+          ctx.fillRect(x, -0.12, 1.56, 0.28);
+          ctx.fillRect(x, -2.11, 1.55, 0.28);
+          ctx.fillRect(x, 1.89, 1.55, 0.28);
         }
       }
       ctx.restore();
     }
   }
   for (const a of plan) {
+    if (a.model === 'span' || a.model === 'rushes') continue;
     const dx = (a.x - x) / unit,
       dz = (a.z - z) / unit;
     ctx.save();
@@ -518,6 +595,8 @@ function paintGround(x: number, z: number, plan: Placement[], streets: Street[])
       );
     } else if (a.model === 'yard' || a.model === 'well' || a.model === 'indigo' || a.model === 'awning') {
       dab(0, a.model === 'well' ? 0 : 5, 5, 3, '#770000');
+    } else if (a.model === 'lanterns') {
+      if (a.variant > 0.35) dab(0, 0, 9, 6, '#000077');
     } else if (a.model === 'court') {
       dab(1, -2, 26, 23, '#bc3a00');
       ctx.fillStyle = '#7d0000';

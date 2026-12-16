@@ -139,7 +139,7 @@ export class ScrollMapView {
     this.canvas.width = Math.round(w * dpr);
     this.canvas.height = Math.round(h * dpr);
     this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    this.renderer.resize(w, h, Math.min(dpr, 1.5));
+    this.renderer.resize(w, h, Math.min(dpr, 1.5), this.still);
     this.camera.resize(w, h);
     this.camera.maxDistance = 3.35 * Math.max(1, h / w);
     if (!this.initialized) this.fitToKnown();
