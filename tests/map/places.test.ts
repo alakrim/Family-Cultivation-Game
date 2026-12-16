@@ -130,3 +130,60 @@ test('stepped gables sit on lime houses and workyards join existing plots', () =
       );
   }
 });
+
+test('Air washes follow visible architecture and lose signs of habitation outside live coverage', async () => {
+  const { airKinds, airMeshes } = await import('../../vendor/atlas/src/renderer/air.js');
+  const { models } = await import('../../src/map/models.ts');
+  const { l, p } = start(),
+    places = new Places(l),
+    camera = new MapCamera();
+  const county = 13;
+  const { x: u, y: v } = centre(l.geo, county);
+  camera.resize(720, 730);
+  camera.minDistance = 0.013;
+  camera.goalTargetY = planTown(
+    l,
+    p.settlements.find((s) => s.county === county)!,
+    true,
+  )[0].y;
+  camera.setState({ u, v, distance: 0.043, pitch: 0.7, yaw: -0.31 }, { immediate: true });
+  p.knowledge.fill(0);
+  p.knowledge[county] = 3;
+  const solid = places.visible(camera, p);
+  const stack = solid.find((b) => b.mesh === models.chimney)!;
+  const air = (kind: number) => places.air.find((b) => b.kind === kind);
+  const steam = air(airKinds.steam)!;
+  assert.ok(air(airKinds.curl));
+  assert.ok(air(airKinds.glow));
+  assert.ok(stack && steam);
+  for (let i = 0; i < steam.rows.length; i += 8) {
+    const sameLip = stack.rows.some(
+      (_, j) =>
+        j % 8 === 0 &&
+        steam.rows[i] === stack.rows[j] &&
+        steam.rows[i + 1] === stack.rows[j + 1] &&
+        steam.rows[i + 2] === stack.rows[j + 2],
+    );
+    assert.ok(sameLip);
+  }
+  const first = places.air;
+  places.visible(camera, p);
+  assert.deepEqual(places.air, first);
+  for (const [name, limit] of Object.entries({ curl: 3, steam: 9, leaf: 9, glow: 28, ripple: 5 })) {
+    const k = name as keyof typeof airKinds;
+    const batch = air(airKinds[k]);
+    if (!batch) continue;
+    assert.equal(batch.mesh, airMeshes[k]);
+    assert.ok(batch.rows.length <= limit * 8 && batch.rows.every(Number.isFinite));
+  }
+  p.knowledge[county] = 2;
+  const remembered = places.visible(camera, p);
+  assert.ok(remembered.some((b) => b.mesh === models.chimney));
+  assert.ok(!air(airKinds.steam) && !air(airKinds.glow));
+  for (const b of remembered)
+    if (b.mesh === models.awning || b.mesh === models.indigo)
+      assert.ok(b.rows.every((n, i) => i % 8 !== 7 || n === 0));
+  p.knowledge.fill(1);
+  places.visible(camera, p);
+  assert.deepEqual(places.air, []);
+});

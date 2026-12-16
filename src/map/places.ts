@@ -1,11 +1,12 @@
 import type { MapProjection, ProjectedSettlement } from '../contracts/map.ts';
 import { createRng } from '../../vendor/atlas/src/core/rng.js';
 import { intersectsRelief } from '../../vendor/atlas/src/renderer/webgl-renderer.js';
+import { Atmosphere, hearths } from './atmosphere.ts';
 import { district, distanceToStreet, unit, type Street } from './streets.ts';
 import { centre, type Landscape, type Point } from './landscape.ts';
 import { dwelling, models, type Building } from './models.ts';
 
-type Placement = {
+export type Placement = {
   model: Building | keyof typeof models;
   x: number;
   z: number;
@@ -85,7 +86,8 @@ export function designTown(l: Landscape, s: ProjectedSettlement, watched: boolea
       size: size * unit,
       yaw: turn + angle,
       tint: rng.range(0.87, 1.08),
-      variant: rng.next() * (watched || model in models ? 1 : 0),
+      variant:
+        rng.next() * (watched || (model in models && model !== 'awning' && model !== 'indigo') ? 1 : 0),
     });
   }
   if (court) {
@@ -376,6 +378,7 @@ export function designTown(l: Landscape, s: ProjectedSettlement, watched: boolea
     plan.at(-1)!.variant = watched ? 1 : 0;
   }
   for (const street of roads) if (streets.includes(street)) crossing(street.points);
+  plan.push(...hearths(plan, watched));
   return {
     plan,
     streets: [...streets, ...service].map(({ points, width }) => ({ points: points.map(rotate), width })),
@@ -451,6 +454,7 @@ function grove(l: Landscape, id: number) {
 // One cache per geography. The observer determines what may be submitted.
 // Camera motion changes instance buffers only. Wind and seasons are uniforms.
 export class Places {
+  air: InstanceBatch[] = [];
   wash: ReturnType<typeof paintGround> | null = null;
   private groves = new Map<number, Placement[]>();
   private towns = new Map<number, { key: string } & ReturnType<typeof designTown>>();
@@ -459,6 +463,8 @@ export class Places {
     this.landscape = landscape;
   }
   visible(camera: Camera, p: MapProjection): InstanceBatch[] {
+    this.air = [];
+    const atmosphere = new Atmosphere();
     let nearest = 0.026;
     let site: ({ x: number; z: number } & ReturnType<typeof designTown>) | null = null;
     if (camera.distance > 1.15) {
@@ -474,7 +480,7 @@ export class Places {
       clipY = Math.hypot(m[1], m[5], m[9]) + 1;
     let trees = 0;
     const shade: number[] = [];
-    const add = (a: Placement, forest = false) => {
+    const add = (a: Placement, watched: boolean, forest = false) => {
       const { x, y, z } = a;
       const model = a.model;
       const w = m[3] * x + m[7] * y + m[11] * z + m[15];
@@ -490,7 +496,8 @@ export class Places {
       if (w > 0.145 && (model === 'span' || model === 'lanterns')) return;
       if (
         w > 0.12 &&
-        (model === 'workyard' ||
+        (model === 'chimney' ||
+          model === 'workyard' ||
           model === 'firewall' ||
           model === 'rushes' ||
           model === 'well' ||
@@ -500,6 +507,13 @@ export class Places {
       )
         return;
       if (tree && ++trees > 1850) return;
+      atmosphere.add(
+        a,
+        w,
+        (m[0] * x + m[4] * y + m[8] * z + m[12]) / w,
+        (m[1] * x + m[5] * y + m[9] * z + m[13]) / w,
+        watched,
+      );
       if (forest && w < 0.45) shade.push(x, y, z, a.size, 1, 0, 1, a.variant);
       const crop = model === 'field' || model === 'terrace';
       const kind = tree
@@ -532,7 +546,7 @@ export class Places {
         groups.set(mesh, group);
       }
       group.rows.push(x, y, z, a.size, Math.cos(a.yaw), Math.sin(a.yaw), a.tint, a.variant);
-      if (crop && w < 0.17) add({ ...a, model: model === 'field' ? 'fieldEdge' : 'terraceEdge' });
+      if (crop && w < 0.17) add({ ...a, model: model === 'field' ? 'fieldEdge' : 'terraceEdge' }, watched);
     };
     for (const s of p.settlements) {
       const id = s.county;
@@ -563,14 +577,15 @@ export class Places {
           nearest = distance;
           site = { x, z, ...town };
         }
-        for (const a of town.plan) add(a);
+        for (const a of town.plan) add(a, p.knowledge[id] === 3);
       }
       if (!this.groves.has(id)) this.groves.set(id, grove(l, id));
-      for (const a of this.groves.get(id)!) add(a, true);
+      for (const a of this.groves.get(id)!) add(a, p.knowledge[id] === 3, true);
     }
     if (!site) this.wash = null;
     else if (this.wash?.plan !== site.plan && typeof document !== 'undefined')
       this.wash = paintGround(site.x, site.z, site.plan, site.streets);
+    this.air = atmosphere.batches();
     if (shade.length) groups.set(models.shade, { kind: 5, rows: shade });
     return [...groups].map(([mesh, { kind, rows }]) => ({ mesh, kind, rows: new Float32Array(rows) }));
   }
@@ -647,7 +662,8 @@ function paintGround(x: number, z: number, plan: Placement[], streets: Street[])
     }
   }
   for (const a of plan) {
-    if (a.model === 'span' || a.model === 'rushes' || a.model === 'firewall') continue;
+    if (a.model === 'chimney' || a.model === 'span' || a.model === 'rushes' || a.model === 'firewall')
+      continue;
     const dx = (a.x - x) / unit,
       dz = (a.z - z) / unit;
     ctx.save();

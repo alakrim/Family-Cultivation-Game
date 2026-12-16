@@ -32,6 +32,11 @@ class Brush {
       this.quad(bottom[i], bottom[j], top[j], top[i], colour, [0.62, 0.76, 0.88, 0.68][i]);
     }
   }
+  // Negative colour channels are motion and lighting flags for ATLAS.
+  mark(start: number, channel: 0 | 1 | 2, below = Infinity) {
+    for (let i = start; i < this.data.length; i += 6)
+      if (this.data[i + 1] < below) this.data[i + 3 + channel] *= -1;
+  }
   finish() {
     return new Float32Array(this.data);
   }
@@ -401,7 +406,9 @@ function shop(cloth: number, edge: number) {
   for (const side of [-1, 1]) {
     b.slab(side * 4.4, 0, 7, 0.2, 3.75, 0.2, post);
     b.slab(side * 4.4, 3.35, 5.25, 0.18, 0.2, 3.8, post);
+    const light = b.data.length;
     b.slab(side * 4.1, 2.1, 7, 0.66, 0.96, 0.66, 0xbb4223);
+    b.mark(light, 0);
     b.slab(side * 4.1, 2.93, 7, 0.79, 0.17, 0.79, 0x542522);
     b.slab(side * 4.1, 1.94, 7, 0.59, 0.19, 0.59, 0x7f3823);
   }
@@ -416,9 +423,11 @@ function shop(cloth: number, edge: number) {
       w: Vec = [x + 1.4, 3.41, 7.53];
     b.quad(a, u, v, d, c, i % 2 ? 1 : 0.91);
     b.quad(d, v, w, e, c, 1.16);
+    const hem = b.data.length;
     const y = i === 3 ? 3 : 2.52;
     b.quad(e, w, [x + 1.35, y, 7.53], [x + 0.09, y, 7.53], cloth, 0.94);
     b.quad([x, y + 0.16, 7.56], [x + 1.28, y + 0.16, 7.56], [x + 1.28, y, 7.56], [x, y, 7.56], edge);
+    b.mark(hem, 2, 3.3);
   }
   b.slab(-1.3, 0, 6.35, 5.2, 1.04, 1.23, 0x643925);
   b.slab(-1.3, 1.04, 6.35, 5.6, 0.18, 1.55, 0xb68756);
@@ -473,12 +482,14 @@ function lanterns() {
       c = at(x + 0.7);
     b.quad(a, c, [c[0], c[1] + 0.09, 0.08], [a[0], a[1] + 0.09, 0.08], 0x4a2d21);
     const y = at(x)[1] - 0.17;
+    const support = b.data.length;
     b.slab(x, y - 0.07, 0, 0.57, 0.21, 0.53, 0x622b19);
     const start = b.data.length;
     b.slab(x, y - 0.93, 0, 0.83, 0.88, 0.79, i % 2 ? 0xdf4e28 : 0xd43a1d);
     for (let j = start + 3; j < b.data.length; j += 6) b.data[j] *= -1;
     b.slab(x, y - 1.02, 0, 0.59, 0.16, 0.56, 0xe89c43);
     b.slab(x, y - 1.36, 0, 0.14, 0.39, 0.13, 0xa2331d);
+    b.mark(support, 1);
   }
   return b.finish();
 }
@@ -491,6 +502,7 @@ function rushes() {
   for (let i = 0; i < 8; i++) {
     const x = rng.range(-2.2, 2.2),
       z = rng.range(-1.28, 1.28);
+    const tips = b.data.length;
     for (let j = -1; j < 2; j++) {
       b.triangle(
         [x - 0.31, -0.1, z - 0.18],
@@ -499,6 +511,7 @@ function rushes() {
         rng.pick([0x486537, 0x697945, 0xab9e51]),
       );
     }
+    b.mark(tips, 1);
     if (i % 2 === 0) {
       const rock: Vec = [x + 0.45, rng.range(0.32, 0.85), z + 0.23];
       const at = (k: number): Vec => [
@@ -552,10 +565,22 @@ function workyard() {
   }
   return b.finish();
 }
+// Origin sits at the mouth, shared exactly by the vapour emitter.
+function chimney() {
+  const b = new Brush();
+  b.slab(0, -4.7, 0, 1.14, 4.31, 1.09, 0x92725a);
+  b.slab(0, -1.62, 0, 1.19, 0.18, 1.13, 0x624b40);
+  b.slab(0, -0.7, 0, 1.38, 0.29, 1.27, 0x554c44);
+  b.slab(0, -0.43, 0, 1.22, 0.39, 1.16, 0xb09272);
+  b.slab(0, -0.024, 0, 0.83, 0, 0.73, 0x2a2922);
+  return b.finish();
+}
+
 const shade = new Brush();
 shade.slab(0.26, 0, -0.17, 1.4, 0, 1.4, 0x0d211d);
 export const models = {
   shade: shade.finish(),
+  chimney: chimney(),
   firewall: firewalls(),
   workyard: workyard(),
   rushes: rushes(),

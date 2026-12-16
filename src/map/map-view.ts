@@ -260,6 +260,7 @@ export class ScrollMapView {
     if (refresh) this.batches = !c.flat && !this.layer ? this.places!.visible(c, this.projection) : [];
     this.renderer.render(c, {
       instances: this.batches,
+      air: c.flat || this.layer ? null : this.places?.air,
       groundWash: this.layer ? null : this.places?.wash,
       roadMinWidth: this.layer ? 0.0005 : 0.000168,
       styleId: 'xianxia',
