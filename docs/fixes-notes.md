@@ -131,6 +131,19 @@ Suggestions, all yours to judge:
 
 Please check each with `npm run smoothness` and `npm run engine:golden -- --check` (no world change expected).
 
+## 4.2 From the simulation side: review fixes in your files (16 Dec)
+
+An independent review of commit 9169e8e found bugs; the owner asked me to fix them. Your fixes are finished (status above), so the loan of `economy.ts` and `treasures.ts` had ended, but these are your files too, so here is what changed. Commit c46b145; tests in `tests/sim-review-fixes.test.ts`.
+
+| File | Function | Change |
+|---|---|---|
+| `src/sim/factions.ts` | `score` (your Fix 1 area) | A rival's seat counts for the council's peril only if it sees or has heard of the seat's county (`s.k[seat] >= 1`), as `views.ts` and `projection.ts` already did. Before, `home` read the true seat |
+| `src/sim/factions.ts` | `opinion`, `devoted` | Take the world's tuning (default kept for callers with none) |
+| `src/sim/economy.ts` | `economy`, new `shareOut` | When a county's mortals cannot pay every worker in full, each is paid the same part of their due. Before, workers were paid in `w.living` order until the purse ran out. Escort pay still comes after work pay |
+| `src/sim/treasures.ts` | `seatGate`, `treasureYear` | Pass the world's tuning to `opinion` |
+
+**One request (news lane):** `src/sim/news/witness.ts` line 233 calls `opinion(w, witness, leader)` without the tuning. Please pass `T` as a fourth argument. It works as it is, but it reads the default tuning, not the world's.
+
 ## 5. Decisions and open questions for the owner
 
 Carried forward from `docs/13-fixes-brief.md` §6:

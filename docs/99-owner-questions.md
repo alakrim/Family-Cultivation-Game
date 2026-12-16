@@ -61,3 +61,13 @@
 |---|---|---|---|
 | 24 | ~~Which house does the player start as in the first build, and is it chosen on a screen or by the seed?~~ **Answered (15 Dec):** a random seed; the world decides the family and tells its story | `16` §6 Q1 | Built (`src/sim/start.ts`) |
 | 25 | ~~Should the first build on a phone be "watch the world" before player acts exist?~~ **Answered (15 Dec):** yes, the first APK | `16` §6 Q2 | Built |
+
+## From the independent review (16 Dec)
+
+Two points the review called bugs are choices for you, not bugs.
+
+| # | Question | From | My suggestion |
+|---|---|---|---|
+| 26 | A head away for years: today only a *named* heir acts for them (your answer to `06` §8 Q10); with none, the elders decide alone. Families pass the seat to the eldest child, but never name an heir, so an absent family head is never stood in for. Should the one who would inherit act instead? | Review; `05` §5.1 | Yes: the one who would inherit acts, if grown and at hand. A small change in `actingHead` |
+| 27 | Two limits at the heights: seats per element (one main, two lesser, `05` §6.3) and the circuit's capacity law (a crossing with no room left kills, `03`). They do not know of each other. Should they be one rule? | Review; `03`, `05` §6.3 | Leave both for now. They rarely meet: seats are not yet tested by the world (`05` §6.3), since the heights are reached so rarely |
+

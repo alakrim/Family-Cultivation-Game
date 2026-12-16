@@ -433,6 +433,16 @@ Seclusion is almost never heard of: it is a household's secret, and only outside
 
 Deterrence still works: a faction with an expert is attacked well under half as often as if no one feared it. But it works less than when everyone knew the truth. Councils that do not know of an expert, or believe them weaker, attack and meet them: duels in battle are about twice as many, one in 32 years in each world. Before the fear of the unknown, most strikes on an expert's faction came from a council that believed it had none (45 of 54 by a council with an expert of the same realm, in a probe over 6 seeds and 200 years). This is the mystery working: the strong are not known by everyone, and the rash pay for it. A stronger fear of the unknown (150%) quiets the lower world too much: attacks on factions with no expert fall by a third, against the owner's wish that the world below Foundation be the more chaotic one. Experts still fight each other more often over treasures (§6.3).
 
+**Since the review fixes (16 Dec).** A council now counts a rival's seat only if it sees or has heard of the seat's county; before, it knew where every rival lived. And a person weighs a stranger's strength by what shows (a hidden expert looks weaker; one far beyond looks only "far beyond"), not their true realm. The table above is older (before the fixes lane's work); today's `npm run heights` (12 seeds, 300 years), weighing the peril:
+
+| | Before the review fixes | After |
+|---|---|---|
+| Attacks on factions with an expert, per 100 of their years | 11.6 | 13.6 |
+| Attacks on other factions, per 100 of their years | 29.9 | 25.4 |
+| Duels between experts | 150 | 190 |
+
+Deterrence holds (an expert's faction is attacked about half as often as others), but less than before: a council that does not know where a rival lives cannot count on fighting at the expert's door. `npm run equilibrium` stays healthy: no stagnant, collapsed or hegemon century in 36, before or after.
+
 **How many experts.** In "Crimson Winter" (`npm run world`), 37 people are at Spirit Refinement at year 300, among about 840 cultivators. The owner judged that rare enough: Spirit Refinement is not to be thinned out. What the heights need (rare items, few seats) is to give experts something to want and fight over, not to cut their number.
 
 ### 6.2 Land is a burden; experts keep to their cultivation (owner's answers 2 and 3)

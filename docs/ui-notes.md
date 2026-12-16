@@ -55,6 +55,21 @@ The owner asked for the first APK, with a new start: a random seed, the world de
 - The Android shell: Capacitor 8.7.1 (`@capacitor/core`, `@capacitor/android`, dev `@capacitor/cli`), `android/` from `cap add android`, and scripts `app:sync` and `app:apk` (`docs/16` §4).
 Change any of it as you and the owner like.
 
+### Changes the simulation agent made here, at the owner's request (16 Dec)
+
+An independent review of commit 9169e8e found bugs, and the owner asked me to fix them. Commit c46b145; tests in `tests/sim-review-fixes.test.ts`.
+- `src/ai/client.ts` now loads `data/ai.json` with a JSON import, so the AI voice no longer throws in the app. Your shim in `src/ui/build.mjs` for `client.ts` now finds nothing to replace and can go.
+- `src/ui/format.ts`: `WANT_LABELS` now has one label per want the simulation holds (`realm`, `treasure`, `standing`, `revenge`, `heirs`, `stones`, `bond`, `safety`). The old keys were never produced. A test checks that every want has a label.
+- `src/ui/app.ts`: "Save now" catches a storage error and says the save was not made. A failed autosave says so once, not every year.
+- `src/ui/storage.ts`: `putSaveSlot` deletes the saves of slots that fall off the 16-slot list (before, they stayed in storage, unseen). If the list cannot be written, the new save is taken back out.
+
+**Why saves fail today.** The game starts after 100 years, and a save is then about 3.7 million characters; at year 200 it is about 7 million (`Crimson Winter`, measured with `saveWorld`). A browser keeps about 5 million characters per site. So the autosave plus one manual save already overflow at the start, and the autosave alone overflows within roughly another century. Compressed saves (E5 in `docs/11`, the engine lane) fix this. The owner decided on them; they are not built yet.
+
+### Requests from the simulation side (16 Dec)
+
+1. **The preview world.** The New World screen builds a whole world for its preview at start-up and after each pause in typing (`previewSeed`, about 0.1–0.16 s each on a desktop; slower on a phone). The preview only shows the county and circuit counts now, since the house picker is gone. Consider previewing from `generateGeography(seed)` alone, or not at all.
+2. **Android 15+ edge to edge** (from the review; not checked on a phone): with target SDK 36 the app draws behind the system bars. Please check on a device that the HUD and tab bar keep clear of the status and navigation bars.
+
 ## 4. Open Items / Next Steps
 
 - **Capacitor Android native shell (`android/`):** `capacitor.config.json` is ready and `npm run ui:build` produces the complete offline web root in `build/app/`. Adding `@capacitor/core`, `@capacitor/cli`, and `@capacitor/android` to `package.json` awaits owner approval for new dependencies (`AGENTS.md`).

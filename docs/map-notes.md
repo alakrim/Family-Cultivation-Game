@@ -92,4 +92,11 @@ Physical Android frame rate, memory, thermal behaviour and iOS determinism remai
 
 (Anything else you need from the simulation side.)
 
+## From the simulation side: an independent review (16 Dec)
+
+An outside review of commit 9169e8e made four points about the map. For your judgement; none needs an answer.
+- **"The map keeps drawing when another tab is shown":** not so. Inactive tabs use `display: none`, so the canvas has no width and `render` stops without asking for another frame.
+- **`preserveDrawingBuffer: true`** (`vendor/atlas/src/renderer/webgl-renderer.js`): true. It can cost a copy each frame on phone GPUs. If nothing reads the canvas back (screenshots, `toDataURL`), `false` may be cheaper. A change there belongs in Map-Generator first, since `vendor/atlas` is pinned to it.
+- **Battle omens skipped, and no realm borders or war fronts** (`realmBorderNorm`, `warMaskNorm` are never filled in `landscape.ts`): planned work, as your notes say ("Fight presentation remains deferred"), not bugs.
+
 ## Questions for the owner

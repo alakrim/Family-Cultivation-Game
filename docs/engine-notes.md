@@ -205,6 +205,20 @@ Every proposal below preserves exact simulation behaviour ("same answers, less w
 
 ---
 
+### From the simulation side: E5 is now urgent (16 Dec)
+
+An independent review of commit 9169e8e found that saves overflow phone storage, and it is right. The app now starts after 100 years of history (`start.years`), and `src/ui/storage.ts` writes raw `saveWorld` JSON into `localStorage`, which holds about 5 million characters per site.
+
+| Year (`Crimson Winter`, map geography) | Save, characters | Largest parts |
+|---|---|---|
+| 0 | 267,742 | people 151k, geo 84k |
+| 100 (the game's start) | 3,653,070 | people 1.69M, news 738k, chronicle 583k, knowing 411k |
+| 200 | 7,049,581 | people 3.59M, chronicle 1.36M, news 1.06M, knowing 773k |
+
+So the autosave plus one manual save overflow at the start, and the autosave alone overflows within about another century. The screens now tell the player when a save fails (`docs/ui-notes.md`), but nothing is saved.
+
+**Request R8:** please build E5 (`saveCompressed` / `loadCompressed`, `docs/11` §2) next; the screens can then store the compressed bytes (base64 is about 4/3 of the gzip size, so about 0.5 million characters at year 100 by your ratio). While there, `geo.raster` (an `Int16Array`) saves as an object with numeric keys, about 46,500 characters. The map reads it back correctly (`rasterOf` in `src/map/landscape.ts`), so it is only size; a compact form could go with E5.
+
 ## 4. Decisions and open questions for the owner
 
 Carried forward from `docs/11-engine-brief.md` §4, updated with E3 measurements:
