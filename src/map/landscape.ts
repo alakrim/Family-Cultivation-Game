@@ -269,10 +269,19 @@ function routesFor(
       aligned = approach(aligned, g.seed, a);
       aligned = approach(aligned.reverse(), g.seed, b).reverse();
     }
+    // Drawing samples are dense around the gate. Index the route by
+    // distance once so adding a corner cannot change travel speed.
+    const distances = new Float64Array(aligned.length);
+    for (let i = 1; i < aligned.length; i++) {
+      const p = aligned[i - 1],
+        q = aligned[i];
+      distances[i] = distances[i - 1] + Math.hypot(q.x - p.x, q.y - p.y);
+    }
     return {
       a,
       b,
       days,
+      distances,
       points: aligned,
       kind: kind === 'land' || kind === 'river' ? 'road' : kind,
       tier: kind === 'pass' ? 2 : 1,
@@ -403,17 +412,29 @@ export function positionOf(l: Landscape, m: Mover): Point | null {
   }
   let at = total * clamp(m.progress / 1000);
   for (const {
-    route: { points, days },
+    route: { points, days, distances },
     reverse,
   } of legs) {
     if (at > days) {
       at -= days;
       continue;
     }
-    const t = (reverse ? 1 - at / days : at / days) * (points.length - 1);
-    const a = points[Math.floor(t)],
-      b = points[Math.ceil(t)];
-    return { x: mix(a.x, b.x, t % 1), y: mix(a.y, b.y, t % 1) };
+    const ratio = reverse ? 1 - at / days : at / days;
+    const end = points.length - 1;
+    if (ratio <= 0) return { ...points[0] };
+    if (ratio >= 1) return { ...points[end] };
+    const target = ratio * distances[end];
+    let lo = 0,
+      hi = end;
+    while (hi > lo + 1) {
+      const mid = (lo + hi) >> 1;
+      if (distances[mid] < target) lo = mid;
+      else hi = mid;
+    }
+    const a = points[lo],
+      b = points[hi];
+    const t = (target - distances[lo]) / (distances[hi] - distances[lo] || 1);
+    return { x: mix(a.x, b.x, t), y: mix(a.y, b.y, t) };
   }
   return null;
 }

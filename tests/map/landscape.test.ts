@@ -68,6 +68,13 @@ test('journey progress follows the same road in either direction and weights leg
   assert.deepEqual(at([a, b], 500), at([b, a], 500));
   assert.deepEqual(at([a, b], 1000), centre(g, b));
   assert.equal(at([a, 999], 5), null);
+  const road = l.routes[0],
+    start = road.points[0];
+  const firstStep = at([a, b], 1)!;
+  assert.ok(
+    Math.abs(Math.hypot(firstStep.x - start.x, firstStep.y - start.y) - road.distances.at(-1)! / 1000) <
+      1e-10,
+  );
   const progress = (1000 * l.routes[0].days) / (l.routes[0].days + next.days);
   assert.deepEqual(at([a, b, next.b], progress), centre(g, b));
 });

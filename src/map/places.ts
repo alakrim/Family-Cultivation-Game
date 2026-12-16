@@ -130,6 +130,9 @@ export function designTown(l: Landscape, s: ProjectedSettlement, watched: boolea
         dry(chain[start]) &&
         wet.slice(start, i).some((d) => d > 0.57)
       ) {
+        // Omit the shallow fringe leading around the corner of the
+        // market. Only the open-water span needs an elevated deck.
+        while (start < i - 4 && wet[start + 3] < 0.39) start++;
         const length = i - start;
         const bays = Math.round(length / 4);
         for (let j = 0; j < bays; j++) {
@@ -443,16 +446,22 @@ export class Places {
     const l = this.landscape,
       groups = new Map<Float32Array, { kind: number; rows: number[] }>();
     const m = camera.viewProj;
+    // A clip plane is a row of the projection matrix plus or minus
+    // the W row. Bound each instance in both portrait and landscape.
+    const clipX = Math.hypot(m[0], m[4], m[8]) + 1,
+      clipY = Math.hypot(m[1], m[5], m[9]) + 1;
     let trees = 0;
     const add = (a: Placement) => {
       const { x, y, z } = a;
       const model = a.model;
       const w = m[3] * x + m[7] * y + m[11] * z + m[15];
       if (w <= 0 || w > 1.12) return;
-      const pad = w + 0.009;
+      const tree = model === 'pine' || model === 'orchard';
+      const scale = tree ? 1.32 : model === 'court' || model === 'tower' ? 26 : model === 'loft' ? 17 : 14;
+      const radius = scale * a.size;
       if (
-        Math.abs(m[0] * x + m[4] * y + m[8] * z + m[12]) > pad ||
-        Math.abs(m[1] * x + m[5] * y + m[9] * z + m[13]) > pad
+        Math.abs(m[0] * x + m[4] * y + m[8] * z + m[12]) > w + clipX * radius ||
+        Math.abs(m[1] * x + m[5] * y + m[9] * z + m[13]) > w + clipY * radius
       )
         return;
       if (w > 0.145 && (model === 'span' || model === 'lanterns')) return;
@@ -467,7 +476,6 @@ export class Places {
           model === 'indigo')
       )
         return;
-      const tree = model === 'pine' || model === 'orchard';
       if (tree && ++trees > 1850) return;
       const crop = model === 'field' || model === 'terrace';
       const kind = tree
@@ -480,16 +488,20 @@ export class Places {
             ? 4
             : 0;
       const mesh =
-        tree && (w > 0.105 || a.size < w * 0.022)
+        tree && (w > 0.105 || a.size < w * 0.018)
           ? model === 'pine'
             ? models.pineFar
             : models.orchardFar
-          : model in models
-            ? models[model as keyof typeof models]
-            : dwelling(
-                model as Building,
-                w < 0.031 && Math.hypot(x - camera.targetX, z - camera.targetZ) < 0.006,
-              );
+          : tree && a.size < w * 0.052
+            ? model === 'pine'
+              ? models.pineMid
+              : models.orchardMid
+            : model in models
+              ? models[model as keyof typeof models]
+              : dwelling(
+                  model as Building,
+                  w < 0.031 && Math.hypot(x - camera.targetX, z - camera.targetZ) < 0.006,
+                );
       let group = groups.get(mesh);
       if (!group) {
         group = { kind, rows: [] };

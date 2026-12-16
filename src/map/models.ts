@@ -178,7 +178,7 @@ export function dwelling(name: Building, close: boolean) {
 
 // The trunk bends away from the heavy side of the crown. Each bough
 // ends in a spreading, torn-edged pad of needles or a cluster of leaves.
-function tree(seed: number, deciduous: boolean) {
+function tree(seed: number, deciduous: boolean, simplified = false) {
   const b = new Brush(),
     rng = createRng(seed);
   function stem(a: Vec, c: Vec, r: number) {
@@ -217,7 +217,7 @@ function tree(seed: number, deciduous: boolean) {
     const y = (deciduous ? 0.43 : 0.34) + t * (deciduous ? 0.42 : 0.57) + rng.range(-0.045, 0.045);
     const h = (deciduous ? 0.234 : 0.12) * rng.range(0.84, 1.22);
     const root: Vec = [x, y, z];
-    if (i < count - 1) stem(t < 0.48 ? split : elbow, root, 0.016);
+    if (!simplified && i < count - 1) stem(t < 0.48 ? split : elbow, root, 0.016);
     const colour = deciduous ? (i < 3 ? 0x4c6b39 : 0x749151) : i < 4 ? 0x1d4b42 : 0x326954;
     const ring: Vec[] = [],
       upper: Vec[] = [];
@@ -233,6 +233,10 @@ function tree(seed: number, deciduous: boolean) {
     const tip: Vec = [x - 0.042, y + h, z + 0.029];
     for (let j = 0; j < sides; j++) {
       const k = (j + 1) % sides;
+      if (simplified) {
+        b.triangle(tip, ring[j], ring[k], colour, 0.72 + 0.06 * j);
+        continue;
+      }
       b.triangle([x, y - h * 0.31, z], ring[j], ring[k], colour, rng.range(0.44, 0.67));
       b.quad(ring[j], upper[j], upper[k], ring[k], colour, rng.range(0.57, 0.98));
       b.triangle(tip, upper[j], upper[k], colour, rng.range(0.88, 1.29));
@@ -368,7 +372,7 @@ function yard() {
   for (const s of [-1, 1]) {
     b.slab(s * 6, 0, 4, 0.28, 0.46, 7, 0x99805b);
     for (let i = 0; i < 3; i++) b.slab(s * 6, 0.41, 1 + i * 3.24, 0.21, 1.06, 0.23, 0x62422c);
-    b.slab(s * 6, 0.9, 4.2, 0.15, 0.25, 6.64, 0x815e40);
+    b.quad([s * 6, 0.9, 0.9], [s * 6, 1.15, 0.9], [s * 6, 1.15, 7.5], [s * 6, 0.9, 7.5], 0x815e40);
     b.slab(s * 6, 1.31, 4.2, 0.15, 0.21, 6.64, 0x815e40);
   }
   b.slab(3.9, 0.05, 5.4, 2.8, 0.29, 2.1, 0x756441);
@@ -543,6 +547,8 @@ export const models = {
   rushes: rushes(),
   span: span(),
   lanterns: lanterns(),
+  pineMid: tree(34, false, true),
+  orchardMid: tree(89, true, true),
   pineFar: distantTree(false),
   orchardFar: distantTree(true),
   pine: tree(34, false),
