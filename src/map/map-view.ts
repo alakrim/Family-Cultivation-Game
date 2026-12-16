@@ -1,3 +1,4 @@
+import { Places, type InstanceBatch } from './places.ts';
 import type { Geography, MapEvent, MapProjection } from '../contracts/map.ts';
 import { MapCamera as AtlasCamera } from '../../vendor/atlas/src/renderer/camera.js';
 import { WebGLMapRenderer } from '../../vendor/atlas/src/renderer/webgl-renderer.js';
@@ -20,6 +21,7 @@ export interface MapCamera {
 export interface MapState {
   geo?: Geography | null;
   projection?: MapProjection | null;
+  reducedMotion?: boolean;
   home?: number | null;
   theme?: 'day' | 'night';
   activeLayerId?: string | null;
@@ -35,6 +37,12 @@ export class ScrollMapView {
   private base = document.createElement('canvas');
   private renderer: WebGLMapRenderer | CanvasMapRenderer | null = null;
   private camera = Object.assign(new AtlasCamera(), { flat: false });
+  private places: Places | null = null;
+  private batches: InstanceBatch[] = [];
+  private reduceMotion = false;
+  private get still() {
+    return this.reduceMotion || this.reduced.matches;
+  }
   private land: Landscape | null = null;
   private projection: MapProjection | null = null;
   private layer: string | null = null;
@@ -90,6 +98,8 @@ export class ScrollMapView {
     const changed = opts.geo !== undefined && opts.geo !== this.land?.geo;
     if (changed) {
       this.land = opts.geo ? buildLandscape(opts.geo) : null;
+      this.places = this.land ? new Places(this.land) : null;
+      this.batches = [];
       this.projection = null;
       this.selected = null;
       this.home = null;
@@ -99,6 +109,7 @@ export class ScrollMapView {
     if (opts.projection !== undefined) this.projection = opts.projection;
     if (opts.activeLayerId !== undefined) this.layer = opts.activeLayerId;
     if (opts.selectedCounty !== undefined) this.selected = opts.selectedCounty;
+    if (opts.reducedMotion !== undefined) this.reduceMotion = opts.reducedMotion;
     if (opts.home !== undefined) this.home = opts.home;
     if (opts.theme !== undefined) this.theme = opts.theme;
     this.hits = [];
@@ -161,10 +172,10 @@ export class ScrollMapView {
     this.move(true);
   }
 
-  visitHome() {
-    if (this.home == null || !this.land || (this.projection?.knowledge[this.home] ?? 0) < 2) return;
-    const { x: u, y: v } = centre(this.land.geo, this.home);
-    this.camera.setState({ u, v, distance: 0.049, pitch: 0.73, yaw: -0.31 });
+  visitSettlement(county = this.home) {
+    if (county == null || !this.land || (this.projection?.knowledge[county] ?? 0) < 2) return;
+    const { x: u, y: v } = centre(this.land.geo, county);
+    this.camera.setState({ u, v, distance: this.camera.flat ? 0.27 : 0.041, pitch: 0.73, yaw: -0.31 });
     this.move();
   }
 
@@ -205,7 +216,7 @@ export class ScrollMapView {
     const { u, v } = c.getState();
     const z = t.sampleElevation(u, v);
     c.goalTargetY = Math.pow(Math.max(0, (z - t.seaLevel) / (1 - t.seaLevel)), 1.22) * this.relief;
-    if (immediate || this.reduced.matches) {
+    if (immediate || this.still) {
       c.setState({}, { immediate: true });
     }
     this.pendingIdle = true;
@@ -243,17 +254,21 @@ export class ScrollMapView {
     this.last = time;
     const night = this.theme === 'night';
     const selected = this.selected;
+    if (refresh) this.batches = !c.flat && !this.layer ? this.places!.visible(c, this.projection) : [];
     this.renderer.render(c, {
+      instances: this.batches,
+      groundWash: this.layer ? null : this.places?.wash,
+      roadMinWidth: this.layer ? 0.0005 : 0.000168,
       styleId: 'xianxia',
       mapMode: this.layer ? 'political' : 'terrain',
       solarTerm: this.projection.term,
       windAngle: 0.45,
-      windSpeed: this.reduced.matches ? 0 : 0.88,
+      windSpeed: this.still ? 0 : 0.88,
       timeOfDay: night ? 21 : 15.5,
       reliefMultiplier: 0.115 / MAP_STYLES.xianxia.reliefScale,
       showBorders: true,
       showRoutes: true,
-      elapsedSec: this.reduced.matches ? 0 : time / 1000,
+      elapsedSec: this.still ? 0 : time / 1000,
       showClouds: true,
       cloudDensity: 0.43,
       showWeather: false,
@@ -279,7 +294,7 @@ export class ScrollMapView {
                 : 'orbital',
       });
     }
-    if (c.isMoving || (!c.flat && !this.reduced.matches)) this.schedule();
+    if (c.isMoving || (!c.flat && !this.still)) this.schedule();
   }
 
   private overlay(l: Landscape, p: MapProjection, night: boolean) {
@@ -327,27 +342,31 @@ export class ScrollMapView {
       const selected = id === this.selected,
         watched = p.knowledge[id] === 3;
       const colour = p.factions.find((f) => f.id === s.owner)?.colour ?? ink;
-      if (selected) dot(at, 14, '#f1bb5238', '#ffd064');
-      dot(at, watched ? 7 : 4, colour, selected ? '#ffd064' : paper);
-      if (watched) dot(at, 2, paper);
-      if (seats.has(id) || id === this.home) {
-        ctx.save();
-        ctx.translate(at.x, at.y);
-        ctx.rotate(Math.PI / 4);
-        ctx.strokeStyle = id === this.home ? '#ffcd52' : ink;
-        ctx.lineWidth = 1.6;
-        ctx.strokeRect(-7, -7, 14, 14);
-        ctx.restore();
+      const near = !c.flat && !this.layer && c.distance < 0.42 && s.population > 0 && s.kind !== 'ruin';
+      if (!near) {
+        if (selected) dot(at, 14, '#f1bb5238', '#ffd064');
+        dot(at, watched ? 7 : 4, colour, selected ? '#ffd064' : paper);
+        if (watched) dot(at, 2, paper);
+        if (seats.has(id) || id === this.home) {
+          ctx.save();
+          ctx.translate(at.x, at.y);
+          ctx.rotate(Math.PI / 4);
+          ctx.strokeStyle = id === this.home ? '#ffcd52' : ink;
+          ctx.lineWidth = 1.6;
+          ctx.strokeRect(-7, -7, 14, 14);
+          ctx.restore();
+        }
       }
       // Screens currently interprets a settlement ID as its county ID.
       const event: MapEvent =
         s.id === id ? { type: 'settlementTap', settlement: s.id } : { type: 'countyTap', county: id };
       this.hits.push({ ...at, r: 22, county: id, event });
+      if (near && c.distance < 0.14) continue;
       if (labels.length >= labelBudget && !selected) continue;
       const w = ctx.measureText(s.name).width + 14,
         x = at.x;
       if (!selected && (x - w / 2 < 3 || x + w / 2 > c.width - 3)) continue;
-      const offset = 19;
+      const offset = near ? Math.min(96, (0.026 * c.height) / c.distance) : 19;
       const y = [at.y + offset, at.y - offset].find(
         (yy) =>
           yy > 12 &&

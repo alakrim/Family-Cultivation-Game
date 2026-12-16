@@ -205,6 +205,7 @@ function terrainFor(g: Geography, raster: Int16Array, basin?: Basin) {
       biome,
       distToLand,
       sampleElevation: sampler(elevation, w, h),
+      sampleRiver: sampler(riverFlux, w, h),
     },
   };
 }
@@ -230,19 +231,21 @@ function routesFor(g: Geography, raster: Int16Array, basin?: Basin) {
     }));
     // A repeatable bend at each interior waypoint. The very same
     // polyline drives travellers. Endpoints remain exact for save replay.
-    const rng = createRng(g.seed ^ (a * 65537 + b));
-    for (const p of grid.slice(1, -1)) {
+    for (let k = 1; k + 1 < grid.length; k++) {
+      const p = grid[k];
+      const rng = createRng(g.seed ^ Math.imul(cells[k] + 1, 0x45d9f3b));
       p.x += rng.range(-0.21, 0.21) / g.width;
       p.y += rng.range(-0.21, 0.21) / g.height;
     }
     const points = [grid[0]];
-    for (let j = 1; j < grid.length; j++) {
-      const a = grid[j - 1],
+    // Each half-edge shares the same bend regardless of travel direction.
+    for (let j = 0; j < grid.length; j++) {
+      const a = grid[j - 1] ?? grid[j],
         b = grid[j],
         c = grid[j + 1] ?? b;
       for (let k = 1; k <= 6; k++) {
         const t = k / 6,
-          p = (1 - t) ** 2 * (j === 1 ? 1 : 0.5),
+          p = (1 - t) ** 2 * 0.5,
           q = t * t * 0.5;
         points.push({ x: p * a.x + (1 - p - q) * b.x + q * c.x, y: p * a.y + (1 - p - q) * b.y + q * c.y });
       }

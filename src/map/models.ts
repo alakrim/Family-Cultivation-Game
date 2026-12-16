@@ -1,0 +1,263 @@
+// Models share ATLAS's Y-up, XYZ RGB layout. Local units are common to
+// every adjoining part, from a gate post to the cap of a garden wall.
+import { createRng } from '../../vendor/atlas/src/core/rng.js';
+import { buildStructureWithWindows } from '../../vendor/atlas/src/renderer/structure.js';
+
+type Vec = [number, number, number];
+class Brush {
+  data: number[] = [];
+  triangle(a: Vec, b: Vec, c: Vec, colour: number, value = 1) {
+    const r = ((colour >> 16) * value) / 255,
+      g = (((colour >> 8) & 255) * value) / 255,
+      blue = ((colour & 255) * value) / 255;
+    for (const v of [a, b, c]) this.data.push(...v, r, g, blue);
+  }
+  quad(a: Vec, b: Vec, c: Vec, d: Vec, colour: number, value = 1) {
+    this.triangle(a, b, c, colour, value);
+    this.triangle(c, d, a, colour, value);
+  }
+  slab(x: number, y: number, z: number, w: number, h: number, d: number, colour: number) {
+    const ring = (level: number): Vec[] => [
+      [x - w / 2, level, z - d / 2],
+      [x + w / 2, level, z - d / 2],
+      [x + w / 2, level, z + d / 2],
+      [x - w / 2, level, z + d / 2],
+    ];
+    const bottom = ring(y),
+      top = ring(y + h);
+    this.quad(top[0], top[1], top[2], top[3], colour);
+    if (!h) return;
+    for (let i = 0; i < 4; i++) {
+      const j = (i + 1) % 4;
+      this.quad(bottom[i], bottom[j], top[j], top[i], colour, [0.62, 0.76, 0.88, 0.68][i]);
+    }
+  }
+  finish() {
+    return new Float32Array(this.data);
+  }
+}
+
+// Tile and joinery traditions vary independently of the size of the town.
+const buildings = {
+  reed: {
+    width: 10,
+    depth: 7,
+    height: 4,
+    cover: 'thatch',
+    roof: 'gable',
+    pitch: 0.51,
+    sweep: 0,
+    wall: 0xbe985e,
+    frame: 0x593626,
+    surface: 0xc79554,
+    wear: 0.92,
+  },
+  plank: {
+    width: 9,
+    depth: 7,
+    height: 4.7,
+    cover: 'board',
+    roof: 'gable',
+    pitch: 0.42,
+    sweep: 0.03,
+    wall: 0xc9976b,
+    frame: 0x522f1e,
+    surface: 0x855a3f,
+    wear: 0.66,
+  },
+  lime: {
+    width: 12,
+    depth: 7,
+    height: 5,
+    roof: 'gable',
+    pitch: 0.36,
+    sweep: 0.055,
+    wall: 0xffedc9,
+    frame: 0x69402d,
+    surface: 0x354752,
+    wear: 0.38,
+  },
+  river: {
+    width: 11,
+    depth: 8,
+    height: 5.1,
+    roof: 'hip',
+    pitch: 0.41,
+    sweep: 0.13,
+    wall: 0xe5d4ac,
+    frame: 0x743420,
+    surface: 0x275754,
+    wear: 0.36,
+  },
+  loft: {
+    width: 11,
+    depth: 8,
+    height: 4.8,
+    storeys: 2,
+    roof: 'gable',
+    pitch: 0.42,
+    sweep: 0.08,
+    wall: 0xe3bd8f,
+    frame: 0x613326,
+    surface: 0x324350,
+  },
+  tower: {
+    width: 10,
+    depth: 10,
+    height: 5.7,
+    storeys: 3,
+    roof: 'hip',
+    pitch: 0.49,
+    sweep: 0.19,
+    wall: 0xf3ddad,
+    frame: 0x89332b,
+    surface: 0x254953,
+  },
+  hall: {
+    width: 17,
+    depth: 10,
+    height: 6,
+    bays: 5,
+    roof: 'hip',
+    pitch: 0.4,
+    sweep: 0.17,
+    wall: 0xefdaad,
+    frame: 0x8e3724,
+    surface: 0x243b45,
+    trim: 0xd9a355,
+    overhang: 0.19,
+    foundation: 0.19,
+  },
+  gate: {
+    width: 8,
+    depth: 5,
+    height: 4.4,
+    roof: 'hip',
+    pitch: 0.43,
+    sweep: 0.16,
+    wall: 0xebd2a3,
+    frame: 0x8b321f,
+    surface: 0x28484c,
+    overhang: 0.22,
+  },
+};
+export type Building = keyof typeof buildings;
+const cache = new Map<string, Float32Array>();
+export function dwelling(name: Building, close: boolean) {
+  const key = name + Number(close);
+  let result = cache.get(key);
+  if (!result) {
+    const { mesh, windows } = buildStructureWithWindows({
+      ...buildings[name],
+      seed: createRng(name).seed,
+      detail: Number(close),
+    });
+    for (const row of windows) for (let j = row.first; j < row.first + row.count; j++) mesh[6 * j + 3] *= -1;
+    result = mesh;
+    cache.set(key, mesh);
+  }
+  return result!;
+}
+
+// Irregular swept crowns. Their vertices carry the highlight on top and
+// the denser pools of ink below, leaving the trunk fixed in the wind.
+function tree(seed: number, deciduous: boolean) {
+  const rng = createRng(seed),
+    b = new Brush();
+  const trunk = 0x594332;
+  b.slab(0, -0.18, 0, 0.065, 0.97, 0.065, trunk);
+  function tuft(x: number, y: number, z: number, r: number, h: number, colour: number) {
+    const lower: Vec[] = [],
+      upper: Vec[] = [];
+    for (let i = 0; i < 7; i++) {
+      const a = (i * Math.PI * 2) / 7,
+        radius = r * rng.range(0.7, 1.21);
+      const dx = Math.cos(a) * radius,
+        dz = Math.sin(a) * radius;
+      lower.push([x + dx, y + h * rng.range(-0.16, 0.11), z + dz]);
+      upper.push([x + dx * 0.61, y + h * rng.range(0.4, 0.8), z + dz * 0.61]);
+    }
+    for (let i = 0; i < 7; i++) {
+      const j = (i + 1) % 7;
+      b.triangle([x, y - h * 0.33, z], lower[i], lower[j], colour, 0.51);
+      b.quad(lower[i], upper[i], upper[j], lower[j], colour, rng.range(0.62, 0.95));
+      b.triangle(upper[i], upper[j], [x + 0.12 * r, y + h, z], colour, rng.range(0.98, 1.32));
+    }
+  }
+  if (deciduous) {
+    for (let i = 0; i < 5; i++) {
+      const x = Math.cos(i * 2.39) * 0.19,
+        z = Math.sin(i * 2.39) * 0.19;
+      tuft(x, 0.46 + i * 0.085, z, 0.25, 0.25, i < 2 ? 0x597944 : 0x92a751);
+    }
+  } else {
+    for (let i = 0; i < 4; i++)
+      tuft(0.037 * Math.sin(i * 3), 0.25 + i * 0.18, 0, 0.33 - i * 0.063, 0.34, i < 2 ? 0x235342 : 0x39725a);
+  }
+  return b.finish();
+}
+
+// Small projected crowns keep their colour and silhouette with 16 faces.
+function distantTree(deciduous: boolean) {
+  const b = new Brush();
+  const tint = deciduous ? 0x839843 : 0x295a4d;
+  for (let tier = 0; tier < 2; tier++) {
+    const r = (deciduous ? 0.42 : 0.31) - tier * 0.08,
+      y = (deciduous ? 0.39 : 0.18) + tier * 0.28;
+    const ring = (i: number): Vec => [Math.cos((i * Math.PI) / 4) * r, y, Math.sin((i * Math.PI) / 4) * r];
+    for (let i = 0; i < 8; i++) b.triangle(ring(i), ring(i + 1), [0, y + 0.53, 0], tint, 0.62 + 0.08 * i);
+  }
+  return b.finish();
+}
+
+function enclosure() {
+  const b = new Brush();
+  // Stone apron, lime walls with a dark ceramic coping and an open gate.
+  b.slab(0, -0.65, 0, 31, 0.85, 31, 0xb89c74);
+  b.slab(0, 0.2, -8, 20, 0.14, 12, 0x897964);
+  for (let i = 0; i < 10; i++) b.slab(0, 0.2, i * 1.6 - 2, 3.8, 0.12, 1.52, i % 3 ? 0xb7ac94 : 0xaea694);
+  for (const s of [-1, 1]) {
+    for (const [x, z, w, d] of [
+      [s * 14.8, 0, 0.65, 30],
+      [s * 9.5, 14.7, 11, 0.65],
+      [s * 7.5, -14.7, 15, 0.65],
+    ]) {
+      b.slab(x, 0.2, z, w, 2.1, d, 0xecdcb6);
+      b.slab(x, 2.3, z, w + 0.45, 0.39, d + 0.45, 0x34454a);
+    }
+    b.slab(s * 6, 0.21, 5, 5, 0.05, 7, 0x72804c);
+    b.slab(s * 3, 0.3, 16, 0.22, 4, 0.22, 0x722f20);
+    b.slab(s * 3, 3.1, 16, 0.87, 1.24, 0.87, 0xc34020);
+    b.slab(s * 3, 4.34, 16, 1, 0.17, 1, 0x392722);
+  }
+  return b.finish();
+}
+function field() {
+  const b = new Brush();
+  for (let j = 0; j < 4; j++) {
+    const z = j * 4 - 8;
+    b.quad(
+      [-9 + j * 0.56, 0, z],
+      [10 - j * 0.6, 0, z],
+      [9.4 - j * 0.6, 0, z + 3.68],
+      [-8.5 + j * 0.56, 0, z + 3.68],
+      j % 2 ? 0x94aa52 : 0xb7b557,
+    );
+    for (let k = 1; k < 5; k++) b.slab(0, 0.018, z + k * 0.7, 15 - j, 0.01, 0.085, 0xd7d28a);
+  }
+  return b.finish();
+}
+function flat(w: number, d: number, c: number) {
+  const b = new Brush();
+  b.slab(0, 0, 0, w, 0, d, c);
+  return b.finish();
+}
+export const models = {
+  pineFar: distantTree(false),
+  orchardFar: distantTree(true),
+  pine: tree(34, false),
+  orchard: tree(89, true),
+  field: field(),
+  court: enclosure(),
+  lane: flat(2.4, 16, 0xba915b),
+};

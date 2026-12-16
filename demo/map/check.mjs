@@ -54,10 +54,14 @@ try {
       const sheet = page.locator('.county-sheet-title');
       await sheet.waitFor({ timeout: 4000 });
       assert.ok((await sheet.innerText()).includes(label.text));
-      await page.locator('#btn-close-county').click();
+      await page.locator('#btn-visit-settlement').click();
+      await page.locator('#btn-map-home').click();
+      await page.locator('[data-layer="political"]').click();
       await page.locator('[data-layer="unrest"]').click();
       await page.locator('#btn-map-zin').click();
       await page.locator('#btn-map-fit').click();
+      await page.locator('#btn-map-home').click();
+      await page.waitForFunction(() => document.querySelector('[data-layer=""]').classList.contains('active'));
 
       // Exercise the standalone public interface on a second surface.
       const generator = await page.evaluate(async () => {

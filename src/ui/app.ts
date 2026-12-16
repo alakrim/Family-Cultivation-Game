@@ -432,7 +432,7 @@ export class CultivationApp {
 
     const mapCanvas = this.el<HTMLCanvasElement>('#map-canvas');
     this.mapView = new ScrollMapView(mapCanvas, (ev) => this.handleMapEvent(ev));
-    this.mapView.setState({ theme: this.settings.theme });
+    this.mapView.setState({ theme: this.settings.theme, reducedMotion: this.settings.reducedMotion });
   }
 
   private bindGlobalEvents(): void {
@@ -505,10 +505,8 @@ export class CultivationApp {
       this.updateMapScaleBar();
     });
     this.el('#btn-map-home').addEventListener('click', () => {
-      this.activeMapLayerId = null;
-      this.syncMapState(false);
-      this.renderMapChrome();
-      this.mapView?.visitHome();
+      const snap = this.session.snapshot();
+      if (snap) this.visitSettlement(this.mapDestination(snap));
     });
     this.el('#btn-map-fit').addEventListener('click', () => {
       this.mapView?.fitToKnown();
@@ -604,7 +602,7 @@ export class CultivationApp {
     this.el('#btn-hud-theme').textContent = isNight ? '☾' : '☀';
 
     this.menuScene?.setOptions({ theme: this.settings.theme, reducedMotion: this.settings.reducedMotion });
-    this.mapView?.setState({ theme: this.settings.theme });
+    this.mapView?.setState({ theme: this.settings.theme, reducedMotion: this.settings.reducedMotion });
   }
 
   private toggleTheme(): void {
@@ -842,12 +840,34 @@ export class CultivationApp {
   // =========================================================================
   // TAB 1: MAP (Driven strictly by Geography + MapProjection -> MapEvent)
   // =========================================================================
+  // Some starting houses lost their land during the opening history.
+  // Never identify a watched village as a seat in that case.
+  private mapDestination(snap: GameSnapshot): number | undefined {
+    const seat = snap.ownHouse?.seat;
+    if (seat != null && snap.projection.knowledge[seat] >= 2) return seat;
+    return snap.projection.settlements.find(s => snap.projection.knowledge[s.county] === 3)?.county;
+  }
+
+  private visitSettlement(county?: number): void {
+    this.selectedCounty = null;
+    this.el('#county-sheet').classList.remove('open');
+    this.activeMapLayerId = null;
+    this.syncMapState(false);
+    this.renderMapChrome();
+    this.mapView?.visitSettlement(county);
+  }
+
   private syncMapState(fitCamera: boolean): void {
     const snap = this.session.snapshot();
     const geo = this.session.getGeography();
     if (!snap || !geo || !this.mapView) return;
     const seat = snap.ownHouse?.seat;
-    this.el('#btn-map-home').hidden = seat == null || snap.projection.knowledge[seat] < 2;
+    const destination = this.mapDestination(snap);
+    const home = this.el('#btn-map-home');
+    home.hidden = destination == null;
+    home.textContent = destination === seat ? '⌂' : '◉';
+    home.title = destination === seat ? 'Visit family seat' : 'View watched settlement';
+    home.setAttribute('aria-label', home.title);
     this.mapView.setState({
       geo,
       projection: snap.projection,
@@ -980,6 +1000,7 @@ export class CultivationApp {
           : `
             <div class="chip-wrap">
               ${owner ? `<button class="inline-link-chip" data-open-house="${owner.id}" type="button">Held by <strong style="color:${escapeHtml(owner.colour)}">${escapeHtml(owner.name)}</strong> →</button>` : `<span class="meta-pill">Unclaimed wilderness</span>`}
+              ${k >= 2 && settlement && settlement.population > 0 && settlement.kind !== 'ruin' ? '<button class="inline-link-chip" id="btn-visit-settlement" type="button">View settlement →</button>' : ''}
               ${layerRows}
             </div>
             ${
@@ -1014,6 +1035,7 @@ export class CultivationApp {
     `;
     sheet.classList.add('open');
 
+    sheet.querySelector('#btn-visit-settlement')?.addEventListener('click', () => this.visitSettlement(countyId));
     sheet.querySelector('#btn-close-county')?.addEventListener('click', () => {
       this.selectedCounty = null;
       sheet.classList.remove('open');
