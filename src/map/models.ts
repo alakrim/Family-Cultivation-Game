@@ -252,8 +252,19 @@ function distantTree(deciduous: boolean) {
   for (let tier = 0; tier < 2; tier++) {
     const r = (deciduous ? 0.42 : 0.31) - tier * 0.08,
       y = (deciduous ? 0.39 : 0.18) + tier * 0.28;
-    const ring = (i: number): Vec => [Math.cos((i * Math.PI) / 4) * r, y, Math.sin((i * Math.PI) / 4) * r];
-    for (let i = 0; i < 8; i++) b.triangle(ring(i), ring(i + 1), [0, y + 0.53, 0], tint, 0.62 + 0.08 * i);
+    const ring = (i: number): Vec => [
+      Math.cos((i * Math.PI) / 4) * r,
+      y + 0.038 * Math.cos(i * 2.35),
+      Math.sin((i * Math.PI) / 4) * r,
+    ];
+    for (let i = 0; i < 8; i++)
+      b.triangle(
+        ring(i),
+        ring(i + 1),
+        [tier ? -0.075 : 0.09, y + (deciduous ? 0.35 : 0.51), 0.08],
+        tint,
+        0.62 + 0.08 * i,
+      );
   }
   return b.finish();
 }
@@ -541,7 +552,10 @@ function workyard() {
   }
   return b.finish();
 }
+const shade = new Brush();
+shade.slab(0.26, 0, -0.17, 1.4, 0, 1.4, 0x0d211d);
 export const models = {
+  shade: shade.finish(),
   firewall: firewalls(),
   workyard: workyard(),
   rushes: rushes(),

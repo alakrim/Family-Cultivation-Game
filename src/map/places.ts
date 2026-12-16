@@ -391,6 +391,18 @@ function grove(l: Landscape, id: number) {
   const rng = createRng(l.geo.seed + '/grove/' + id);
   const point = centre(l.geo, id);
   const trees: Placement[] = [];
+  // The travelling lane must remain clear even before its far end is
+  // discovered. Clip segments to this grove once at generation time.
+  const paths: Street[] = [];
+  for (const { points, kind } of l.routes) {
+    if (kind === 'sea') continue;
+    for (let i = 1; i < points.length; i++) {
+      const a = points[i - 1],
+        b = points[i];
+      if (Math.abs(a.x - point.x) > 0.109 || Math.abs(a.y - point.y) > 0.109) continue;
+      paths.push({ points: [a, b], width: 0.0011 });
+    }
+  }
   for (let i = 0; i < 112; i++) {
     const u = point.x + rng.range(-0.09, 0.09),
       v = point.y + rng.range(-0.09, 0.09);
@@ -410,6 +422,15 @@ function grove(l: Landscape, id: number) {
         continue;
       const y = ground(l, x, z);
       if (y < 0.001 || y > 0.052 || t.sampleRiver((x + 1) * 0.5, (z + 1) * 0.5) > 0.08) continue;
+      const uv = { x: (x + 1) * 0.5, y: (z + 1) * 0.5 };
+      if (
+        paths.some((street) => {
+          const a = street.points[0];
+          if (Math.abs(a.x - uv.x) > 0.012 || Math.abs(a.y - uv.y) > 0.012) return false;
+          return distanceToStreet(uv, street) < 0.00027;
+        })
+      )
+        continue;
       const deciduous = t.temperature[b] > 0.31 && rng.chance(0.16 + county.moisture / 250);
       trees.push({
         model: deciduous ? 'orchard' : 'pine',
@@ -451,7 +472,8 @@ export class Places {
     const clipX = Math.hypot(m[0], m[4], m[8]) + 1,
       clipY = Math.hypot(m[1], m[5], m[9]) + 1;
     let trees = 0;
-    const add = (a: Placement) => {
+    const shade: number[] = [];
+    const add = (a: Placement, forest = false) => {
       const { x, y, z } = a;
       const model = a.model;
       const w = m[3] * x + m[7] * y + m[11] * z + m[15];
@@ -477,6 +499,7 @@ export class Places {
       )
         return;
       if (tree && ++trees > 1850) return;
+      if (forest && w < 0.45) shade.push(x, y, z, a.size, 1, 0, 1, a.variant);
       const crop = model === 'field' || model === 'terrace';
       const kind = tree
         ? model === 'pine'
@@ -488,11 +511,11 @@ export class Places {
             ? 4
             : 0;
       const mesh =
-        tree && (w > 0.105 || a.size < w * 0.018)
+        tree && (w > 0.31 || a.size < w * 0.014)
           ? model === 'pine'
             ? models.pineFar
             : models.orchardFar
-          : tree && a.size < w * 0.052
+          : tree && (a.size < w * 0.052 || w > 0.084)
             ? model === 'pine'
               ? models.pineMid
               : models.orchardMid
@@ -542,11 +565,12 @@ export class Places {
         for (const a of town.plan) add(a);
       }
       if (!this.groves.has(id)) this.groves.set(id, grove(l, id));
-      for (const a of this.groves.get(id)!) add(a);
+      for (const a of this.groves.get(id)!) add(a, true);
     }
     if (!site) this.wash = null;
     else if (this.wash?.plan !== site.plan && typeof document !== 'undefined')
       this.wash = paintGround(site.x, site.z, site.plan, site.streets);
+    if (shade.length) groups.set(models.shade, { kind: 5, rows: shade });
     return [...groups].map(([mesh, { kind, rows }]) => ({ mesh, kind, rows: new Float32Array(rows) }));
   }
 }
