@@ -34,9 +34,16 @@ Repeat the last call after a tick or a change of viewer. A host that already has
 - Streets lead out of each county through the gate and market frontage. Houses, yards and crops reserve space against that network before instancing. The nearest town bakes the visible approach roads, lanes, door paths and shadows together. Discovery changes which roads are painted and preserves the physical footprint.
 - `src/map/places.ts` lays out town sites and groups visible instances. Population and settlement kind inform footprint. Materials come from regional seed variation. The projection does not supply wealth or building histories. Placement has no effect on travel costs, ownership or saves. The ground wash is cached for the nearest site, and the window ranges come from `buildStructureWithWindows`.
 
+## Reading the settlement
+
+- The saved county centre is the arrival point. On land the route uses the south gate, skirts the court, then joins a bend in the county corridor. Within a leg, the traveller follows cumulative polyline distance. Edge days still determine when each leg ends.
+- Frontage, setbacks and street width determine house positions. Plastered houses sometimes have stepped walls. Rear yards need both free space and dry ground. A town can lose a lane to the river. Buildings are visual interpretations of projected population and kind, without independent economic state. A population change can replan the site.
+- For a reproducible inspection use seed `Peony`. Heiping Hills (13) has a market street and dense housing. Songning Valley (23) has a sect gate at a crossing. Only known sites have detailed models. Only watched sites have glowing windows. A `Jade Moon` historical start at year 100 also exercises home zoom, solar terms and night lighting.
+- Rendering costs are concentrated in the near view. The courtyard and large roofs keep additional geometry close to the camera. Individual trees use three mesh sizes. Nearby forest shadows share a depth-tested instanced pass. The street texture belongs to one focused settlement at a time.
+
 ## Verification and measurements
 
-Run `npm test` for the repository or `node --test "tests/map/*.test.ts"` for the headless checks. The full run passed 235 tests. The optional `npm run map:check` uses externally installed Playwright and Chromium for browser automation. Set `CHROMIUM_PATH` to a system Chromium executable if needed. No runtime dependency was added. Temporary developer tools included Prettier for formatting and TypeScript for diagnostics. A separate TypeScript 5 check with JavaScript imports enabled reported three existing missing-property errors in `src/sim/intel.ts` at lines 381, 385 and 386.
+Run `npm test` for the repository or `node --test "tests/map/*.test.ts"` for the headless checks. The full run passed 239 tests. The optional `npm run map:check` uses externally installed Playwright and Chromium for browser automation. Set `CHROMIUM_PATH` to a system Chromium executable if needed. No runtime dependency was added. Temporary developer tools included Prettier for formatting and TypeScript for diagnostics. A separate TypeScript 5 check with JavaScript imports enabled reported three existing missing-property errors in `src/sim/intel.ts` at lines 381, 385 and 386.
 
 The smoke check passed with WebGL 2 and with WebGL disabled in a 410 × 820 Chromium viewport. It exercises the real opening, label tap and county sheet, layer and zoom controls, close-up settlement, bare terrain, long press, hidden land and cleanup. Node and Chromium matched complete serialized geography for seeds 0, 7, 98765 and 4294967295.
 
@@ -44,11 +51,15 @@ Cloud Linux, Node 24.22.3, seeds 0 through 19, default geography. The figures be
 
 | Operation | 10th sample | Maximum |
 | --- | ---: | ---: |
-| Generate geography | 20.2 ms | 66.6 ms |
-| Prepare terrain and roads | 30.0 ms | 76.2 ms |
-| Apply initial projection | 4.37 ms | 8.44 ms |
-| Reapply unchanged projection | 0.021 ms | 0.077 ms |
+| Generate geography | 19.9 ms | 77.1 ms |
+| Prepare terrain and roads | 100.1 ms | 195.1 ms |
+| Apply initial projection | 4.82 ms | 29.45 ms |
+| Reapply unchanged projection | 0.024 ms | 0.085 ms |
 | Geography JSON without raster | 37,260 bytes | 38,140 bytes |
+
+Preparing the landscape used to take 30.0 ms at the same sample rank. The current pass includes channel rasterization, riverbank search and distances for traveller projection. These run on geography changes. In a separate check on seeds 0 through 9, all 1,833 connections and travel days matched `75abd03`. Sampling both sets of roads against the current river coverage at intervals of at most 0.0005 UV gave 5.69% and 1.98% over water respectively, including crossings (threshold 0.45).
+
+In 720 × 730 Chromium captures, Heiping Hills at distance 0.043 submitted 78,686 triangles of instanced scenery across 22 batches, up from 59,380 in 11 batches. The same place at distance 0.021 submitted 83,974, down from 99,760. The regional view centred on Songning Valley at 0.58 submitted 21,010, down from 23,328. These counts exclude the terrain, roads and clouds. Hardware frame time still needs measuring.
 
 Physical Android frame rate, memory, thermal behaviour and iOS determinism remain unmeasured on this build. The A23 goals remain 30+ FPS on medium and 45+ FPS on low. This adapter currently selects medium on WebGL 2.
 
