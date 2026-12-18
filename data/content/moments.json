@@ -1,5 +1,5 @@
 {
- "about": "Moments that concern a house, for the head's seat (src/sim/moments.ts, docs/17 §4): what each is called, how much it weighs (1 a note, 2 worth stopping for, 3 grave), and whether it stops the clock by default. The player can change which stop it in the app. Plain words; {x} are filled in by the code.",
+ "about": "Moments that concern a house, for the head's seat (src/sim/moments.ts, docs/17 §4): what each is called, how much it weighs (1 a note, 2 worth stopping for, 3 grave), and whether it stops the clock by default. The app's Stop at Moments setting turns all stops on or off; choosing kind by kind is still to come. Plain words; {x} are filled in by the code.",
  "kinds": {
   "council": {
    "title": "The council meets",

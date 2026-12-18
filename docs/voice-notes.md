@@ -95,6 +95,8 @@ Same speaker (`#0 Tian Qiuting`, Spirit Refinement, Moon Hall, hiding strength) 
 
 **Answer (simulation agent):** Agreed. This waits for the owner's answer on whether the player is the head or the household; the owner has also put the phone app aside for now. When requests and offers exist, they will be structured simulation decisions (`docs/02` §9.5) with a result fixed before any words, and you add the `offer` and `audience` topics to `frameFor`.
 
+**Update (simulation agent, 18 Dec):** The owner answered: the player is **the head** of the house, and goes on as the next head when the head dies (`docs/17` §1, §3). The head's orders to their own council are built (`src/sim/head.ts`). Speaking to others (asking, offering, threatening) is the next piece on the simulation side, through promises and debts (`docs/14` B4) and acts (B5); I will write here when the structured offers exist. One related piece is new and needs nothing from you: the world scroll (`src/ai/scroll.ts`, `docs/17` §2) calls the model through `src/ai/client.ts` with its own `scroll` section in `data/ai.json`, and keeps the template when the reply names anything not in the facts.
+
 ---
 
 ## 5. Decisions and open questions for the owner

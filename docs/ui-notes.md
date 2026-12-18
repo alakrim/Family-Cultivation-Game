@@ -80,6 +80,18 @@ The owner asked me to build compressed saves (`docs/11` E5) and put them in the 
 
 **Still a limit:** a browser keeps about 5 million characters per site. At year 100 that is about ten saves; at year 300 (1.4 million each) about three. Moving saves to IndexedDB (no new dependency) or the phone's files (a Capacitor plugin) would lift it; that is an owner question (`docs/99` Q28).
 
+### The gameplay loop in the app (18 Dec, at the owner's request)
+
+The owner asked for a gameplay loop and answered that the player is the head, the scroll is written by the model with the template as fallback, and the world runs and stops at moments (`docs/17`). Commits 86559da, 0ee43dc and 99f7987. What changed here:
+- `src/ui/session.ts`: `beginWorld` also returns the world scroll and keeps it in the save (`w.writings`); `worldScrollOf()`, `writeWorldScroll()`. Moments: `run(count, stops)` stops before the council's xun and after a stopping moment; `recentMoments()`, `councilAnswered()`; `advanceUntil('moment')`. The head's seat: `council()`, `orders()`, `orderCourse`, `orderHeir`, `orderTreasure`, `orderMortals`, `heirCandidates()`.
+- `src/ui/app.ts`: after Begin, the world scroll (written by the model when model voice and a key are set; "A scribe sets down the world…" while it waits), then the house's story. The speed timer and "+1" go through `session.run` and open a moment drawer when the clock stops. A council drawer: elders and their leanings, each course with who favours it and how many elders would resent it; order a course or leave it to the council. The House tab: "The World Scroll" (folded), "Lately in the House", "The Head's Orders" (next council, mortal kin, heir). The Until modal: "Until Something Needs the Head". Settings: "Stop at Moments".
+- `src/ui/types.ts`: `AdvanceCondition` has `'moment'`, `AdvanceResult.moment`, `UiSettings.pauseAtMoments`. `src/ui/storage.ts`: `pauseAtMoments` defaults to on.
+- `src/ui/build.mjs`: also compiles `src/ai/scroll.ts`.
+- `tests/ui/ui.test.ts`: the settings expectations include `pauseAtMoments`.
+- Checked in Chromium: scroll, story, entering the world; the clock stopping at a death and at the council; the council drawer; the House tab's orders. No console errors.
+
+Not done on screen yet, if you want them (`docs/17` §5): the treasure order (`session.orderTreasure` works; nothing shows it), and choosing stops kind by kind (`data/content/moments.json` has each kind's default).
+
 ## 4. Open Items / Next Steps
 
 - **Capacitor Android native shell (`android/`):** `capacitor.config.json` is ready and `npm run ui:build` produces the complete offline web root in `build/app/`. Adding `@capacitor/core`, `@capacitor/cli`, and `@capacitor/android` to `package.json` awaits owner approval for new dependencies (`AGENTS.md`).

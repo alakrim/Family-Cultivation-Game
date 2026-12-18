@@ -77,3 +77,14 @@ Two points the review called bugs are choices for you, not bugs.
 |---|---|---|---|
 | 28 | Saves are now compressed: about 0.5 million characters at year 100, 1.4 million at year 300. The app keeps them in the browser's storage, which holds about 5 million per site: about ten saves early, three late. Move saves to IndexedDB (no new dependency, far more room) or to the phone's files (a Capacitor plugin, a new dependency)? | `ui-notes`, `engine-notes` R8 | IndexedDB, when the screens worker next touches saves |
 
+## The gameplay loop (18 Dec)
+
+Answered on 18 Dec: the player is the head; the scroll is written by the language model with the template as fallback; the world runs and stops at moments (`17` §6).
+
+| # | Question | From | My suggestion |
+|---|---|---|---|
+| 29 | Small starting houses: `start.minMembers` is 4, and 2 of 6 starting houses ended within 30 years when the council decided. Raise the minimum? | `17` §6 Q1 | 15 |
+| 30 | When the player's house ends, what next? Today the app follows the first surviving house | `17` §6 Q2 | The house's last chapter, then follow the house a survivor joined, or a new world |
+| 31 | A hated head: 22 overrulings in 30 years raised dissent from 2 to 34 but brought no coup. Should elders strike sooner? | `17` §6 Q3 | Look at it with the minds work; try a lower coup threshold in the dashboard |
+| 32 | Battles stop the clock 12.7 times per 30 years, in bursts during wars. Stop only for battles that take a county or kill one of ours with roots? | `17` §6 Q4 | Yes |
+| 33 | A scroll written by the template because there was no key: should the model rewrite it once, later, on the player's request? | `17` §6 Q5 | Yes |

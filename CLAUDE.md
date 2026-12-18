@@ -49,6 +49,8 @@ npm run rivals         # what councils believe of rival experts, from news (docs
 npm run smoothness     # how evenly a year's work is spread over its ticks (docs/05 §1.1)
 npm run bonds          # acquaintances, friends, rivals; what members feel for leaders (docs/14)
 npm run masters        # masters and disciples, sworn kin, rivals from contests (docs/14 §4.3)
+npm run scroll         # what a starting house knows, and its world scroll (docs/17 §2)
+npm run head           # moments per year; what overruling the council costs (docs/17 §3–4)
 npm run engine:golden -- --check   # which year and part first differs; --update after a change made on purpose (docs/11)
 npm run ai:check       # does the language model answer? keys in .env (docs/10)
 npm run app:apk        # build the Android debug APK (docs/16 §4: JDK 21, Android SDK 36)
