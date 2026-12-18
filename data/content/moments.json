@@ -1,0 +1,99 @@
+{
+ "about": "Moments that concern a house, for the head's seat (src/sim/moments.ts, docs/17 §4): what each is called, how much it weighs (1 a note, 2 worth stopping for, 3 grave), and whether it stops the clock by default. The player can change which stop it in the app. Plain words; {x} are filled in by the code.",
+ "kinds": {
+  "council": {
+   "title": "The council meets",
+   "weight": 2,
+   "pause": true
+  },
+  "death": {
+   "title": "A death in the house",
+   "weight": 2,
+   "pause": true
+  },
+  "death.mortal": {
+   "title": "A death in the house",
+   "weight": 1,
+   "pause": false
+  },
+  "death.head": {
+   "title": "The head is dead",
+   "weight": 3,
+   "pause": true
+  },
+  "succession": {
+   "title": "A new head",
+   "weight": 3,
+   "pause": true
+  },
+  "birth": {
+   "title": "A child with roots",
+   "weight": 2,
+   "pause": true
+  },
+  "breakthrough": {
+   "title": "A breakthrough",
+   "weight": 1,
+   "pause": false
+  },
+  "breakthrough.great": {
+   "title": "A great breakthrough",
+   "weight": 2,
+   "pause": true
+  },
+  "war": {
+   "title": "War",
+   "weight": 3,
+   "pause": true
+  },
+  "battle": {
+   "title": "Battle",
+   "weight": 2,
+   "pause": true
+  },
+  "land": {
+   "title": "Land changes hands",
+   "weight": 2,
+   "pause": true
+  },
+  "plot": {
+   "title": "A plot",
+   "weight": 3,
+   "pause": true
+  },
+  "peace": {
+   "title": "Peace",
+   "weight": 2,
+   "pause": true
+  },
+  "refused": {
+   "title": "An offer refused",
+   "weight": 1,
+   "pause": false
+  },
+  "bond": {
+   "title": "A bond between houses",
+   "weight": 1,
+   "pause": false
+  },
+  "schism": {
+   "title": "The house splits",
+   "weight": 3,
+   "pause": true
+  },
+  "expert": {
+   "title": "A strong stranger nearby",
+   "weight": 2,
+   "pause": true
+  },
+  "house": {
+   "title": "In the house",
+   "weight": 1,
+   "pause": false
+  }
+ },
+ "texts": {
+  "council": "The council of {house} meets. {head} may order its course, or let it decide.",
+  "council.away": "The council of {house} meets, and its head is away: {head} sits in their seat."
+ }
+}

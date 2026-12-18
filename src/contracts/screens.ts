@@ -231,3 +231,26 @@ export interface HeadOrders {
   mortalsPerCounty: number | null;
   mortalsByTemperament: number; // what the head would keep, left to themself
 }
+
+// ------------------------------------------------------------ moments (version 3)
+
+export type MomentKind =
+  | 'council' | 'death' | 'death.mortal' | 'death.head' | 'succession' | 'birth' | 'breakthrough' | 'breakthrough.great'
+  | 'war' | 'battle' | 'land' | 'plot' | 'peace' | 'refused' | 'bond' | 'schism' | 'expert' | 'house';
+
+/**
+ * Something that concerns the house, for its head (docs/17 §4): its own events, which it knows
+ * as they happen, and what it hears. `pause`: whether it stops the clock by default.
+ */
+export interface Moment {
+  id: string; // stable: kind, tick and source
+  kind: MomentKind;
+  title: string;
+  text: string; // as the house knows it
+  year: number;
+  people: number[];
+  houses: number[];
+  county: number | null;
+  weight: 1 | 2 | 3;
+  pause: boolean;
+}

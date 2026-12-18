@@ -4,13 +4,17 @@
 // - Never reads `w.people`, `w.factions`, `w.counties`, `w.chronicle`, `w.laws`, or `w.treasures`.
 // - All people, house, map and rumour data come strictly from `src/sim/views.ts` and `src/sim/projection.ts`.
 // - Never mutates world state directly; stepping goes through `step()`, persistence through `saveWorld`/`loadWorld`.
-// - Leaves `isPlayer` untouched until simulation player acts (docs/14 B5) exist.
+// - The player acts only as their house's head, through `src/sim/head.ts` (docs/17 §3): orders a
+//   head may give, carried out by the simulation's own rules. `isPlayer` is left untouched.
+// - Moments that concern the house come from `src/sim/moments.ts` (docs/17 §4).
 
 import type { Geography } from '../contracts/map.ts';
-import type { HouseStory, HouseView, PersonView, WorldScroll } from '../contracts/screens.ts';
+import type { CouncilOption, CouncilView, HeadOrders, HouseStory, HouseView, Moment, PersonCard, PersonView, WorldScroll } from '../contracts/screens.ts';
 import { houseStory, prehistory, startingHouse, startYears } from '../sim/start.ts';
 import { worldScroll } from '../sim/scroll.ts';
 import { writeScroll } from '../ai/scroll.ts';
+import { councilView, headOrders, heirCandidates, orderCourse, orderHeir, orderMortals, orderTreasure } from '../sim/head.ts';
+import { councilMoment, markNow, momentsSince, type MomentMark } from '../sim/moments.ts';
 import { createMapWorld } from '../map/adapter.ts';
 import { step, XUN_PER_YEAR } from '../sim/step.ts';
 import { DEFAULT_SIM_TUNING, type Tuning } from '../sim/tuning.ts';
@@ -78,6 +82,12 @@ export class GameSession {
   private cachedSnapshot: GameSnapshot | null = null;
   private voiceSession: VoiceSession;
   private readonly tuning: Tuning;
+  /** Where the moments were last read to. */
+  private mark: MomentMark | null = null;
+  /** The tick on which the head was last asked about the council: it is not asked twice. */
+  private councilAsked = -1;
+  /** What concerned the house lately, newest last (kept for the screens; not saved). */
+  private recent: Moment[] = [];
 
   constructor(T: Tuning = DEFAULT_SIM_TUNING) {
     this.tuning = T;
@@ -112,6 +122,7 @@ export class GameSession {
     const houses = listActiveHouses(w, this.tuning);
     const chosen = houses.find((h) => h.id === houseId) ?? houses[0];
     this.world = w;
+    this.resetMoments();
     this.viewerHouseId = chosen ? chosen.id : 0;
     this.voiceSession = createVoiceSession(this.tuning);
     this.cachedSnapshot = null;
@@ -134,6 +145,7 @@ export class GameSession {
     }
     const house = startingHouse(w, this.tuning);
     this.world = w;
+    this.resetMoments();
     this.viewerHouseId = house >= 0 ? house : 0;
     this.voiceSession = createVoiceSession(this.tuning);
     this.cachedSnapshot = null;
@@ -177,6 +189,99 @@ export class GameSession {
     return this.snapshot();
   }
 
+  private resetMoments(): void {
+    this.mark = this.world ? markNow(this.world) : null;
+    this.councilAsked = -1;
+    this.recent = [];
+  }
+
+  /** What concerned the house lately, newest first. */
+  recentMoments(): Moment[] {
+    return [...this.recent].reverse();
+  }
+
+  /**
+   * Run up to `count` xuns, stopping at the first moment that `stops` (by default, those that stop
+   * the clock). The council's moment comes before its xun is run, so the head can order its course;
+   * once asked (`councilAnswered`), the next run goes on through it. Everything else comes after
+   * the xun in which it happened.
+   */
+  run(count: number, stops: (m: Moment) => boolean = (m) => m.pause): { snap: GameSnapshot | null; moments: Moment[]; stopped: Moment | null; ticks: number } {
+    const w = this.world;
+    if (!w) return { snap: null, moments: [], stopped: null, ticks: 0 };
+    this.mark ??= markNow(w);
+    const seen: Moment[] = [];
+    let ticks = 0;
+    for (let i = 0; i < Math.max(0, Math.floor(count)); i++) {
+      if (this.councilAsked !== w.tick) {
+        const c = councilMoment(w, this.viewerHouseId, this.tuning);
+        if (c && stops(c)) {
+          this.cachedSnapshot = null;
+          return { snap: this.snapshot(), moments: seen, stopped: c, ticks };
+        }
+      }
+      step(w, this.tuning);
+      ticks++;
+      const now = momentsSince(w, this.viewerHouseId, this.mark, this.tuning);
+      this.mark = markNow(w);
+      if (now.length) {
+        seen.push(...now);
+        this.recent.push(...now);
+        if (this.recent.length > 60) this.recent.splice(0, this.recent.length - 60);
+        const stop = now.find(stops);
+        if (stop) {
+          this.cachedSnapshot = null;
+          return { snap: this.snapshot(), moments: seen, stopped: stop, ticks };
+        }
+      }
+    }
+    this.cachedSnapshot = null;
+    return { snap: this.snapshot(), moments: seen, stopped: null, ticks };
+  }
+
+  /** The head has been asked about this council: the next run goes on through it. */
+  councilAnswered(): void {
+    if (this.world) this.councilAsked = this.world.tick;
+  }
+
+  // ------------------------------------------------------------ the head's seat (docs/17 §3)
+
+  /** Our council as its head sees it before it meets. */
+  council(): CouncilView | null {
+    return this.world ? councilView(this.world, this.viewerHouseId, this.tuning) : null;
+  }
+
+  /** The head's orders as they stand. */
+  orders(): HeadOrders | null {
+    return this.world ? headOrders(this.world, this.viewerHouseId, this.tuning) : null;
+  }
+
+  /** Order the next council's course (one of its options), or null to let it decide. */
+  orderCourse(option: Pick<CouncilOption, 'kind' | 'target'> | null): boolean {
+    return !!this.world && orderCourse(this.world, this.viewerHouseId, option ? { kind: option.kind, target: option.target } : null, this.tuning);
+  }
+
+  orderHeir(person: number | null): boolean {
+    const ok = !!this.world && orderHeir(this.world, this.viewerHouseId, person, this.tuning);
+    if (ok) this.cachedSnapshot = null;
+    return ok;
+  }
+
+  orderTreasure(person: number | null): boolean {
+    return !!this.world && orderTreasure(this.world, this.viewerHouseId, person);
+  }
+
+  orderMortals(perCounty: number | null): boolean {
+    return !!this.world && orderMortals(this.world, this.viewerHouseId, perCounty, this.tuning);
+  }
+
+  /** Our people the head could name heir now. */
+  heirCandidates(): PersonCard[] {
+    if (!this.world) return [];
+    const ids = new Set(heirCandidates(this.world, this.viewerHouseId, this.tuning));
+    return rosterOf(this.world, this.viewerHouseId, this.tuning).filter((c) => ids.has(c.id));
+  }
+
   /** Advance the simulation by one deterministic xun (10 days). */
   stepOne(): GameSnapshot | null {
     if (!this.world) return null;
@@ -203,6 +308,10 @@ export class GameSession {
     if (cond === 'xun') {
       this.stepOne();
       return { ticksAdvanced: 1, matched: true, reason: 'Advanced 1 xun.' };
+    }
+    if (cond === 'moment') {
+      const r = this.run(Math.max(1, maxTicks));
+      return { ticksAdvanced: r.ticks, matched: !!r.stopped, reason: r.stopped ? r.stopped.text : `Advanced ${r.ticks} xuns; nothing called for the head.`, moment: r.stopped ?? undefined };
     }
 
     const startSnap = this.snapshot()!;
@@ -407,6 +516,7 @@ export class GameSession {
       houseId = active[0]?.id ?? 0;
     }
     this.world = loaded;
+    this.resetMoments();
     this.viewerHouseId = houseId;
     this.voiceSession = createVoiceSession(this.tuning);
     this.cachedSnapshot = null;

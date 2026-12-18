@@ -21,6 +21,7 @@ export const DEFAULT_UI_SETTINGS: UiSettings = {
   theme: 'day',
   reducedMotion: false,
   voiceMode: 'template',
+  pauseAtMoments: true,
 };
 
 export function createMemoryStorage(): StorageLike {
@@ -48,6 +49,7 @@ export function loadSettings(store: StorageLike = defaultBrowserStorage()): UiSe
       theme: parsed.theme === 'night' ? 'night' : 'day',
       reducedMotion: Boolean(parsed.reducedMotion),
       voiceMode: parsed.voiceMode === 'model' ? 'model' : 'template',
+      pauseAtMoments: parsed.pauseAtMoments !== false,
     };
   } catch {
     return { ...DEFAULT_UI_SETTINGS };

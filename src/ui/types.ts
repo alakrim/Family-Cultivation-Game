@@ -2,19 +2,21 @@
 // Erasable TypeScript only: runs natively in Node 22 and strips cleanly for browser/Capacitor.
 
 import type { HeardItem, MapProjection } from '../contracts/map.ts';
-import type { HouseView, PersonCard } from '../contracts/screens.ts';
+import type { HouseView, Moment, PersonCard } from '../contracts/screens.ts';
 
 export type ScrollTheme = 'day' | 'night';
 export type ScreenName = 'menu' | 'new' | 'story' | 'game';
 export type TabName = 'map' | 'house' | 'people' | 'houses' | 'word';
 export type SimSpeed = 0 | 1 | 2 | 3;
 export type VoiceMode = 'template' | 'model';
-export type AdvanceCondition = 'xun' | 'year' | 'omen' | 'word' | 'breakthrough';
+export type AdvanceCondition = 'xun' | 'year' | 'omen' | 'word' | 'breakthrough' | 'moment';
 
 export interface UiSettings {
   theme: ScrollTheme;
   reducedMotion: boolean;
   voiceMode: VoiceMode;
+  /** Stop the clock when something needs the head (docs/17 §4). */
+  pauseAtMoments: boolean;
 }
 
 export interface SaveSlotMeta {
@@ -65,6 +67,8 @@ export interface AdvanceResult {
   ticksAdvanced: number;
   matched: boolean;
   reason: string;
+  /** For 'moment': the moment that stopped the clock. */
+  moment?: Moment;
 }
 
 export interface SeedPreview {

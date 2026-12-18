@@ -5,7 +5,7 @@
 // Never mutates simulation state; never passes `Math.random()` into the world.
 
 import type { HeardItem, MapEvent } from '../contracts/map.ts';
-import type { HouseStory, HouseView, PersonCard, PersonView, TraitName, WorldScroll } from '../contracts/screens.ts';
+import type { CouncilView, HouseStory, HouseView, Moment, PersonCard, PersonView, TraitName, WorldScroll } from '../contracts/screens.ts';
 import type { Topic } from '../voice/types.ts';
 import {
   bandWord,
@@ -110,7 +110,11 @@ export class CultivationApp {
   private sessionEnv: Record<string, string | undefined> = {};
 
   // Active drawer / voice state
-  private drawerKind: null | 'person' | 'house' | 'word' | 'voice' | 'saves' | 'settings' | 'until' = null;
+  private drawerKind: null | 'person' | 'house' | 'word' | 'voice' | 'saves' | 'settings' | 'until' | 'moment' | 'council' = null;
+  /** The speed the clock ran at before a moment stopped it, to go on at after. */
+  private resumeSpeed: SimSpeed = 0;
+  /** Which moments stop the clock: those that do by default, unless the player turned stopping off. */
+  private readonly stops = (m: Moment): boolean => this.settings.pauseAtMoments && m.pause;
   private voiceSpeakerId: number | null = null;
   private voiceTopicKind: Topic['kind'] = 'self';
   private voiceAskerWords = '';
@@ -485,8 +489,9 @@ export class CultivationApp {
     });
     this.el('#btn-step-xun').addEventListener('click', () => {
       this.setSpeed(0);
-      this.session.stepOne();
+      const r = this.session.run(1, this.stops);
       this.onWorldAdvanced();
+      if (r.stopped) this.openMoment(r.stopped);
     });
     this.el('#btn-open-until').addEventListener('click', () => this.openUntilModal());
 
@@ -769,8 +774,13 @@ export class CultivationApp {
           this.setSpeed(0);
           return;
         }
-        this.session.stepMany(cfg.steps);
+        const r = this.session.run(cfg.steps, this.stops);
         this.onWorldAdvanced();
+        if (r.stopped) {
+          this.resumeSpeed = next;
+          this.setSpeed(0);
+          this.openMoment(r.stopped);
+        }
       }, cfg.ms);
     }
   }
@@ -1148,6 +1158,16 @@ export class CultivationApp {
         ${(this.session.storyOfHouse()?.lines ?? []).map((l) => `<p class="story-line">${escapeHtml(l)}</p>`).join('')}
       </div>
 
+      ${this.headOrdersHtml(h)}
+
+      ${(() => {
+        const recent = this.session.recentMoments().slice(0, 8);
+        return recent.length
+          ? `<div class="section-title">Lately in the House</div>
+      <div class="info-panel">${recent.map((m) => `<div class="meta-row"><span class="muted-line">Year ${m.year}</span><span>${escapeHtml(m.text)}</span></div>`).join('')}</div>`
+          : '';
+      })()}
+
       ${(() => {
         const sc = this.session.worldScrollOf();
         return sc
@@ -1197,10 +1217,11 @@ export class CultivationApp {
       </div>
 
       <div class="observer-note">
-        <strong>Observer Mode:</strong> You are following <em>${escapeHtml(h.name)}</em> as the world unfolds naturally. Direct house decrees will plug in once simulation player acts arrive.
+        <strong>The Head's Seat:</strong> You decide what the head of <em>${escapeHtml(h.name)}</em> decides: the council's course, the heir, who is kept. Others remember what you choose. When the head dies, you go on as the next.
       </div>
     `;
     this.bindInlineLinks(body);
+    this.bindHeadOrders(body);
   }
 
   // =========================================================================
@@ -1876,10 +1897,159 @@ export class CultivationApp {
   // =========================================================================
   // MODALS: ADVANCE UNTIL, SAVES, SETTINGS
   // =========================================================================
+  // =========================================================================
+  // MOMENTS AND THE HEAD'S SEAT (docs/17 §3–4)
+  // =========================================================================
+  /** The head's standing orders, for the House tab. */
+  private headOrdersHtml(h: HouseView): string {
+    const o = this.session.orders();
+    if (!o) return '';
+    const council = this.session.council();
+    const course = o.course ? council?.options.find((x) => x.kind === o.course!.kind && x.target === o.course!.target)?.label ?? null : null;
+    const heirs = h.succession === 'heir' ? this.session.heirCandidates() : [];
+    const rows: string[] = [];
+    rows.push(`<div class="meta-row"><span class="meta-key">Next Council</span><span>${council ? `in ${council.meets.inXuns} xun${council.meets.inXuns === 1 ? '' : 's'} · ${course ? `ordered: ${escapeHtml(course)}` : 'no order'}` : '—'} ${council ? '<button class="inline-link-chip" id="btn-open-council" type="button">See the council →</button>' : ''}</span></div>`);
+    if (h.kind === 'family') {
+      const n = o.mortalsPerCounty ?? o.mortalsByTemperament;
+      rows.push(`<div class="meta-row"><span class="meta-key">Mortal Kin Kept</span><span class="chip-inline-group">
+        <button class="inline-link-chip" data-mortals="-1" type="button">−</button>
+        <strong>${n}</strong> per county ${o.mortalsPerCounty === null ? '<span class="muted-line">(by the head\'s temperament)</span>' : `<button class="inline-link-chip" data-mortals="reset" type="button">As temperament would (${o.mortalsByTemperament})</button>`}
+        <button class="inline-link-chip" data-mortals="1" type="button">+</button></span></div>`);
+    }
+    if (heirs.length) {
+      rows.push(`<div class="meta-row"><span class="meta-key">Name an Heir</span><span class="chip-wrap">${heirs
+        .map((p) => `<button class="chip${o.heir === p.id ? ' active' : ''}" data-heir="${p.id}" type="button">${escapeHtml(p.name)}</button>`)
+        .join('')}${o.heir !== null ? '<button class="chip" data-heir="reset" type="button">Head\'s judgement</button>' : ''}</span></div>`);
+    }
+    return `<div class="section-title">The Head's Orders</div><div class="info-panel">${rows.join('')}</div>`;
+  }
+
+  private bindHeadOrders(body: HTMLElement): void {
+    body.querySelector('#btn-open-council')?.addEventListener('click', () => {
+      this.setSpeed(0);
+      this.resumeSpeed = 0;
+      this.openCouncil();
+    });
+    body.querySelectorAll<HTMLButtonElement>('[data-mortals]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const o = this.session.orders();
+        if (!o) return;
+        const v = btn.dataset.mortals!;
+        const now = o.mortalsPerCounty ?? o.mortalsByTemperament;
+        const ok = this.session.orderMortals(v === 'reset' ? null : Math.max(0, now + Number(v)));
+        if (!ok) this.showToast('The head is not at hand to order it.');
+        this.renderActiveTab();
+      });
+    });
+    body.querySelectorAll<HTMLButtonElement>('[data-heir]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const v = btn.dataset.heir!;
+        const ok = this.session.orderHeir(v === 'reset' ? null : Number(v));
+        this.showToast(ok ? (v === 'reset' ? 'The head will judge for themself.' : 'The head will name them heir at the year\'s turn.') : 'The head cannot name them now.');
+        this.renderActiveTab();
+      });
+    });
+  }
+
+  private openMoment(m: Moment): void {
+    if (m.kind === 'council') {
+      this.openCouncil();
+      return;
+    }
+    const weight = m.weight === 3 ? 'Grave' : m.weight === 2 ? 'Worth your attention' : 'A note';
+    const people = m.people
+      .map((id) => this.session.getPersonView(id))
+      .filter((p): p is PersonView => !!p)
+      .map((p) => `<button class="inline-link-chip" data-open-person="${p.id}" type="button">${escapeHtml(p.name)} →</button>`)
+      .join(' ');
+    const bodyHtml = `
+      <div class="info-panel stack-list">
+        <div class="muted-line">Year ${m.year} · ${escapeHtml(weight)}</div>
+        <p class="story-line">${escapeHtml(m.text)}</p>
+        ${people ? `<div class="chip-wrap">${people}</div>` : ''}
+      </div>
+      <div class="stack-list" style="margin-top:12px;">
+        <button class="btn-scroll" id="btn-moment-go" type="button"><span>${this.resumeSpeed ? 'Go On' : 'Close'}</span><span class="btn-sub-hint">${this.resumeSpeed ? 'The world runs on →' : ''}</span></button>
+      </div>
+    `;
+    this.openDrawer('moment', m.title, bodyHtml);
+    this.el('#drawer-sheet').querySelector('#btn-moment-go')?.addEventListener('click', () => this.goOn());
+  }
+
+  /** Close what the head was shown and let the clock run again at the speed it ran at. */
+  private goOn(): void {
+    this.closeDrawer();
+    const speed = this.resumeSpeed;
+    this.resumeSpeed = 0;
+    if (speed) this.setSpeed(speed);
+  }
+
+  private openCouncil(): void {
+    const v: CouncilView | null = this.session.council();
+    if (!v) {
+      this.session.councilAnswered();
+      this.goOn();
+      return;
+    }
+    const name = (id: number) => v.elders.find((e) => e.person.id === id)?.person.name ?? '';
+    const options = v.options
+      .map((o, i) => {
+        const tags = [
+          i === v.wouldChoose ? '<strong>the council leans here</strong>' : '',
+          o.favour.length ? `favoured by ${escapeHtml(o.favour.map(name).join(', '))}` : '',
+          o.resent.length ? `<span style="color:var(--seal);">${o.resent.length === v.elders.length ? 'every elder' : `${o.resent.length} of ${v.elders.length} elders`} would resent it</span>` : '',
+        ].filter(Boolean);
+        return v.canOrder
+          ? `<button class="btn-scroll" data-order="${i}" type="button"><span>${escapeHtml(o.label[0].toUpperCase() + o.label.slice(1))}${v.ordered === i ? ' · ordered' : ''}</span><span class="btn-sub-hint">${tags.join(' · ') || 'no elder favours it'}</span></button>`
+          : `<div class="meta-row"><span>${escapeHtml(o.label)}</span><span class="muted-line">${tags.join(' · ')}</span></div>`;
+      })
+      .join('');
+    const elders = v.elders
+      .map((e) => `<div class="meta-row"><span><button class="inline-link-chip" data-open-person="${e.person.id}" type="button">${escapeHtml(e.person.name)} →</button></span><span class="muted-line">${escapeHtml(formatRealm(e.person.realm).short)} · weight ${e.weight} · would ${escapeHtml(v.options[e.choice]?.label ?? '—')}</span></div>`)
+      .join('');
+    const bodyHtml = `
+      <div class="info-panel stack-list">
+        <div class="muted-line">Year ${v.meets.year} · ${v.head ? `${escapeHtml(v.head.name)} sits in the head's seat` : 'No one sits in the head\'s seat'}</div>
+        <p class="story-line">${
+          v.canOrder
+            ? 'Order the council\'s course, or let it decide. The head may overrule the elders; those overruled by much remember it.'
+            : 'The head is not at hand to order the course. The council decides for itself.'
+        }</p>
+      </div>
+      <div class="section-title">The Elders</div>
+      <div class="info-panel">${elders || '<span class="muted-line">No elders sit with the head.</span>'}</div>
+      <div class="section-title">Courses</div>
+      <div class="stack-list">${options}</div>
+      <div class="stack-list" style="margin-top:12px;">
+        <button class="btn-scroll" id="btn-council-free" type="button"><span>${v.canOrder ? 'Let the Council Decide' : 'Go On'}</span><span class="btn-sub-hint">Left to itself: ${escapeHtml(v.options[v.wouldChoose]?.label ?? '—')} →</span></button>
+      </div>
+    `;
+    this.openDrawer('council', 'The Council Meets', bodyHtml);
+    const sheet = this.el('#drawer-sheet');
+    sheet.querySelectorAll<HTMLButtonElement>('[data-order]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const o = v.options[Number(btn.dataset.order)];
+        if (!this.session.orderCourse(o)) {
+          this.showToast('The council cannot take that course now.');
+          return;
+        }
+        this.session.councilAnswered();
+        this.showToast(`You order: ${o.label}.`);
+        this.goOn();
+      });
+    });
+    sheet.querySelector('#btn-council-free')?.addEventListener('click', () => {
+      if (v.canOrder) this.session.orderCourse(null);
+      this.session.councilAnswered();
+      this.goOn();
+    });
+  }
+
   private openUntilModal(): void {
     this.setSpeed(0);
     const bodyHtml = `
       <div class="stack-list">
+        <button class="btn-scroll" data-until="moment" type="button"><span>Until Something Needs the Head</span><span class="btn-sub-hint">Council, death, war, word… up to 5 years →</span></button>
         <button class="btn-scroll" data-until="year" type="button"><span>Advance 1 Full Year</span><span class="btn-sub-hint">36 xuns →</span></button>
         <button class="btn-scroll" data-until="word" type="button"><span>Until Next Word Arrives</span><span class="btn-sub-hint">Report / Rumour →</span></button>
         <button class="btn-scroll" data-until="omen" type="button"><span>Until Next Omen</span><span class="btn-sub-hint">Great Sign / Clash →</span></button>
@@ -1895,7 +2065,10 @@ export class CultivationApp {
           const res = this.session.advanceUntil(cond);
           this.closeDrawer();
           this.onWorldAdvanced();
-          this.showToast(res.reason);
+          if (res.moment) {
+            this.resumeSpeed = 0;
+            this.openMoment(res.moment);
+          } else this.showToast(res.reason);
         });
       });
   }
@@ -2095,6 +2268,16 @@ export class CultivationApp {
 
           <div class="setting-row">
             <div>
+              <div class="serif" style="font-weight:700;">Stop at Moments</div>
+              <div class="muted-line">The clock stops when the council meets, someone dies, war comes, or word of a strong stranger arrives</div>
+            </div>
+            <button class="icon-back seed-roll-btn" id="btn-set-pause" type="button">${this.settings.pauseAtMoments ? 'On' : 'Off'}</button>
+          </div>
+
+          <div class="ink-divider"></div>
+
+          <div class="setting-row">
+            <div>
               <div class="serif" style="font-weight:700;">Character Voice</div>
               <div class="muted-line">Offline templates by default; AI voice only words simulation decisions</div>
             </div>
@@ -2127,6 +2310,11 @@ export class CultivationApp {
       this.settings.reducedMotion = !this.settings.reducedMotion;
       saveSettings(this.settings, this.store);
       this.applySettingsToDom();
+      this.openSettingsModal();
+    });
+    sheet.querySelector('#btn-set-pause')?.addEventListener('click', () => {
+      this.settings.pauseAtMoments = !this.settings.pauseAtMoments;
+      saveSettings(this.settings, this.store);
       this.openSettingsModal();
     });
     sheet.querySelector('#btn-set-voice')?.addEventListener('click', () => {

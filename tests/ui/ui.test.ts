@@ -170,10 +170,10 @@ test('Save/load round-trip works for both UI envelopes and raw engine saveWorld 
 
 test('Storage persists settings and save slots cleanly via injected memory store', () => {
   const store = createMemoryStorage();
-  assert.deepEqual(loadSettings(store), { theme: 'day', reducedMotion: false, voiceMode: 'template' });
+  assert.deepEqual(loadSettings(store), { theme: 'day', reducedMotion: false, voiceMode: 'template', pauseAtMoments: true });
 
-  saveSettings({ theme: 'night', reducedMotion: true, voiceMode: 'model' }, store);
-  assert.deepEqual(loadSettings(store), { theme: 'night', reducedMotion: true, voiceMode: 'model' });
+  saveSettings({ theme: 'night', reducedMotion: true, voiceMode: 'model', pauseAtMoments: false }, store);
+  assert.deepEqual(loadSettings(store), { theme: 'night', reducedMotion: true, voiceMode: 'model', pauseAtMoments: false });
 
   putSaveSlot(
     AUTOSAVE_SLOT_ID,
