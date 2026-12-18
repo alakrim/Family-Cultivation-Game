@@ -11,9 +11,9 @@
 // Erasable TypeScript only (no enums, namespaces or parameter properties): Node 22.18+ runs it
 // directly.
 
-import type { HeardItem, RelationKind } from './map.ts';
+import type { HeardItem, RelationKind, Relief, RiverSize } from './map.ts';
 
-export const SCREENS_VERSION = 2;
+export const SCREENS_VERSION = 3;
 
 /** Where what we know of something came from. */
 export type Source = 'own' | 'seen' | 'heard' | 'unknown';
@@ -119,4 +119,80 @@ export interface HouseStory {
   name: string;
   year: number; // the year it is told
   lines: string[]; // a few plain sentences, in order
+}
+
+// ------------------------------------------------------------ the world scroll (version 3)
+
+/** Someone great, as the house has heard of them. Strength is a realm's name as believed. */
+export interface ScrollFigure {
+  name: string | null; // null: the report named no one
+  house: string | null; // as heard; null: unknown
+  realm: string | null; // as believed; null: unknown or too far beyond to read
+  farBeyond: boolean; // seemed far beyond the one who saw them
+  certainty: number; // 0..100
+  year: number | null; // when it was heard, or when they are said to have died
+  place: string | null; // county, as heard
+  marks: string[]; // the names people give them, as far as the house knows them
+}
+
+/** A power the house has heard of, as it knows it. */
+export interface ScrollPower {
+  name: string;
+  kind: 'family' | 'sect' | 'mercenary';
+  seat: string | null; // county, if known
+  head: string | null; // if known
+  strongest: string | null; // realm name, as believed
+  farBeyond: boolean;
+  certainty: number; // of the strongest, 0..100
+  holds: number; // counties the house knows are theirs
+  relation: RelationKind | null; // with the house
+}
+
+/**
+ * What the house cannot settle. `kind` says which: 'contested' (reports disagree: `claims` holds
+ * them), 'farBeyond' (no one of theirs could read them), 'treasure' (a rare treasure is rumoured),
+ * 'unread' (a house whose strength they do not know), 'gone' (a house of which only the name is
+ * left), 'unnamed' (someone great died, and the report named no one), 'diedFar' (someone named
+ * died, and no one of theirs could tell how strong they were), 'summit' (the highest realm they
+ * have heard named).
+ */
+export interface ScrollMystery {
+  kind: 'contested' | 'farBeyond' | 'treasure' | 'unread' | 'gone' | 'unnamed' | 'diedFar' | 'summit';
+  subject: string; // a person, a house, an element, or a realm's name
+  place: string | null;
+  year: number | null;
+  certainty: number | null;
+  claims: string[];
+}
+
+/** The world as one house knows it, at the start of a game (src/sim/scroll.ts). Only what it knows. */
+export interface ScrollFacts {
+  house: string;
+  kind: 'family' | 'sect' | 'mercenary';
+  year: number;
+  home: { county: string; circuit: string; seated: boolean; land: string; relief: Relief; river: RiverSize; coastal: boolean; landmarks: string[] } | null; // seated: their seat; else where their people are
+  circuits: string[]; // circuits where they have walked, home first
+  walked: number; // counties their people have seen or know well
+  heardOf: number; // counties they know only by report
+  powers: ScrollPower[]; // others, strongest first as believed
+  strife: { a: string; b: string; kind: 'war' | 'alliance' }[]; // between others, as far as they can see
+  figures: ScrollFigure[]; // the greatest living they have heard of, strongest first
+  fallen: ScrollFigure[]; // the great they have heard died
+  mysteries: ScrollMystery[];
+}
+
+/** The scroll's words: a title and paragraphs. */
+export interface ScrollText {
+  title: string;
+  paragraphs: string[];
+}
+
+/** The scroll as kept with the world: written once, by the template or by a language model from the same facts. */
+export interface WorldScroll {
+  house: number;
+  year: number;
+  facts: ScrollFacts;
+  text: ScrollText;
+  by: 'model' | 'template';
+  fallbackReason?: string; // why the template was used when a model was asked
 }

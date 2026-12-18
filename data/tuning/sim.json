@@ -2837,6 +2837,71 @@
    "max": 3,
    "status": "placeholder"
   },
+  "scroll.powers": {
+   "label": "Most other powers named in the world scroll at the start",
+   "value": 5,
+   "min": 0,
+   "max": 12,
+   "status": "placeholder"
+  },
+  "scroll.figures": {
+   "label": "Most living great ones named in the world scroll",
+   "value": 4,
+   "min": 0,
+   "max": 10,
+   "status": "placeholder"
+  },
+  "scroll.fallen": {
+   "label": "Most dead great ones named in the world scroll",
+   "value": 3,
+   "min": 0,
+   "max": 10,
+   "status": "placeholder"
+  },
+  "scroll.figureRealm": {
+   "label": "The lowest realm, as believed, for someone to be named among the great in the world scroll",
+   "value": 3,
+   "min": 1,
+   "max": 6,
+   "status": "placeholder"
+  },
+  "scroll.mysteries": {
+   "label": "Most mysteries told in the world scroll",
+   "value": 5,
+   "min": 0,
+   "max": 12,
+   "status": "placeholder"
+  },
+  "scroll.perKind": {
+   "label": "Most mysteries of one kind in the world scroll",
+   "value": 2,
+   "min": 1,
+   "max": 6,
+   "status": "placeholder"
+  },
+  "scroll.landmarks": {
+   "label": "Most landmarks near the seat named in the world scroll",
+   "value": 2,
+   "min": 0,
+   "max": 6,
+   "status": "placeholder"
+  },
+  "scroll.sure": {
+   "label": "Certainty at or above which the world scroll tells a report as known, with no doubt added",
+   "value": 75,
+   "min": 50,
+   "max": 100,
+   "unit": "percent",
+   "status": "placeholder"
+  },
+  "scroll.doubt": {
+   "label": "Certainty below which the world scroll calls a report thin",
+   "value": 40,
+   "min": 0,
+   "max": 75,
+   "unit": "percent",
+   "status": "placeholder"
+  },
   "intel.watched": {
    "label": "Error in judging the strength and wealth of a faction we watch closely (± percent)",
    "value": 10,

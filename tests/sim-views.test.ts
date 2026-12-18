@@ -28,7 +28,7 @@ function world(): World {
 const someHouse = (w: World) => w.factions.find((f) => f.ended < 0 && members(w, f.id).length >= 5)!.id;
 
 test('the contract has a version', () => {
-  assert.equal(SCREENS_VERSION, 2);
+  assert.equal(SCREENS_VERSION, 3);
 });
 
 test('a house sees its own people as they are', () => {

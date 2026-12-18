@@ -30,6 +30,8 @@ export interface AiConfig {
   maxTokens: number;
   temperaturePercent: number;
   timeoutSeconds: number;
+  /** The world scroll's longer prose (src/ai/scroll.ts). */
+  scroll?: { maxTokens: number; temperaturePercent: number; timeoutSeconds: number };
 }
 
 export interface Message {

@@ -7,8 +7,10 @@
 // - Leaves `isPlayer` untouched until simulation player acts (docs/14 B5) exist.
 
 import type { Geography } from '../contracts/map.ts';
-import type { HouseStory, HouseView, PersonView } from '../contracts/screens.ts';
+import type { HouseStory, HouseView, PersonView, WorldScroll } from '../contracts/screens.ts';
 import { houseStory, prehistory, startingHouse, startYears } from '../sim/start.ts';
+import { worldScroll } from '../sim/scroll.ts';
+import { writeScroll } from '../ai/scroll.ts';
 import { createMapWorld } from '../map/adapter.ts';
 import { step, XUN_PER_YEAR } from '../sim/step.ts';
 import { DEFAULT_SIM_TUNING, type Tuning } from '../sim/tuning.ts';
@@ -121,7 +123,7 @@ export class GameSession {
    * then the seed decides which family they belong to, and that family's story is told.
    * Yields to the screen between years so it can show progress.
    */
-  async beginWorld(seedText: string, onYear?: (year: number, of: number) => void): Promise<{ snap: GameSnapshot; story: HouseStory | null }> {
+  async beginWorld(seedText: string, onYear?: (year: number, of: number) => void): Promise<{ snap: GameSnapshot; story: HouseStory | null; scroll: WorldScroll | null }> {
     const clean = seedText.trim() || randomSeedText();
     const w = createMapWorld(clean, { tuning: this.tuning });
     const of = startYears(this.tuning);
@@ -135,7 +137,29 @@ export class GameSession {
     this.viewerHouseId = house >= 0 ? house : 0;
     this.voiceSession = createVoiceSession(this.tuning);
     this.cachedSnapshot = null;
-    return { snap: this.snapshot()!, story: houseStory(w, this.viewerHouseId, this.tuning) };
+    const scroll = worldScroll(w, this.viewerHouseId, this.tuning);
+    if (scroll) w.writings = { ...w.writings, scroll };
+    return { snap: this.snapshot()!, story: houseStory(w, this.viewerHouseId, this.tuning), scroll };
+  }
+
+  /** The world scroll kept with this world (docs/17 §2): written at its start, or, for an older save, the template's words now. */
+  worldScrollOf(): WorldScroll | null {
+    if (!this.world) return null;
+    return this.world.writings?.scroll ?? worldScroll(this.world, this.viewerHouseId, this.tuning);
+  }
+
+  /**
+   * Have a language model write the world scroll from its facts, once per world. Keeps the model's
+   * words with the world if it keeps to the facts; otherwise the template's words stay, with the reason.
+   */
+  async writeWorldScroll(opts: { env?: Record<string, string | undefined>; fetch?: typeof fetch } = {}): Promise<WorldScroll | null> {
+    const w = this.world;
+    const kept = this.worldScrollOf();
+    if (!w || !kept || kept.by === 'model') return kept;
+    const written = await writeScroll(kept, { env: opts.env, fetch: opts.fetch });
+    if (this.world !== w) return written; // another world was loaded meanwhile
+    w.writings = { ...w.writings, scroll: written };
+    return written;
   }
 
   /** The followed house's story as it knows it, today. */

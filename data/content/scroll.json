@@ -1,0 +1,126 @@
+{
+ "about": "Words for the world scroll at the start of a game (src/sim/scroll.ts, docs/17): the world as one house knows it, before its own story. They say only what the house knows; they add no lore, places, people or cosmology. {x} are filled in by the code; {House} is {house} at the start of a sentence. Where a key holds a list, the seed picks one. 'the' is the article a house's name takes in a sentence: names ending in a word listed here take it.",
+ "the": [
+  "family",
+  "band",
+  "clan"
+ ],
+ "kinds": {
+  "family": "family",
+  "sect": "sect",
+  "mercenary": "mercenary band"
+ },
+ "land": {
+  "deep_ocean": "sea",
+  "shallow_water": "shallows",
+  "ice_sea": "frozen sea",
+  "beach": "shore",
+  "marsh": "marsh",
+  "grassland": "grassland",
+  "temperate_forest": "forest",
+  "taiga": "pine forest",
+  "tundra": "tundra",
+  "desert": "desert",
+  "jungle": "jungle",
+  "highland": "highland",
+  "alpine_rock": "bare rock",
+  "snow_peak": "snow",
+  "volcanic_ash": "ash"
+ },
+ "relief": [
+  "low",
+  "hill",
+  "mountain",
+  "high-peak"
+ ],
+ "river": [
+  "",
+  ", with streams running through it",
+  ", cut by a river",
+  ", on a great river"
+ ],
+ "certainty": {
+  "sure": "",
+  "fair": " by most accounts",
+  "thin": ", though the word is thin"
+ },
+ "relations": {
+  "war": "at war with them",
+  "feud": "at feud with them",
+  "alliance": "allied with them",
+  "vassal": "bound to them",
+  "marriage": "joined to them by marriage",
+  "truce": "under a truce with them",
+  "trade": "trading with them"
+ },
+ "titles": [
+  "The World in the Year {year}",
+  "The World as It Stands"
+ ],
+ "templates": {
+  "home": [
+   "In the year {year}, {house} keep their seat at {county}, in {circuit}. It is {relief} country of {land}{river}{coast}.",
+   "{House} hold their seat at {county}, in {circuit}, in the year {year}. Theirs is {relief} country of {land}{river}{coast}."
+  ],
+  "home.landless": "In the year {year}, {house} have no seat of their own; their people are at {county}, in {circuit}, {relief} country of {land}{river}{coast}.",
+  "home.none": "In the year {year}, {house} have neither seat nor home.",
+  "coast": ", where it meets the sea",
+  "landmarks": "Close by lie {list}.",
+  "reach": [
+   "Their people know {walked} well and have heard tell of {heardOf} more. Beyond that, the land is dark to them.",
+   "They know {walked} well and {heardOf} more by report. Past those, no word has come."
+  ],
+  "reach.circuits": "What they know lies in {list}.",
+  "powers.none": "They have heard of no other power.",
+  "powers.first": [
+   "Of the powers they have heard of, {name} stands highest in their reckoning: a {kind}{seat}{head}{strongest}.",
+   "By their own reckoning, the greatest power they know is {name}, a {kind}{seat}{head}{strongest}."
+  ],
+  "seat": " seated at {county}",
+  "head": ", led by {head}",
+  "strongest": ", whose strongest is held to be in {realm}{certainty}",
+  "strongest.far": ", whose strongest none of theirs could read",
+  "powers.rest": "After it come {list}.",
+  "power.item": "{name}{relation}",
+  "power.relation": " ({relation})",
+  "strife.war": "{a} and {b} are at war.",
+  "strife.alliance": "{a} and {b} stand allied.",
+  "figures.intro": [
+   "Of the living, these are the greatest names they know.",
+   "Some names are spoken more than others."
+  ],
+  "figures.none": "They know of no one great among the living outside their own walls.",
+  "figure": "{name}{house}, said to be in {realm}{certainty}{marks}.",
+  "figure.house": " of {house}",
+  "figure.marks": "; some call them {list}",
+  "fallen.intro": "Some of the great are gone.",
+  "fallen": "{name}{house}, held to be in {realm}, died{place} in year {year}{certainty}.",
+  "fallen.place": " at {place}",
+  "mysteries.intro": [
+   "And there is what they cannot settle.",
+   "Some things they cannot settle."
+  ],
+  "mystery.contested": "Some say {subject} is in {first}; others say {rest}.",
+  "mystery.farBeyond": "{subject}{place} is far beyond anyone of theirs who has seen them; how far, no one can say.",
+  "mystery.farBeyond.place": ", last heard of at {place},",
+  "mystery.treasure": "In year {year} word came of a {subject} treasure at {place}{certainty}; no one of theirs has seen it.",
+  "mystery.treasure.nowhere": "In year {year} word came of a {subject} treasure somewhere{certainty}; no one of theirs has seen it.",
+  "mystery.unread": "{subject} holds land they know of, yet none of theirs knows how strong it is.",
+  "mystery.gone": "Of {subject}, only the name is left.",
+  "mystery.unnamed": "In year {year} someone in {realm} died{place}, and no one could say who.",
+  "mystery.unnamed.far": "In year {year} someone died{place} who was far beyond the one who saw it, and no one could say who.",
+  "mystery.diedFar": "{subject} died{place} in year {year}; how strong they were, no one of theirs could tell.",
+  "mystery.summit": "The highest realm any of them has heard named is {subject}. Of anything above it, they have heard nothing.",
+  "close": [
+   "So the world stands in the year {year}, as {house} know it.",
+   "This is the world {house} wake to in the year {year}."
+  ],
+  "landmarks.one": "Close by lies {list}."
+ },
+ "nouns": {
+  "county": [
+   "county",
+   "counties"
+  ]
+ }
+}

@@ -5,7 +5,7 @@
 // Never mutates simulation state; never passes `Math.random()` into the world.
 
 import type { HeardItem, MapEvent } from '../contracts/map.ts';
-import type { HouseStory, HouseView, PersonCard, PersonView, TraitName } from '../contracts/screens.ts';
+import type { HouseStory, HouseView, PersonCard, PersonView, TraitName, WorldScroll } from '../contracts/screens.ts';
 import type { Topic } from '../voice/types.ts';
 import {
   bandWord,
@@ -678,16 +678,36 @@ export class CultivationApp {
       const { snap, story } = await this.session.beginWorld(seed, (year, of) => {
         this.el('#story-progress').textContent = `The world turns… year ${year} of ${of}`;
       });
-      this.renderStory(story, snap.seedLabel);
+      // First the world as the family knows it (docs/17 §2), then the family's own story.
+      let scroll = this.session.worldScrollOf();
+      const hasKey = Boolean(this.sessionEnv.OPENROUTER_API_KEY || this.sessionEnv.NANOGPT_API_KEY);
+      if (this.settings.voiceMode === 'model' && hasKey) {
+        this.el('#story-progress').textContent = 'A scribe sets down the world as your family knows it…';
+        scroll = await this.session.writeWorldScroll({ env: this.sessionEnv });
+      }
+      this.renderWorldScroll(scroll, snap.seedLabel);
       enter.disabled = false;
       enter.onclick = () => {
-        void this.autosaveNow();
-        this.enterLoadedWorld(snap);
-        this.showToast(`You are of ${snap.ownHouse?.name ?? 'your house'}.`);
+        this.renderStory(story, snap.seedLabel);
+        this.root.querySelector('#screen-story .scroll-body')?.scrollTo(0, 0);
+        enter.onclick = () => {
+          void this.autosaveNow();
+          this.enterLoadedWorld(snap);
+          this.showToast(`You are of ${snap.ownHouse?.name ?? 'your house'}.`);
+        };
       };
     } finally {
       this.beginning = false;
     }
+  }
+
+  /** The world scroll: the world as the family knows it, told before its own story. */
+  private renderWorldScroll(scroll: WorldScroll | null, seedLabel: string): void {
+    this.el('#story-title').textContent = scroll?.text.title ?? 'The World';
+    this.el('#story-progress').textContent = `Seed ${seedLabel} · as the ${scroll?.facts.house ?? 'family'} know it`;
+    this.el('#story-lines').innerHTML = (scroll?.text.paragraphs ?? []).map((l) => `<p class="story-line">${escapeHtml(l)}</p>`).join('');
+    this.el('#story-enter-title').textContent = scroll ? `Read on: the ${scroll.facts.house}` : 'Read on';
+    this.el('#story-enter-meta').textContent = scroll ? `Year ${scroll.year}` : '';
   }
 
   private renderStory(story: HouseStory | null, seedLabel: string): void {
@@ -1127,6 +1147,17 @@ export class CultivationApp {
       <div class="info-panel">
         ${(this.session.storyOfHouse()?.lines ?? []).map((l) => `<p class="story-line">${escapeHtml(l)}</p>`).join('')}
       </div>
+
+      ${(() => {
+        const sc = this.session.worldScrollOf();
+        return sc
+          ? `<div class="section-title">The World Scroll</div>
+      <details class="info-panel">
+        <summary class="serif" style="cursor:pointer;font-weight:700;">${escapeHtml(sc.text.title)} · Year ${sc.year}</summary>
+        ${sc.text.paragraphs.map((l) => `<p class="story-line">${escapeHtml(l)}</p>`).join('')}
+      </details>`
+          : '';
+      })()}
 
       <div class="section-title">Held Territory (${h.counties.length})</div>
       <div class="info-panel">
