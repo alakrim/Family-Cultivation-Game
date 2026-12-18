@@ -181,8 +181,16 @@ export interface Faction {
   heir?: number;
   /** While the leader has been away for years: who acts for them (the heir), or -1 if the elders decide alone. */
   standIn?: number;
-  /** Standing choices of the leader that override their temperament (a player's, or an experiment's). */
-  policy?: { mortalsPerCounty?: number };
+  /**
+   * Choices of the leader that override their temperament (a player's, or an experiment's): the
+   * head's will, given as orders (docs/17 §3). Carried out only while the leader is at hand.
+   * - mortalsPerCounty: how many mortal kin the household keeps per county (standing).
+   * - course: what the next council does; the head carries it over the elders, and those overruled
+   *   remember it. One council only.
+   * - heir: whom the head names heir under the 'heir' custom (standing, while they can be named).
+   * - treasureTo: who receives the next treasure of the store they can use (until given).
+   */
+  policy?: { mortalsPerCounty?: number; course?: { kind: DecisionOption['kind']; target: number }; heir?: number; treasureTo?: number };
   seat: number; // county id, -1 if landless
   stones: number; // spirit stones
   grain: number;
@@ -261,6 +269,8 @@ export interface Decision {
   votes: { person: number; weight: number; choice: string; scores: Record<string, number> }[];
   /** Who sat in the head's seat: the leader, one acting for them, or -1 if the elders decided alone. */
   head?: number;
+  /** The head carried their own order (policy.course) over the council. */
+  ordered?: boolean;
 }
 
 export interface ChronicleEvent {

@@ -430,8 +430,16 @@ function situation(w: World, T: Tuning, f: Faction, near: number[], targets: num
   return { own, losses, shortage: !!f.shortage, powers, prizes, threat: clamp(threat, 0, 10), unrest, best: mineForce.best, champion: champ ? champ.id : -1, fields, intel, experts, prior: known ? div(great * 100, known) : 0, here, cultivators, k: sight };
 }
 
-/** Run a council: every voice scores every option; the weighted sum decides. */
-export function decide(w: World, T: Tuning, f: Faction): Decision | null {
+/** A council's deliberation: every voice scores every option. Pure: it decides nothing and changes nothing. */
+export interface Deliberation {
+  options: DecisionOption[];
+  votes: Decision['votes'];
+  totals: number[]; // weighted, per option
+  chosen: number; // the option the weighted sum picks
+  head: Person | null; // who sits in the head's seat
+}
+
+export function deliberate(w: World, T: Tuning, f: Faction): Deliberation | null {
   const people = living(w, f.id);
   if (!people.length) return null;
   const sight = knowledgeOf(w, f.id, T, people.map((p) => p.county));
@@ -460,7 +468,35 @@ export function decide(w: World, T: Tuning, f: Faction): Decision | null {
   }
   let chosen = 0;
   for (let i = 1; i < opts.length; i++) if (totals[i] > totals[chosen]) chosen = i;
+  return { options: opts, votes, totals, chosen, head };
+}
+
+/** The head's order for this council, if they are the leader, at hand, and it is one of the council's options. */
+export function orderedOption(w: World, T: Tuning, f: Faction, head: Person | null, opts: DecisionOption[]): number {
+  const c = f.policy?.course;
+  if (!c || !head || head.id !== f.leader || absent(w, head)) return -1;
+  return opts.findIndex((o) => o.kind === c.kind && o.target === c.target);
+}
+
+/**
+ * Run a council: every voice scores every option, and the weighted sum decides; or the head
+ * carries their own order over it (docs/17 §3). Either way, those overruled by a wide margin
+ * hold it against the leader.
+ */
+export function decide(w: World, T: Tuning, f: Faction): Decision | null {
+  const council = deliberate(w, T, f);
+  if (!council) return null;
+  const { options: opts, votes, head } = council;
+  const order = orderedOption(w, T, f, head, opts);
+  if (f.policy?.course) delete f.policy.course; // one council only
+  const chosen = order >= 0 ? order : council.chosen;
+  if (order >= 0) {
+    const vote = votes.find((v) => v.person === head!.id);
+    if (vote) vote.choice = opts[order].label;
+    if (order !== council.chosen) w.stats['decision.overruled'] = (w.stats['decision.overruled'] ?? 0) + 1;
+  }
   const d: Decision = { year: w.year, term: div((w.tick % 36) * 2, 3), chosen: opts[chosen], votes, head: head ? head.id : -1 };
+  if (order >= 0) d.ordered = true;
   // Those overruled by a wide margin hold it against the leader.
   for (const v of votes) {
     if (v.person === f.leader || v.person === d.head) continue;
@@ -481,7 +517,7 @@ function why(w: World, f: Faction, d: Decision): string {
   const elders = d.votes.length - (leaderVote ? 1 : 0);
   // The council sums everyone's scores, so a choice can win without being anyone's first wish.
   const who = () => (head === f.leader ? `${LEADER_TITLE[f.kind]}, ${fullName(w.people[f.leader])}` : `${fullName(w.people[head])}, acting for ${LEADER_TITLE[f.kind]}`);
-  const lead = leaderVote ? `${who()}, ${leaderVote.choice === d.chosen.label ? 'wanted it' : `would rather ${leaderVote.choice}`}` : f.leader >= 0 ? `${LEADER_TITLE[f.kind]} being away, the elders decided` : 'no leader';
+  const lead = leaderVote ? `${who()}, ${d.ordered ? 'ordered it' : leaderVote.choice === d.chosen.label ? 'wanted it' : `would rather ${leaderVote.choice}`}` : f.leader >= 0 ? `${LEADER_TITLE[f.kind]} being away, the elders decided` : 'no leader';
   if (!elders) return lead;
   return `${lead}; ${against ? `${against} of ${elders} elders would rather have done something else` : 'the elders agreed'}`;
 }
@@ -669,7 +705,7 @@ export const decisionXun = (f: Faction) => (f.id * 7 + 3) % XUN_PER_YEAR;
 
 export function factionDecisions(w: World, T: Tuning, xun: number): void {
   for (const f of w.factions) {
-    if (f.ended >= 0 || decisionXun(f) !== xun || f.isPlayer) continue;
+    if (f.ended >= 0 || decisionXun(f) !== xun) continue;
     const d = decide(w, T, f);
     if (d) act(w, T, f, d);
   }
@@ -758,6 +794,9 @@ function nameHeir(w: World, T: Tuning, f: Faction, people: Person[]): void {
   // Naming an heir is a promise: the leader changes it only for someone clearly better.
   const current = pool.find((p) => p.id === f.heir);
   if (current && worth(heir) - worth(current) < t(T, 'heir.changeMargin')) heir = current;
+  // Unless the head has chosen for themself, whom they name (docs/17 §3).
+  const chosen = f.policy?.heir !== undefined && !absent(w, leader) ? pool.find((p) => p.id === f.policy!.heir) : undefined;
+  if (chosen) heir = chosen;
   const changed = heir.id !== f.heir;
   if (changed) record(w, 'heir.named', { people: [heir.id, leader.id], factions: [f.id], notability: f.kind === 'sect' ? 2 : 1 });
   f.heir = heir.id;
@@ -863,6 +902,11 @@ function challenge(w: World, T: Tuning, f: Faction, people: Person[]): void {
 export function mortalRoom(w: World, T: Tuning, f: Faction): number {
   const set = f.policy?.mortalsPerCounty;
   if (set !== undefined) return set;
+  return mercyRoom(w, T, f);
+}
+
+/** How many mortal kin per county the head would keep by their own temperament, whatever their orders say. */
+export function mercyRoom(w: World, T: Tuning, f: Faction): number {
   const head = w.people[f.leader];
   const mercy = div(200 - head.personality.ruthlessness - head.personality.greed, 2);
   const room = div(t(T, 'family.mortalsPerCountyMax') * mercy, 100);

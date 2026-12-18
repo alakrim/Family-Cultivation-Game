@@ -72,7 +72,7 @@ function roleIn(w: World, viewer: number, p: Person): Role | null {
 }
 
 /** A row for `p`, as `viewer` knows them. */
-function card(w: World, T: Tuning, viewer: number, p: Person): PersonCard {
+export function card(w: World, T: Tuning, viewer: number, p: Person): PersonCard {
   const ours = p.died < 0 && p.faction === viewer;
   // Close kin of ours, and our own dead, are known as they are.
   const kin = !ours && ((p.died >= 0 && p.faction === viewer) || kinOfOurs(w, viewer, p));

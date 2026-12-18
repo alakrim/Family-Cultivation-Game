@@ -196,3 +196,38 @@ export interface WorldScroll {
   by: 'model' | 'template';
   fallbackReason?: string; // why the template was used when a model was asked
 }
+
+// ------------------------------------------------------------ the head's seat (version 3)
+
+/** One course the council may take, and how the elders stand on it. */
+export interface CouncilOption {
+  kind: 'consolidate' | 'expand' | 'raid' | 'war' | 'peace' | 'ally' | 'recruit';
+  target: number; // county (expand) or house id; -1 if none
+  label: string;
+  favour: number[]; // elders whose first choice it is
+  resent: number[]; // elders who would hold it against the head if they ordered it over them
+}
+
+/**
+ * Our own council as its head sees it before it meets (docs/17 §3): the courses open to it, where
+ * each elder leans, what it would do left to itself, and the head's order if they gave one.
+ */
+export interface CouncilView {
+  house: number;
+  meets: { year: number; xun: number; inXuns: number }; // when it next meets
+  head: PersonCard | null; // who sits in the head's seat
+  canOrder: boolean; // the leader sits there and is at hand: they may order the course
+  elders: { person: PersonCard; weight: number; choice: number }[]; // choice: index into options
+  options: CouncilOption[];
+  wouldChoose: number; // what the council does left to itself, the head voting by temperament
+  ordered: number | null; // the head's order, if it is one of the options
+}
+
+/** The head's standing orders (docs/17 §3). Null: the head follows their own temperament. */
+export interface HeadOrders {
+  course: { kind: CouncilOption['kind']; target: number } | null;
+  heir: number | null;
+  treasureTo: number | null;
+  mortalsPerCounty: number | null;
+  mortalsByTemperament: number; // what the head would keep, left to themself
+}

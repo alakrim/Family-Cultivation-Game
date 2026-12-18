@@ -239,7 +239,10 @@ export function treasureYear(w: World, T: Tuning): void {
     const leader = actingHead(w, T, f) ?? (f.leader >= 0 ? w.people[f.leader] : null);
     const want = w.living.filter((q) => q.faction === f.id && q.method === tr.element && !q.journey && needsTreasure(w, T, q));
     if (!want.length || !leader) continue;
-    const to = want.find((q) => q.id === leader.id) ?? want.sort((a, b) => opinion(w, leader, b, T) - opinion(w, leader, a, T) || a.id - b.id)[0];
+    // The head's own choice, if they made one and are at hand (docs/17 §3); else themself, else the one they favour.
+    const chosen = f.policy?.treasureTo !== undefined && leader.id === f.leader ? want.find((q) => q.id === f.policy!.treasureTo) : undefined;
+    const to = chosen ?? want.find((q) => q.id === leader.id) ?? want.sort((a, b) => opinion(w, leader, b, T) - opinion(w, leader, a, T) || a.id - b.id)[0];
+    if (chosen) delete f.policy!.treasureTo;
     tr.holder = to.id;
     tr.keeper = -1;
     if (to.id !== leader.id) record(w, 'treasure.given', { people: [to.id, leader.id], factions: [f.id], x: tr.element, notability: 1 });
