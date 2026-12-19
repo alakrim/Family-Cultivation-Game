@@ -122,7 +122,71 @@ export interface HouseStory {
   title?: string; // a model's title for it
   by?: 'model' | 'template'; // who wrote the lines (template if left out)
   facts?: string[]; // the template's lines a model wrote from, kept when it wrote
+  ledger?: LedgerFacts; // the house's record as its own keeper of records knew it (docs/17 §2.4)
   fallbackReason?: string; // why the template was kept when a model was asked
+}
+
+/**
+ * The house's record as one of its own kept it (src/sim/ledger.ts, docs/17 §2.4): what a model
+ * may tell, in the voice of `writer`, slanted by what the writer felt. Every name, place, year and
+ * number a telling may use is here.
+ */
+export interface LedgerFacts {
+  house: string;
+  kind: 'family' | 'sect' | 'mercenary';
+  year: number;
+  seat: string | null; // null: no seat of its own
+  people: number;
+  counties: number;
+  founded: { year: number; by: string; splitFrom: string | null } | null; // null: before the record
+  heads: LedgerHead[]; // in order; the last is the present head
+  wars: LedgerWar[]; // by foe, the most fought first
+  marriedInto: { house: string; marriages: number }[]; // other houses its people married into
+  allies: string[];
+  splits: { year: number; by: string; founded: string }[]; // those who broke away from it
+  moments: { year: number; text: string }[]; // its great moments, as the chronicle tells them
+  strongest: { name: string; sex: 'man' | 'woman'; realm: string } | null;
+  now: { war: string[]; feud: string[] };
+  writer: LedgerWriter | null; // null: no one of the house to write it
+}
+
+export interface LedgerHead {
+  name: string;
+  sex: 'man' | 'woman';
+  from: number | null; // the year they took the seat; null: before the record
+  to: number | null; // the year they left it; null: they hold it now
+  came: string; // how they came to it: 'founded the house', 'named heir', 'chosen by the elders', 'seized it', ...
+  ended: string | null; // how it ended: 'died (illness)', 'overthrown', 'gave up the seat', 'beaten in a challenge', 'left the seat'; null: still head
+  realm: string | null;
+  marks: string[]; // what the house called them
+}
+
+export interface LedgerWar {
+  foe: string;
+  first: number; // year of the first declaration
+  last: number;
+  times: number; // declarations
+  won: number; // battles
+  lost: number;
+  fell: number; // of the house's people
+  took: number; // counties
+  gave: number;
+}
+
+/** Who kept the house's ledgers, and what slants their telling: a living person, real feelings. */
+export interface LedgerWriter {
+  name: string;
+  role: 'keeper of the records' | 'former head' | 'elder';
+  sex: 'man' | 'woman';
+  age: number;
+  bornInto: string | null; // the house they were born into; null: none (a mortal or wandering household)
+  married: { year: number; to: string; sex: 'man' | 'woman' } | null; // their marriage, if the record holds it
+  since: number | null; // the year they began keeping the record
+  realm: string | null;
+  marks: string[];
+  blood: boolean; // of the house's own blood (families), or married or taken in
+  admired: string[]; // people they held dear or in awe
+  resented: string[]; // people and houses they hold grudges against
 }
 
 // ------------------------------------------------------------ the world scroll (version 3)

@@ -2902,6 +2902,62 @@
    "unit": "percent",
    "status": "placeholder"
   },
+  "ledger.marks": {
+   "label": "Most words for what a person is called, in the house's ledger",
+   "value": 3,
+   "min": 0,
+   "max": 6,
+   "status": "placeholder"
+  },
+  "ledger.wars": {
+   "label": "Most foes the house's ledger tells of",
+   "value": 4,
+   "min": 0,
+   "max": 10,
+   "status": "placeholder"
+  },
+  "ledger.marriages": {
+   "label": "Most houses the ledger names as married into",
+   "value": 4,
+   "min": 0,
+   "max": 10,
+   "status": "placeholder"
+  },
+  "ledger.moments": {
+   "label": "Most great moments the ledger tells",
+   "value": 6,
+   "min": 0,
+   "max": 12,
+   "status": "placeholder"
+  },
+  "ledger.admireAbove": {
+   "label": "Affection and respect together at which the ledger's writer holds someone dear",
+   "value": 60,
+   "min": 0,
+   "max": 200,
+   "status": "placeholder"
+  },
+  "ledger.admired": {
+   "label": "Most people the ledger's writer is said to hold dear",
+   "value": 3,
+   "min": 0,
+   "max": 6,
+   "status": "placeholder"
+  },
+  "ledger.resentAbove": {
+   "label": "Grievance at which the ledger's writer holds a grudge against a person or house",
+   "value": 30,
+   "min": 1,
+   "max": 300,
+   "status": "placeholder"
+  },
+  "ledger.resented": {
+   "label": "Most people and houses the ledger's writer is said to resent",
+   "value": 3,
+   "min": 0,
+   "max": 6,
+   "status": "placeholder"
+  },
   "intel.watched": {
    "label": "Error in judging the strength and wealth of a faction we watch closely (± percent)",
    "value": 10,

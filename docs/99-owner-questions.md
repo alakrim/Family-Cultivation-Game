@@ -88,6 +88,7 @@ Answered on 18 Dec: the player is the head; the scroll is written by the languag
 | 31 | A hated head: 22 overrulings in 30 years raised dissent from 2 to 34 but brought no coup. Should elders strike sooner? | `17` §6 Q3 | Look at it with the minds work; try a lower coup threshold in the dashboard |
 | 32 | Battles stop the clock 12.7 times per 30 years, in bursts during wars. Stop only for battles that take a county or kill one of ours with roots? | `17` §6 Q4 | Yes |
 | 33 | A scroll written by the template because there was no key: should the model rewrite it once, later, on the player's request? | `17` §6 Q5 | Yes |
+| 40 | The house's story in the keeper's voice needs the model. With no key it is the plain record. Write a short template in the keeper's voice too? | `17` §6 Q6 | Yes |
 
 ## Minds (19 Dec)
 

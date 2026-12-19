@@ -13,6 +13,7 @@ import { t, type Tuning, DEFAULT_SIM_TUNING } from './tuning.ts';
 import { fullName, members } from './people.ts';
 import { runYears } from './step.ts';
 import { relationKind } from './projection.ts';
+import { ledgerFacts } from './ledger.ts';
 import story from '../../data/content/story.json' with { type: 'json' };
 
 const KINDS: Record<string, string> = story.kinds;
@@ -166,5 +167,5 @@ export function houseStory(w: World, house: number, T: Tuning = DEFAULT_SIM_TUNI
   if (at.feud.length) lines.push(fill('now.feud', { list: listOf(at.feud) }));
   if (!at.war.length && !at.feud.length) lines.push(fill('now.calm', {}));
 
-  return { house, name: f.name, year: w.year, lines };
+  return { house, name: f.name, year: w.year, lines, ledger: ledgerFacts(w, house, T) ?? undefined };
 }

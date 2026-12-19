@@ -2,14 +2,24 @@
 // (story.ts). They use their own model and settings (data/ai.json "writing"), chosen by the
 // owner; what is left out there falls back to the dialogue's.
 
-import type { AiConfig, AskOptions, AskResult } from './client.ts';
+import type { AiConfig, AskOptions, AskResult, WritingConfig } from './client.ts';
+
+/** Which text is written: the world scroll, or the house's story with its own overrides. */
+export type WritingPart = 'scroll' | 'story';
+
+/** The writing settings for `part`: the story's overrides over the shared ones. */
+export function writingConfig(base: AiConfig, part: WritingPart = 'scroll'): WritingConfig {
+  const w: WritingConfig = base.writing ?? { maxTokens: 2400, temperaturePercent: 80, timeoutSeconds: 90 };
+  const { story, ...shared } = w;
+  return part === 'story' && story ? { ...shared, ...story } : shared;
+}
 
 /** Called with each answer a writer gets, for tools that count time and cost. */
 export type OnAsked = (r: AskResult) => void;
 
-/** The ask options for long prose, from `config.writing`. */
-export function writingOptions(base: AiConfig): Pick<AskOptions, 'config' | 'model' | 'models' | 'reasoningEffort' | 'maxTokens' | 'temperaturePercent' | 'extra'> {
-  const w = base.writing ?? { maxTokens: 2400, temperaturePercent: 80, timeoutSeconds: 90 };
+/** The ask options for long prose, from `config.writing` (and its `story` overrides for the story). */
+export function writingOptions(base: AiConfig, part: WritingPart = 'scroll'): Pick<AskOptions, 'config' | 'model' | 'models' | 'reasoningEffort' | 'maxTokens' | 'temperaturePercent' | 'extra'> {
+  const w = writingConfig(base, part);
   const effort = (id: 'openrouter' | 'nanogpt') => (w.reasoningEfforts?.[id] ? { reasoning: { effort: w.reasoningEfforts[id] } } : {});
   return {
     config: { ...base, timeoutSeconds: w.timeoutSeconds },
@@ -87,4 +97,4 @@ export function findStrangers(text: string, allowed: Set<string>, numbers: Set<s
 }
 
 /** How many times a writer asks when a reply strays from the facts. */
-export const triesOf = (base: AiConfig): number => Math.max(1, Math.min(5, base.writing?.tries ?? 1));
+export const triesOf = (base: AiConfig, part: WritingPart = 'scroll'): number => Math.max(1, Math.min(5, writingConfig(base, part).tries ?? 1));

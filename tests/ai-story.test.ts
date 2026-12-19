@@ -7,7 +7,8 @@ import assert from 'node:assert/strict';
 import { createWorld } from '../src/sim/world.ts';
 import { houseStory, prehistory, startingHouse } from '../src/sim/start.ts';
 import { worldScroll } from '../src/sim/scroll.ts';
-import { storyStrangers, writeStory } from '../src/ai/story.ts';
+import { LEDGER_SYSTEM, STORY_SYSTEM, storyPrompt, storyStrangers, writeStory } from '../src/ai/story.ts';
+import { writingConfig } from '../src/ai/writing.ts';
 import { writeScroll } from '../src/ai/scroll.ts';
 import { loadAiConfig } from '../src/ai/client.ts';
 import { DEFAULT_SIM_TUNING } from '../src/sim/tuning.ts';
@@ -23,8 +24,20 @@ function world() {
   return { w, h: startingHouse(w, T) };
 }
 
+/** A telling built from the ledger's own facts, as a keeper who kept to them would write it. */
+function faithfulLedger(s: HouseStory): string[] {
+  const l = s.ledger!;
+  const pad = ' it is set down here as it was, and the pages turn, and the house goes on with its work and its waiting.'.repeat(5);
+  const ps = [`I, ${l.writer!.name}, keep these pages for ${l.heads[l.heads.length - 1].name}.` + pad];
+  for (const h of l.heads) ps.push(`${h.name} ${h.came}${h.from !== null ? ` in ${h.from}` : ''}.` + pad);
+  for (const x of l.wars) ps.push(`Against ${x.foe}, we won ${x.won} battles and lost ${x.lost}.` + pad);
+  while (ps.length < 4) ps.push('So it was.' + pad);
+  return ps.slice(0, 10);
+}
+
 /** A chapter built from the record's own sentences, as a model that keeps to them would write. */
 function faithful(s: HouseStory): string[] {
+  if (s.ledger?.writer) return faithfulLedger(s);
   const pad = ' The house remembers, and the seasons turn over its roofs, and its people go about their work.'.repeat(3);
   return [s.lines.slice(0, 3).join(' ') + pad, s.lines.slice(3).join(' ') + pad, `So the ${s.name} stand in the year ${s.year}.` + pad];
 }
@@ -51,8 +64,55 @@ test('the writing settings are the owner\'s choice: Kimi K3.1 Pro, routed by pri
   const provider = sent[0].body.provider as { sort: string; quantizations: string[] };
   assert.equal(provider.sort, 'price');
   assert.ok(provider.quantizations.includes('mxfp4') && !provider.quantizations.includes('fp4'), 'no endpoint below the maker\'s own precision');
-  assert.equal(sent[0].body.max_tokens, config.writing!.maxTokens);
-  assert.deepEqual(sent[0].body.reasoning, { effort: config.writing!.reasoningEffort });
+  // The house's story is longer and dearer than the scroll: its own budget and a little thinking.
+  const own = writingConfig(config, 'story');
+  assert.equal(sent[0].body.max_tokens, own.maxTokens);
+  assert.ok(own.maxTokens >= config.writing!.maxTokens);
+  assert.deepEqual(sent[0].body.reasoning, { effort: own.reasoningEffort });
+  assert.equal(writingConfig(config, 'scroll').maxTokens, config.writing!.maxTokens, 'the scroll keeps the shared settings');
+});
+
+test('the house\'s story is told in the voice of the one who kept its ledgers', async () => {
+  const { w, h } = world();
+  const story = houseStory(w, h, T)!;
+  const l = story.ledger!;
+  assert.ok(l && l.writer, 'a house with grown members has someone to write it');
+  assert.equal(l.heads[l.heads.length - 1].name, l.heads.length ? l.heads[l.heads.length - 1].name : '');
+  const { f, sent } = recordingFetch({ title: `The Pages of ${l.writer!.name}`, paragraphs: faithful(story) });
+  const r = await writeStory(story, { env: KEYS, config, fetch: f });
+  const messages = sent[0].body.messages as { role: string; content: string }[];
+  assert.equal(messages[0].content, LEDGER_SYSTEM);
+  const asked = JSON.parse(messages[1].content);
+  assert.equal(asked.writer.name, l.writer!.name);
+  assert.equal(asked.record.house, l.house);
+  assert.equal(asked.record.writer, undefined, 'the writer is apart from the record');
+  assert.equal(r.by, 'model', r.fallbackReason);
+  assert.equal(r.title, `The Pages of ${l.writer!.name}`);
+  assert.deepEqual(r.ledger, l, 'the ledger stays with the story, for the byline');
+  // An older save's story has no ledger: it is told as a chapter, from its sentences.
+  const old: HouseStory = { ...story, ledger: undefined };
+  const { f: f2, sent: sent2 } = recordingFetch({ title: 'A House', paragraphs: faithful(old) });
+  const r2 = await writeStory(old, { env: KEYS, config, fetch: f2 });
+  assert.equal((sent2[0].body.messages as { content: string }[])[0].content, STORY_SYSTEM);
+  assert.equal(r2.by, 'model', r2.fallbackReason);
+});
+
+test('the ledger\'s guard: how long a head ruled is no invention; a name or number it does not hold is', () => {
+  const ledger = {
+    house: 'Lan family', kind: 'family' as const, year: 100, seat: 'Qinghe', people: 12, counties: 1,
+    founded: { year: 61, by: 'Lan Yu', splitFrom: null },
+    heads: [
+      { name: 'Lan Yu', sex: 'man' as const, from: 61, to: 67, came: 'founded the house', ended: 'died (illness)', realm: 'Qi Condensation', marks: [] },
+      { name: 'Lan Mei', sex: 'woman' as const, from: 67, to: null, came: 'succeeded', ended: null, realm: 'Foundation Establishment', marks: ['Cautious'] },
+    ],
+    wars: [{ foe: 'Pine Hall', first: 70, last: 80, times: 1, won: 3, lost: 5, fell: 2, took: 0, gave: 1 }],
+    marriedInto: [], allies: [], splits: [], moments: [], strongest: null, now: { war: [], feud: [] },
+    writer: { name: 'Gu Jie', role: 'keeper of the records' as const, sex: 'woman' as const, age: 40, bornInto: null, married: null, since: 92, realm: null, marks: [], blood: false, admired: ['Lan Mei'], resented: [] },
+  };
+  const story: HouseStory = { house: 1, name: 'Lan family', year: 100, lines: ['x'], ledger };
+  assert.ok(storyPrompt(story).includes('"writer"'));
+  assert.deepEqual(storyStrangers('Lan Yu held the house 6 years. Lan Mei has held it 33 years. I have kept these pages 8 years, and we stood 39 years.', story), []);
+  assert.deepEqual(storyStrangers('Lan Mei ruled 34 years beside Elder Shen.', story), ['34', 'Elder', 'Shen']);
 });
 
 test('NanoGPT is asked for the same model, without OpenRouter\'s routing', async () => {
@@ -82,7 +142,7 @@ test('a chapter that keeps to the record is kept, with the record beside it', as
   const { f } = recordingFetch({ title: 'The House in the Year', paragraphs: faithful(story) });
   const r = await writeStory(story, { env: KEYS, config, fetch: f });
   assert.equal(r.by, 'model', r.fallbackReason);
-  assert.equal(r.lines.length, 3);
+  assert.equal(r.lines.length, faithful(story).length);
   assert.deepEqual(r.facts, story.lines, 'the record is the simulation\'s, unchanged');
 });
 
@@ -92,7 +152,7 @@ test('a chapter that invents a person, a number or a spelled-out number is set a
   for (const [extra, odd] of [
     ['Elder Mo Tianyi came down from the north to guide them.', /Mo|Tianyi/],
     ['They had lived there for 9999 years.', /9999/],
-    ['Seventeen of them knelt at the gate.', /Seventeen/],
+    ['Ninety-one of them knelt at the gate.', /Ninety-one/],
   ] as [string, RegExp][]) {
     const paragraphs = faithful(story);
     paragraphs[1] += ` And so it was: ${extra}`;
@@ -122,7 +182,7 @@ test('the app writes both at the start, side by side, and the save keeps them', 
   const seen: string[] = [];
   const f = (async (_url: string, init: { body: string }) => {
     const body = JSON.parse(init.body) as { messages: { content: string }[] };
-    const isStory = body.messages[0].content.includes('the story of one house');
+    const isStory = body.messages[0].content === LEDGER_SYSTEM || body.messages[0].content === STORY_SYSTEM;
     seen.push(isStory ? 'story' : 'scroll');
     const story = s1.startingStoryOf()!;
     const scroll = s1.worldScrollOf()!;

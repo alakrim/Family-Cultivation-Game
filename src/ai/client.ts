@@ -49,6 +49,8 @@ export interface WritingConfig {
   timeoutSeconds: number;
   /** How many times to ask when a reply strays from the facts (1: once only). */
   tries?: number;
+  /** What the house's story does differently from the world scroll (a longer, dearer text). */
+  story?: Partial<Omit<WritingConfig, 'story'>>;
 }
 
 export interface Message {

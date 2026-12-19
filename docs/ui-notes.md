@@ -92,6 +92,8 @@ The owner asked for a gameplay loop and answered that the player is the head, th
 
 **19 Dec, at the owner's request (the house's story by the model, `docs/17` §2.4):** `src/ui/session.ts`: `beginWorld` keeps the house's story with the world (`w.writings.story`); `writeWorldWritings()` writes the scroll and the story side by side (it replaces `writeWorldScroll`); `startingStoryOf()`. `src/ui/app.ts`: Begin waits for both; the story screen uses the model's title if it gave one; the House tab has a folded "How It Began" when the model wrote it. `src/ui/build.mjs` also compiles `src/ai/story.ts` and `src/ai/writing.ts`. A question for the owner is open on whether the key should be remembered on the device (today it is kept in memory only, so it is entered again at each launch).
 
+**19 Dec, at the owner's request (the house's story in the voice of its keeper of records, `docs/17` §2.4):** `src/ui/app.ts`: a `storyByline()` helper shows "From the ledgers of {name}, {role}" above the house's story on the story screen and in "How It Began", when the model wrote it (`story.by === 'model'` and `story.ledger.writer`). Nothing else on screen changed. Checked in Chromium (no key: the plain record, no byline; no console errors).
+
 Not done on screen yet, if you want them (`docs/17` §5): the treasure order (`session.orderTreasure` works; nothing shows it), and choosing stops kind by kind (`data/content/moments.json` has each kind's default).
 
 ## 4. Open Items / Next Steps

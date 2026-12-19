@@ -1,6 +1,6 @@
 # 17. The gameplay loop: the scroll, the head's seat, and moments
 
-> **Status:** Design and build, 18–19 Dec. 19 Dec: the owner chose Kimi K3.1 Pro for the world scroll and the house's story; both are written by the model (§2.2, §2.4). The owner asked for "an engaging gameplay loop": when the world is made and the family chosen, "first, there's one scroll with the story of this world, written like a major fantasy novel, a few mysteries, legendary figures, etc. All from the POV of the family. And then it comes the family story. Aside from that, I need you to fill in the gaps." The owner then answered three questions: the player is **the head** of the house; the scroll is written by **the language model, with the template when there is no key or no connection**; and the world **runs and stops by itself** when something needs the head. All three are built (§2–§4). Numbers come from `npm run scroll` and `npm run head` (6 seeds, 30 years). The world runs exactly as before when no order is given: the golden hashes did not change.
+> **Status:** Design and build, 18–19 Dec. 19 Dec: the owner chose Kimi K3.1 Pro for the world scroll and the house's story; both are written by the model (§2.2, §2.4). The owner asked for "an engaging gameplay loop": when the world is made and the family chosen, "first, there's one scroll with the story of this world, written like a major fantasy novel, a few mysteries, legendary figures, etc. All from the POV of the family. And then it comes the family story. Aside from that, I need you to fill in the gaps." The owner then answered three questions: the player is **the head** of the house; the scroll is written by **the language model, with the template when there is no key or no connection**; and the world **runs and stops by itself** when something needs the head. All three are built (§2–§4). Later on 19 Dec the owner asked for the house's story to be biased, "through the hands of the previous generation who wrote the ledgers": it is now written in the voice of the house's keeper of records (§2.4). Numbers come from `npm run scroll` and `npm run head` (6 seeds, 30 years). The world runs exactly as before when no order is given: the golden hashes did not change.
 
 ## 1. The loop
 
@@ -76,9 +76,35 @@ The scroll is written once per world and kept in the save (`w.writings.scroll`, 
 
 The great living are almost all Foundation Establishment or Spirit Refinement: at year 100 that is as high as most houses can see. The higher realms appear as mysteries ("far beyond anyone of theirs"), not as names with a realm.
 
-### 2.4 The house's story, by the model
+### 2.4 The house's story: the ledgers of one of its own
 
-The house's story (`houseStory`, `src/sim/start.ts`) is a record: one plain sentence a fact. With AI Voice on and a key set, the model (`src/ai/story.ts`) tells the same record as a chapter, in the third person, ending with the present head. The guard is the scroll's: any name, place or number the record does not hold sends it back once, then the record's own sentences stay. The time between two of the record's years ("6 years later") is allowed. The record is kept beside the chapter (`facts`).
+The world scroll is neutral. The house's story is not: the player reads it through the hands of the generation before, who kept the house's ledgers. The owner asked for this (19 Dec), with a budget of 2–3 US cents for this text.
+
+**The facts** come from the simulation (`ledgerFacts`, `src/sim/ledger.ts`), kept with the story (`HouseStory.ledger`):
+
+| Part | What it holds |
+|---|---|
+| Heads | In order: how each came (succeeded, named heir, chosen by the elders, regent, married in, seized it, won a challenge…) and how each left (died, and of what; gave up the seat; overthrown; beaten in a challenge). Their realm, sex and marks. |
+| Wars | By foe: declarations, battles won and lost, the house's dead, counties taken and given. |
+| Marriages | The houses its people married into, and how often. |
+| The rest | How it began, splits, allies, wars and feuds now, its strongest, a few great moments. |
+
+**The writer** is a living member of the house, never its head:
+
+| Who | When |
+|---|---|
+| The last keeper of the records (the archivist, `knowledge.ts`) | Usually |
+| The head before the present one | If no keeper lives |
+| The eldest grown member | If neither does |
+
+The writer comes with their age, the house they were born into, their marriage, the year they began the record, whether they are of the blood, and their marks. What they feel slants the telling, and that comes from the simulation too:
+
+- **Admired:** heads and strong members for whom their affection and respect add up to `ledger.admireAbove` or more (`regard`, `bonds.ts`).
+- **Resented:** people and houses their resentment, contempt or memories of harm reach `ledger.resentAbove` (`data/tuning/sim.json`).
+
+**The telling.** With AI Voice on and a key set, the model (`src/ai/story.ts`) writes it in the first person as the writer, for the present head. The writer is partial in judgement, tone and emphasis, never in the facts. The guard is the scroll's: any name, place or number the ledger does not hold sends it back once, then the record's own sentences stay. These numbers are allowed though not written in the ledger: how long a head held the seat, how long the house has stood, how long the writer has kept the record, and how many heads, wars or marriages it lists. The app shows "From the ledgers of …" above it.
+
+A story with no ledger (a save from before this) is told as before: a chapter in the third person.
 
 Both texts are written side by side while the player waits ("A scribe sets down the world and your family…"), once per world, and kept in the save (`w.writings.scroll`, `w.writings.story`). The House tab shows them again under "How It Began" and "The World Scroll".
 
@@ -104,6 +130,17 @@ This tool calls the model and costs money. Six worlds, thinking off:
 | NanoGPT only (thinking low: it will not take it off) | 1.6 | 4 of 4 |
 
 OpenRouter holds back the most a call could cost while it runs. With 24 calls at once, the key's spending limit ran out and some calls were refused (402); the app makes two at a time, and `writing.maxTokens` is kept at 4,000.
+
+**The ledger voice** (`npm run writing -- 1 --story --from=N`, 19 Dec). The story has its own settings (`writing.story` in `data/ai.json`): thinking low, up to 6,000 tokens, temperature 0.85.
+
+| Seed | Writer | What slants it | Words | Seconds | US cents |
+|---|---|---|---|---|---|
+| Silent Pine | Gu Jiejie, keeper of the records | admires the head; not of the blood; cautious | 674 | 15 | 1.33 |
+| Gilded Crane | Han Yuan, keeper of the records | resents the founder, who still leads | 644 | 12 | 1.90 |
+| Moon Crane | Wei Xiao, keeper of the records, 163 years old | resents Sun Hall and Hou Zhu; vengeful, reclusive | 656 | 31 | 3.69 |
+| Silent Pine, final prompt | Gu Jiejie, now known as the head's wife | "I will not pretend to be impartial about my husband" | 767 | 20 | 2.50 |
+
+4 of 4 kept at the first ask. About **2.4 US cents** for the story; the price depends on which provider OpenRouter picks. Each read as a different person: dry and exact, cold toward the founder, unforgiving toward a house that took in a deserter. In the first try the model talked about its own rules ("I will not supply either from guesswork") and guessed sexes; the prompt now forbids the first, and the ledger gives each person's sex.
 
 ## 3. The head's seat
 
@@ -215,6 +252,7 @@ The loop is playable as it stands. These are the next pieces, in the order I sug
 | Who is the player? | The head of the house. When the head dies, the player goes on as the next head |
 | Who writes the scroll? | The language model from the house's facts only, with the template when there is no key or connection. Written once and kept |
 | How does time flow? | The world runs at the chosen speed and stops by itself at moments; "advance until" skips to the next |
+| How is each text told? | The world scroll: neutral. The house's story: biased, in the voice of the one who kept the house's ledgers, for 2–3 US cents (owner, 19 Dec; §2.4) |
 
 ### Questions
 
@@ -225,3 +263,4 @@ The loop is playable as it stands. These are the next pieces, in the order I sug
 | Q3 | **A hated head.** Overruling the elders 22 times in 30 years raised their dissent from 2 to 34 but brought no coup. Should the elders strike sooner? | Look at it with the minds work (`docs/15`); for now, a lower coup threshold for dissent is a tuning change you can try in the dashboard |
 | Q4 | **Battles stop the clock often in a war** (12.7 per 30 years on average, in bursts). Keep them all, or stop only for battles that take a county or kill one of ours with roots? | Stop only for those |
 | Q5 | **A scroll written by the template** (no key at the start): should the model rewrite it once, later, when a key is set? | Yes, once, from the facts kept with it, on the player's request |
+| Q6 | **The keeper's voice when the model is not asked.** With no key, the house's story is the plain record, not the keeper's. Write a template in the keeper's voice too (shorter, with the admired and resented named)? | Yes, a short one: the first thing a player reads should have a voice even offline |

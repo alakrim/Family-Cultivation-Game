@@ -75,6 +75,12 @@ function isLandscapeViewport(): boolean {
   return typeof window !== 'undefined' && window.innerWidth >= 860;
 }
 
+/** Who set the house's story down, when a model wrote it in the voice of the keeper of its ledgers. */
+function storyByline(story: HouseStory | null): string {
+  const w = story?.by === 'model' ? story.ledger?.writer : null;
+  return w ? `<p class="muted-line" style="font-style:italic;margin:0 0 10px;">From the ledgers of ${escapeHtml(w.name)}, ${escapeHtml(w.role)}</p>` : '';
+}
+
 export class CultivationApp {
   private readonly root: HTMLElement;
   private readonly session: GameSession;
@@ -720,7 +726,7 @@ export class CultivationApp {
   private renderStory(story: HouseStory | null, seedLabel: string): void {
     this.el('#story-title').textContent = story ? (story.title ?? story.name) : 'Your House';
     this.el('#story-progress').textContent = `Seed ${seedLabel}`;
-    this.el('#story-lines').innerHTML = (story?.lines ?? []).map((l) => `<p class="story-line">${escapeHtml(l)}</p>`).join('');
+    this.el('#story-lines').innerHTML = storyByline(story) + (story?.lines ?? []).map((l) => `<p class="story-line">${escapeHtml(l)}</p>`).join('');
     this.el('#story-enter-title').textContent = story ? `Enter as ${story.name}` : 'Enter the World';
     this.el('#story-enter-meta').textContent = story ? `Year ${story.year}` : '';
   }
@@ -1176,7 +1182,7 @@ export class CultivationApp {
           ? `<div class="section-title">How It Began</div>
       <details class="info-panel">
         <summary class="serif" style="cursor:pointer;font-weight:700;">${escapeHtml(st.title ?? st.name)} · Year ${st.year}</summary>
-        ${st.lines.map((l) => `<p class="story-line">${escapeHtml(l)}</p>`).join('')}
+        ${storyByline(st)}${st.lines.map((l) => `<p class="story-line">${escapeHtml(l)}</p>`).join('')}
       </details>`
           : '';
       })()}
