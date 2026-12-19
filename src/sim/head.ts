@@ -9,10 +9,13 @@
 // head who leads the house and is at hand.
 
 import type { DecisionOption, Faction, World } from './types.ts';
-import type { CouncilView, HeadOrders } from '../contracts/screens.ts';
+import type { ActKind, ActOutcome, ActsView, CouncilView, HeadOrders } from '../contracts/screens.ts';
 import { XUN_PER_YEAR } from './types.ts';
 import { t, type Tuning, DEFAULT_SIM_TUNING } from './tuning.ts';
-import { age, alive, members } from './people.ts';
+import { age, alive, fullName, members } from './people.ts';
+import { apologise, askFavour, callIn, gift, proposeMarriage, proposeSworn, type ActResult } from './acts.ts';
+import { owed } from './debts.ts';
+import { mayWed } from './life.ts';
 import { absent } from './seclusion.ts';
 import { decisionXun, deliberate, mercyRoom, orderedOption } from './factions.ts';
 import { card } from './views.ts';
@@ -158,3 +161,57 @@ export const heirCandidates = (w: World, house: number, T: Tuning = DEFAULT_SIM_
     .filter((p) => p.id !== f.leader && p.realm >= 1 && age(w, p) >= t(T, 'life.adultAge'))
     .map((p) => p.id);
 };
+
+// ------------------------------------------------------------------ acts (docs/14 §3.5)
+
+/**
+ * What the head of `house` may do toward `person` now: the same acts anyone may (acts.ts). The
+ * head knows what others owe them, having given it, and what they owe; nothing else is shown.
+ */
+export function actsView(w: World, house: number, person: number, T: Tuning = DEFAULT_SIM_TUNING): ActsView | null {
+  const f = w.factions[house];
+  const head = f ? headAtHand(w, f) : null;
+  const p = w.people[person];
+  if (!head || !p || !alive(p) || p.id === head.id) return null;
+  const theyOwe = owed(T, p, head.id, w.year);
+  const matches = p.faction !== house ? members(w, house).filter((q) => q.id !== head.id && mayWed(w, T, q, p)).map((q) => card(w, T, house, q)) : [];
+  const open: ActKind[] = ['gift', 'favour'];
+  if (theyOwe > 0) open.push('callIn');
+  open.push('apologise');
+  if (matches.length) open.push('marriage');
+  if (!head.sworn?.includes(p.id)) open.push('sworn');
+  return { person, stones: f.stones, theyOwe, weOwe: owed(T, head, p.id, w.year), matches, open };
+}
+
+const ACT_LABEL: Record<ActKind, string> = {
+  gift: 'A gift to',
+  favour: 'A favour asked of',
+  callIn: 'A debt called in from',
+  apologise: 'Amends made to',
+  marriage: 'A marriage proposed to',
+  sworn: 'An oath of kinship proposed to',
+};
+
+/**
+ * The head of `house` acts toward `person`: `stones` for a gift, a favour or a debt called in;
+ * `ours`, one of the house's own, for a marriage. Answered by the same rules as anyone's act.
+ */
+export function headAct(w: World, house: number, kind: ActKind, person: number, opts: { stones?: number; ours?: number } = {}, T: Tuning = DEFAULT_SIM_TUNING): ActOutcome | null {
+  const view = actsView(w, house, person, T);
+  if (!view || !view.open.includes(kind)) return null;
+  const head = w.people[w.factions[house].leader];
+  const p = w.people[person];
+  const stones = Math.max(0, Math.floor(opts.stones ?? 0));
+  let r: ActResult;
+  if (kind === 'gift') r = gift(w, T, head, p, stones);
+  else if (kind === 'favour') r = askFavour(w, T, head, p, stones);
+  else if (kind === 'callIn') r = callIn(w, T, head, p, stones);
+  else if (kind === 'apologise') r = apologise(w, T, head, p);
+  else if (kind === 'sworn') r = proposeSworn(w, T, head, p);
+  else {
+    const ours = opts.ours !== undefined ? w.people[opts.ours] : undefined;
+    if (!ours || !view.matches.some((m) => m.id === ours.id)) return null;
+    r = proposeMarriage(w, T, head, ours, p);
+  }
+  return { act: kind, yes: r.yes, text: `${ACT_LABEL[kind]} ${fullName(w.people[r.to])}: ${r.why}.`, ...(r.stones ? { stones: r.stones } : {}) };
+}

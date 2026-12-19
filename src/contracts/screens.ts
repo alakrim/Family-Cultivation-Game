@@ -300,11 +300,33 @@ export interface HeadOrders {
   mortalsByTemperament: number; // what the head would keep, left to themself
 }
 
+// ------------------------------------------------------------ acts (docs/14 §3.5)
+
+export type ActKind = 'gift' | 'favour' | 'callIn' | 'apologise' | 'marriage' | 'sworn';
+
+/** What our head may do toward someone (src/sim/head.ts `actsView`). Null where the head cannot act. */
+export interface ActsView {
+  person: number;
+  stones: number; // in our treasury, to give from
+  theyOwe: number; // what they owe our head (a head knows whom they helped)
+  weOwe: number; // what our head owes them
+  matches: PersonCard[]; // our members who may marry them, if they are of another house
+  open: ActKind[]; // the acts open now
+}
+
+/** How an act was answered, in a plain sentence. */
+export interface ActOutcome {
+  act: ActKind;
+  yes: boolean;
+  text: string;
+  stones?: number; // moved, if any
+}
+
 // ------------------------------------------------------------ moments (version 3)
 
 export type MomentKind =
   | 'council' | 'death' | 'death.mortal' | 'death.head' | 'succession' | 'birth' | 'breakthrough' | 'breakthrough.great'
-  | 'war' | 'battle' | 'land' | 'plot' | 'peace' | 'refused' | 'bond' | 'schism' | 'expert' | 'house';
+  | 'war' | 'battle' | 'land' | 'plot' | 'peace' | 'refused' | 'bond' | 'faith' | 'schism' | 'expert' | 'house';
 
 /**
  * Something that concerns the house, for its head (docs/17 §4): its own events, which it knows

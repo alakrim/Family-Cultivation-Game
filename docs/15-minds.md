@@ -1,6 +1,6 @@
 # 15. Minds: wit, reading people, and schemes that outlive their makers
 
-> **Status:** Proposal, 19 Dec. Nothing is built. The owner: "making each NPC even deeper, and introduce smart characters. Some characters should be horrifying, even if they don't have such a deep cultivation base. Their intellect alone should be legendary, manipulative, long term thinkers, true old monsters." This is Addition 1 (minds) from the owner's list of 14 Dec, and the schemes and long designs that `02` §6.4 and `01` §9 planned. Every idea here is a general rule with conditions: no person is an "old monster" because a type says so. The questions for the owner are in §8.
+> **Status:** Proposal, 19 Dec. Part of M2 is built: gifts, favours, debts called in, kept and broken, amends, marriages between houses and sworn kinship, for anyone and the player's head (`docs/14` §4.4). Whispers, introductions, secrets, hired hands, wit and schemes are not. The owner: "making each NPC even deeper, and introduce smart characters. Some characters should be horrifying, even if they don't have such a deep cultivation base. Their intellect alone should be legendary, manipulative, long term thinkers, true old monsters." This is Addition 1 (minds) from the owner's list of 14 Dec, and the schemes and long designs that `02` §6.4 and `01` §9 planned. Every idea here is a general rule with conditions: no person is an "old monster" because a type says so. The questions for the owner are in §8.
 
 ## 1. What a mind holds today
 
@@ -87,7 +87,7 @@ Never a wit number. The player sees what their people see: odd coincidences in t
 | Step | What | Measured by (to be written) |
 |---|---|---|
 | M1 | Wit: born and grown; reading people (beliefs about others' minds); counsel weighs wit | Do sharp minds read others closer to the truth? Do councils with a sharp elder fare better? |
-| M2 | Acts for everyone: gift, favour, debt, whisper (true or false), introduce, recommend, secrets (with B4, B5) | How often each act is used, by whom, and what it changes |
+| M2 | Acts for everyone: gift, favour, debt (built, `14` §4.4), whisper (true or false), introduce, recommend, secrets | How often each act is used, by whom, and what it changes |
 | M3 | Schemes: a want becomes a plan of acts, with secrecy, waiting and abort | How many schemes start, finish, fail, are found out; by wit and realm |
 | M4 | Long designs: horizon by expected life; grudges and plans carried across generations | Do the long-lived brilliant shape their region more than the strong? |
 | M5 | Being found out: clues to beliefs to exposure; consequences | How long a scheme runs before it is seen; who sees it |

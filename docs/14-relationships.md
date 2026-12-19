@@ -1,6 +1,6 @@
 # 14. Relationships: what people feel for each other, and what they owe
 
-> **Status:** Design and build, 14 Dec. **B1 built** (§4.1): bonds are kept and read. **B2 built** (§4.2): stewards, heirs, votes, devotion, plots and whispers each read the feeling that fits them, and `opinion` is a summary of the six feelings. **B3 built** (§4.3): masters and disciples, sworn kin, and rivals from contests (`npm run masters`). Worlds change from year 1 at each step, so the golden hashes were re-recorded each time. The owner's addition 2: "Replace the single opinion score with multidimensional, directional relationships… friendships, mentorships, rivalries, favours, debts, promises… Characters should develop relationships independently of faction membership. Dialogue must become consequential." The simulation agent builds it; the three fixes go to the other agent (`docs/13-fixes-brief.md`). Build steps are in §4, each with its measurement. Numbers come from `npm run bonds` (to be written with step B1) and the scripts named.
+> **Status:** Design and build, 14 Dec. **B1 built** (§4.1): bonds are kept and read. **B2 built** (§4.2): stewards, heirs, votes, devotion, plots and whispers each read the feeling that fits them, and `opinion` is a summary of the six feelings. **B3 built** (§4.3): masters and disciples, sworn kin, and rivals from contests (`npm run masters`). **B4 and B5 built** (19 Dec, §4.4): debts, kept by the one who owes; acts anyone may do (gift, favour, call in a debt, amends, a marriage between houses, sworn kinship), the player's head included; heads acting of their own accord; allies who come because their head owes the caller's (`npm run acts`). Worlds change from year 1 at each step, so the golden hashes were re-recorded each time. The owner's addition 2: "Replace the single opinion score with multidimensional, directional relationships… friendships, mentorships, rivalries, favours, debts, promises… Characters should develop relationships independently of faction membership. Dialogue must become consequential." The simulation agent builds it; the three fixes go to the other agent (`docs/13-fixes-brief.md`). Build steps are in §4, each with its measurement. Numbers come from `npm run bonds` (to be written with step B1) and the scripts named.
 
 ## 1. What there is today
 
@@ -78,8 +78,8 @@ The same acts for anyone, the player included, decided by the simulation, worded
 | B1 | Feelings from episodes, kinship and acquaintance; `regard(w, a, b)`; `opinion` becomes a summary of it | `npm run bonds`: how feelings are spread; friends within and across factions; acquaintance over a lifetime |
 | B2 | Decisions read the right feeling (§3.4) | `npm run standing`, `npm run succession`, `npm run equilibrium` before and after |
 | B3 | Masters and disciples; sworn kin | `npm run bonds`: how many, what a master is worth to a disciple's climb |
-| B4 | Debts and promises; calling them in; breaking them; `answersCall` | `npm run bonds`: debts made, paid and broken; allies who come |
-| B5 | Acts between people, for the voice layer and the player | Tests: each act's answer follows from feelings and debts |
+| B4 | Debts; calling them in; breaking them; `answersCall` (built, §4.4) | `npm run acts`: debts made, kept and broken; allies who come |
+| B5 | Acts between people, for the voice layer and the player (built, §4.4) | `tests/acts.test.ts`: each act's answer follows from feelings and debts |
 
 ### 4.1 B1: what was built, and what it shows
 
@@ -230,6 +230,60 @@ What this says:
 - **Sworn kin are rare** (2% of people), because loyal temper of 80 is asked of both. Loyal temper rises with long lives: half of those alive at year 150 have 70 or more (one world).
 - **Contests make rivals, and sometimes enemies.** 19 of 34 were rivals right after, and 6 were enemies, where one already bore the other a grudge. Contests are rare: few houses name heirs or elect.
 
+### 4.4 B4 and B5: debts, and acts between people
+
+**Debts** (`src/sim/debts.ts`). Kept by the one who owes: to whom, why, how much (1–100), since when. Being saved, helped, taken in or given a gift leaves one, as large as it was remembered (`remember`, `life.ts`). It fades by `debt.fadePerYear` a year, read when needed. A person keeps at most `debt.max`; the smallest go. A debt is over when called in: **kept** (paid) or **broken**.
+
+**Acts** (`src/sim/acts.ts`). The same for anyone. The one asked answers from what they feel for the asker (`regard`, weighed for the act), what they owe them, their temperament and their means, with a little of the year's chance (`act.chance`).
+
+| Act | Answered by | Leaves |
+|---|---|---|
+| Give stones | Refused by one too proud to take from someone they resent | Stones moved; a memory and a debt as large as the gift was *to them* (much to the poor, little to the rich) |
+| Ask a favour (stones) | Feeling for the asker and debts owed them, less greed and less what the sum is worth to them | Granted: stones moved, and now the asker owes. Refused: the asker remembers it |
+| Call in a debt | The debt itself, feeling, a loyal temper keeping faith, less greed and the cost | Kept: paid, and trusted more. Broken: the debt is gone, trust falls, resentment rises, and the chronicle tells it (news spreads it) |
+| Make amends | Feeling for the one who wronged them, the bow itself (`act.forgive.bow`), less pride | Taken: every grievance against them lifted by half; they are thought a little less of for bowing |
+| Propose a marriage between houses | The other house's head: feeling and debts, how the houses stand, what the match is worth. Never in war | Married: the households' customs decide where they live; the houses' standing rises (as any marriage) |
+| Propose sworn kinship | Warm and trusting enough, and loyal enough by temper | Sworn: they count as kin |
+
+Asking is never free: the one asked remembers being asked (`memory.asked`, small, fading). Asked again and again, they tire of it.
+
+**Heads acting of their own accord** (`houseActs`, once a year on the house's turn). No type of head is named; temperament and ties decide.
+
+| When | What the head does |
+|---|---|
+| Their house has stones to spare (`act.help.spareAbove`) and another is in hard times | Gives a share (`act.help.percent`) to the one whose head they are most moved toward, by feeling, debts and how the houses stand, if enough (`act.help.above`) |
+| Their own house is in hard times | Calls in stones from the head who owes them most |
+| They are humble enough (pride ≤ `act.amends.pride`) and a member's grievance against them runs high | Makes amends to the most aggrieved, and not again to the same one for some years |
+
+**Allies** (`answersCall`, `conflict.ts`, the placeholder fix 3 asked for). The ally's head weighs how the houses stand, their own loyal temper, hard times at home, what they feel for the caller's head (`ally.feelPercent`), and what they owe them (`ally.debtPull`). A debt owed is called in by the call itself: kept if they come, broken if they do not.
+
+**The player's head** uses the same acts (`actsView` and `headAct` in `head.ts`; the person page in the app). The head sees what is owed both ways, since a head knows whom they helped, and nothing of the other's feelings beyond what the house already knows.
+
+**Measured** (`npm run acts`, 6 seeds, 150 years):
+
+| | Count |
+|---|---|
+| Gifts offered to houses in hard times / taken | 123 / 123 |
+| Debts called in by houses in hard times | 19 |
+| Debts kept / broken (including allies' calls to fight) | 20 / 6 |
+| Amends made / taken | 227 / 42 |
+| Living who owe someone, at the end | 635 of 3,722 (17%) |
+| Debts at the end, by what made them | helped 381, taken in 305, gift 15 |
+
+Few heads of different houses care for each other: the favour weight one head gives another's is 12 at the median and 29 at the 95th percentile (3 seeds, 120 years). So help between houses comes mostly where the houses stand well with each other, or the heads are kin. Amends are mostly refused: they go to the most aggrieved, who are slow to forgive.
+
+**The world's balance** (`npm run equilibrium`, 12 seeds, 300 years), before and after:
+
+| Measure (median by century) | Before | After |
+|---|---|---|
+| Factions | 12 / 13 / 16 | 12 / 13 / 14 |
+| Largest share of the land (%) | 24 / 29 / 37 | 21 / 38 / 38 |
+| Wars | 30 / 23 / 36 | 29 / 30 / 26 |
+| Living | 482 / 673 / 667 | 466 / 706 / 743 |
+| Centuries stagnant, collapsed or under a hegemon | 0 of 36 | 0 of 36 |
+
+The world changes from year 6 (Crimson Winter), so the golden hashes were re-recorded.
+
 ## 5. What this is not
 
 - Not a script for kinds of people ("disciples are loyal"). A disciple is loyal because they were taught, helped and grew fond, or is not.
@@ -250,9 +304,11 @@ The witnesses taken down at the moment (fix 2) say who saw a betrayal or a rescu
 | `src/sim/wants.ts` | `wantsOf` (the bond want reads loyalty, B2) |
 | `src/sim/economy.ts` | `economy` (work pay shared pro rata) and `shareOut` (new) (review fixes, 16 Dec; the fixes lane's loan had ended) |
 | `src/sim/treasures.ts` | `seatGate` and `treasureYear` pass the world's tuning to `opinion` (review fixes, 16 Dec) |
-| `src/sim/types.ts` | `Bond` (B1, new), `Person` (new fields `bonds` (B1), `master`, `disciples`, `sworn` (B3); later `debts`), `Memory` (new kinds `taken_in` (B2), `taught`, `rivalled` (B3)) |
+| `src/sim/types.ts` | `Bond` (B1, new), `Debt` (B4, new), `Person` (new fields `bonds` (B1), `master`, `disciples`, `sworn` (B3), `debts` (B4)), `Memory` (new kinds `taken_in` (B2), `taught`, `rivalled` (B3), `gift`, `repaid`, `broke_faith`, `refused`, `apologised`, `asked` (B5)) |
 | `src/sim/step.ts` | `BOND_XUNS` and the calls to `bondsYear` (B1) and `mastersYear` (B3) in `step` |
 | `src/sim/masters.ts` | New (B3), mine alone |
+| `src/sim/conflict.ts` | `answersCall` (B4: the ally's head weighs feeling and debts; the call settles a debt) |
+| `src/sim/acts.ts`, `src/sim/debts.ts` | New (B4, B5), mine alone. `factionYear` calls `houseActs`; `life.ts` exports `mayWed` and `wedAgreed` |
 
 ## 8. Decisions and questions for the owner
 
@@ -263,3 +319,5 @@ The witnesses taken down at the moment (fix 2) say who saw a betrayal or a rescu
 | 3 | Should a broken promise be known widely (a name for faithlessness), or only to those wronged and their friends? | Spread as news, like any event: by witnesses and talk |
 | 4 | When elders elect a leader, should strength count most, or whom they like and trust? Today, among the strongest few, liking and trust win: 90% of council leaders are not the strongest of the electors (§4.2) | As it is: liking and trust among the strongest few. Strength counts more with one number (`council.electRealmWeight`) |
 | 5 | Should a master matter more to a disciple's climb? Today a disciple cultivates 20% faster while the master is with them, and takes in the master's beliefs. Over a life it adds little (§4.3), and the tie matters mostly through feeling | As it is. A master can count for more with `master.speed`, or by teaching for longer |
+| 6 | **The player's head acts of their own accord** (gifts to houses in hard times, calling in debts, amends), like any head with no orders. Gifts cost the house stones. Should the player's head wait for the player's word instead? | Ask with a moment: the clock stops, "our head would send 120 stones to the Wen family", allow or not |
+| 7 | **How much the player sees before acting.** Today: what is owed both ways, and what the house already knows of the person. Not how they feel toward our head. Show a hint ("warm", "cold")? | No hint: the answer tells. A sharp mind could read it later (`docs/15`) |

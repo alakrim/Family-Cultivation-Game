@@ -94,6 +94,8 @@ The owner asked for a gameplay loop and answered that the player is the head, th
 
 **19 Dec, at the owner's request (the house's story in the voice of its keeper of records, `docs/17` §2.4):** `src/ui/app.ts`: a `storyByline()` helper shows "From the ledgers of {name}, {role}" above the house's story on the story screen and in "How It Began", when the model wrote it (`story.by === 'model'` and `story.ledger.writer`). Nothing else on screen changed. Checked in Chromium (no key: the plain record, no byline; no console errors).
 
+**19 Dec, at the owner's request (acts between people, `docs/14` §4.4):** `src/ui/session.ts`: `actsToward(person)` (an `ActsView`: what is open, what is owed both ways, our members who may marry them) and `act(kind, person, { stones, ours })` (an `ActOutcome` with a plain sentence). `src/ui/app.ts`: a "What the Head May Do" panel on a person's page, under "Speak with": a stones choice, Give, Ask a favour, Call in the debt (when they owe us), Make amends, Propose sworn kinship, and Propose a marriage with a choice of our own; the answer shows as a toast and the page redraws (`refreshAfterAct`). New moment kind `faith` ("Faith broken", stops the clock) for a debt broken between houses; gifts and favours between heads are `bond` moments. Checked in Chromium: a favour refused, a gift taken, no console errors. Yours to restyle as you like.
+
 Not done on screen yet, if you want them (`docs/17` §5): the treasure order (`session.orderTreasure` works; nothing shows it), and choosing stops kind by kind (`data/content/moments.json` has each kind's default).
 
 ## 4. Open Items / Next Steps

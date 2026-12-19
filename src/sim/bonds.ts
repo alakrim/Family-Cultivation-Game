@@ -231,7 +231,7 @@ export function regard(w: World, a: Person, b: Person, T: Tuning = DEFAULT_SIM_T
  * read where one number is wanted (news, voice, seats): for a person of middling temper it comes
  * to what the single opinion score was before feelings were told apart.
  */
-export const USES = ['opinion', 'vote', 'heir', 'steward', 'loyalty', 'confide', 'teach', 'learn'] as const;
+export const USES = ['opinion', 'vote', 'heir', 'steward', 'loyalty', 'confide', 'teach', 'learn', 'favour', 'forgive', 'match'] as const;
 export type Use = (typeof USES)[number];
 
 const useTables = new WeakMap<Tuning, Record<Use, Int32Array>>();

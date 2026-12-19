@@ -81,6 +81,9 @@
     "policy": "Under {p0}, {f0} turned from {y} to {x}.",
     "ally.aided": "{f0} marched {x} fighters to aid {f1} in {c}.",
     "ally.late": "{f0} set out to aid {f1} in {c}, but could not reach the field in time.",
-    "ally.refused": "{f0} declined to answer {f1}'s call to defend {c}."
+    "ally.refused": "{f0} declined to answer {f1}'s call to defend {c}.",
+    "gift": "{pf0} sent {x} spirit stones to {pf1}.",
+    "favour": "{pf0} granted {pf1} {x} spirit stones.",
+    "debt.broken": "{pf0} broke faith with {pf1}, refusing what they owed."
   }
 }

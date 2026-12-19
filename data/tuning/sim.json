@@ -2958,6 +2958,528 @@
    "max": 6,
    "status": "placeholder"
   },
+  "debt.percent": {
+   "label": "A debt made by being saved, helped, taken in or given a gift, as a share of how much it was remembered",
+   "value": 100,
+   "min": 0,
+   "max": 200,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "debt.fadePerYear": {
+   "label": "How much a debt fades each year it is not called in",
+   "value": 1,
+   "min": 0,
+   "max": 10,
+   "status": "placeholder"
+  },
+  "debt.max": {
+   "label": "Most debts a person keeps; the smallest are let go",
+   "value": 8,
+   "min": 1,
+   "max": 24,
+   "status": "placeholder"
+  },
+  "act.stonesFloor": {
+   "label": "Stones added to a purse when weighing what a sum is worth to its owner: a gift of this many is worth everything to one who has nothing",
+   "value": 50,
+   "min": 1,
+   "max": 1000,
+   "unit": "stones",
+   "status": "placeholder"
+  },
+  "act.debtPull": {
+   "label": "How far a debt owed moves someone to grant what the one they owe asks, as a share of the debt",
+   "value": 100,
+   "min": 0,
+   "max": 300,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "act.chance": {
+   "label": "The year's chance in any answer, either way",
+   "value": 10,
+   "min": 0,
+   "max": 50,
+   "status": "placeholder"
+  },
+  "act.greedPull": {
+   "label": "How far greed holds someone back from giving, as a share of their greed",
+   "value": 30,
+   "min": 0,
+   "max": 100,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "act.gift.refuseAbove": {
+   "label": "A gift is refused when resentment of the giver, scaled by pride, reaches this",
+   "value": 30,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "act.gift.most": {
+   "label": "The most a gift or a favour is remembered, and owed",
+   "value": 40,
+   "min": 1,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "act.favour.above": {
+   "label": "A favour is granted when the one asked is moved this far, after its cost and their greed",
+   "value": 20,
+   "min": -50,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "act.callIn.aidCost": {
+   "label": "What answering a call for aid costs a debtor, against what they owe",
+   "value": 30,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "act.callIn.debtPull": {
+   "label": "How far the debt itself weighs when called in, as a share of it (on top of what it moves them anyway)",
+   "value": 100,
+   "min": 0,
+   "max": 300,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "act.callIn.faith": {
+   "label": "How far a loyal temper keeps faith when a debt is called in, as a share of loyalty",
+   "value": 40,
+   "min": 0,
+   "max": 100,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "act.callIn.above": {
+   "label": "A debt called in is answered when the debtor is moved this far",
+   "value": 10,
+   "min": -50,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "act.forgive.pridePull": {
+   "label": "How far pride holds someone back from forgiving, as a share of their pride",
+   "value": 40,
+   "min": 0,
+   "max": 100,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "act.forgive.bow": {
+   "label": "What an apology is worth in itself to the one wronged",
+   "value": 30,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "act.forgive.above": {
+   "label": "An apology is taken when the one wronged is moved this far",
+   "value": 0,
+   "min": -50,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "act.forgive.percent": {
+   "label": "How much of each grievance an apology taken lifts",
+   "value": 50,
+   "min": 0,
+   "max": 100,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "act.match.realm": {
+   "label": "A proposed match is worth this much more for each realm the proposed spouse stands above the other",
+   "value": 10,
+   "min": 0,
+   "max": 50,
+   "status": "placeholder"
+  },
+  "act.match.roots": {
+   "label": "A proposed match is worth this much more for each spiritual root the proposed spouse has more than the other",
+   "value": 5,
+   "min": 0,
+   "max": 50,
+   "status": "placeholder"
+  },
+  "act.match.relation": {
+   "label": "How far the standing between the two houses weighs in a proposed match, as a share of it",
+   "value": 50,
+   "min": 0,
+   "max": 200,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "act.match.above": {
+   "label": "A proposed match is agreed when the head who answers is moved this far",
+   "value": 10,
+   "min": -50,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "act.sworn.loyalty": {
+   "label": "Least loyalty of temper to agree to swear as kin when asked (sworn.loyalty is for those who swear of their own accord)",
+   "value": 50,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "act.help.spareAbove": {
+   "label": "A head gives to a house in hard times only when their own house holds at least this many stones",
+   "value": 300,
+   "min": 0,
+   "max": 10000,
+   "unit": "stones",
+   "status": "placeholder"
+  },
+  "act.help.above": {
+   "label": "A head gives unasked to a house in hard times when they are moved this far toward its head",
+   "value": 40,
+   "min": 0,
+   "max": 200,
+   "status": "placeholder"
+  },
+  "act.help.relation": {
+   "label": "How far the standing between the two houses weighs when a head helps a house in hard times, as a share of it",
+   "value": 50,
+   "min": 0,
+   "max": 200,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "act.help.percent": {
+   "label": "Share of the treasury given to a house in hard times, or called in from a debtor",
+   "value": 10,
+   "min": 1,
+   "max": 50,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "act.amends.pride": {
+   "label": "Most pride of a head who makes amends of their own accord",
+   "value": 40,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "act.amends.above": {
+   "label": "A head makes amends to a member whose grievance against them reaches this",
+   "value": 40,
+   "min": 0,
+   "max": 200,
+   "status": "placeholder"
+  },
+  "act.amends.every": {
+   "label": "Years before a head makes amends to the same person again",
+   "value": 10,
+   "min": 1,
+   "max": 100,
+   "unit": "years",
+   "status": "placeholder"
+  },
+  "memory.asked": {
+   "label": "Weight of being asked for something: a small burden, which fades",
+   "value": 5,
+   "min": 0,
+   "max": 30,
+   "status": "placeholder"
+  },
+  "memory.refused": {
+   "label": "Weight of being refused",
+   "value": 10,
+   "min": 0,
+   "max": 50,
+   "status": "placeholder"
+  },
+  "memory.repaid": {
+   "label": "Weight of a debt kept when called in",
+   "value": 30,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "memory.brokeFaith": {
+   "label": "Weight of a debt broken when called in",
+   "value": 50,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "memory.apologised": {
+   "label": "Weight of an apology taken",
+   "value": 20,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "ally.feelPercent": {
+   "label": "How far what an ally's head feels for the caller's head weighs in answering a call for aid",
+   "value": 50,
+   "min": 0,
+   "max": 200,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "ally.debtPull": {
+   "label": "How far a debt the ally's head owes the caller's head weighs in answering, as a share of it",
+   "value": 100,
+   "min": 0,
+   "max": 300,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "bond.use.favour.affection": {
+   "label": "Granting a favour: weight of affection",
+   "value": 100,
+   "min": -200,
+   "max": 200,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "bond.use.favour.trust": {
+   "label": "Granting a favour: weight of trust",
+   "value": 50,
+   "min": -200,
+   "max": 200,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "bond.use.favour.respect": {
+   "label": "Granting a favour: weight of respect",
+   "value": 25,
+   "min": -200,
+   "max": 200,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "bond.use.favour.fear": {
+   "label": "Granting a favour: weight of fear",
+   "value": 50,
+   "min": -200,
+   "max": 200,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "bond.use.favour.resentment": {
+   "label": "Granting a favour: weight of resentment",
+   "value": -100,
+   "min": -200,
+   "max": 200,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "bond.use.favour.gratitude": {
+   "label": "Granting a favour: weight of gratitude",
+   "value": 100,
+   "min": -200,
+   "max": 200,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "bond.use.forgive.affection": {
+   "label": "Forgiving: weight of affection",
+   "value": 75,
+   "min": -200,
+   "max": 200,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "bond.use.forgive.trust": {
+   "label": "Forgiving: weight of trust",
+   "value": 50,
+   "min": -200,
+   "max": 200,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "bond.use.forgive.resentment": {
+   "label": "Forgiving: weight of resentment",
+   "value": -100,
+   "min": -200,
+   "max": 200,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "bond.use.forgive.gratitude": {
+   "label": "Forgiving: weight of gratitude",
+   "value": 50,
+   "min": -200,
+   "max": 200,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "bond.use.match.affection": {
+   "label": "Agreeing to a proposed match: weight of affection for the one who proposes",
+   "value": 50,
+   "min": -200,
+   "max": 200,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "bond.use.match.trust": {
+   "label": "Agreeing to a proposed match: weight of trust",
+   "value": 50,
+   "min": -200,
+   "max": 200,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "bond.use.match.respect": {
+   "label": "Agreeing to a proposed match: weight of respect",
+   "value": 50,
+   "min": -200,
+   "max": 200,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "bond.use.match.fear": {
+   "label": "Agreeing to a proposed match: weight of fear",
+   "value": 25,
+   "min": -200,
+   "max": 200,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "bond.use.match.resentment": {
+   "label": "Agreeing to a proposed match: weight of resentment",
+   "value": -100,
+   "min": -200,
+   "max": 200,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "bond.use.match.gratitude": {
+   "label": "Agreeing to a proposed match: weight of gratitude",
+   "value": 50,
+   "min": -200,
+   "max": 200,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "bond.ep.gift.affection": {
+   "label": "A gift taken: affection, as a share of its weight",
+   "value": 30,
+   "min": -200,
+   "max": 200,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "bond.ep.gift.trust": {
+   "label": "A gift taken: trust",
+   "value": 20,
+   "min": -200,
+   "max": 200,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "bond.ep.gift.gratitude": {
+   "label": "A gift taken: gratitude",
+   "value": 60,
+   "min": -200,
+   "max": 200,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "bond.ep.repaid.affection": {
+   "label": "A debt kept: affection",
+   "value": 20,
+   "min": -200,
+   "max": 200,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "bond.ep.repaid.trust": {
+   "label": "A debt kept: trust",
+   "value": 60,
+   "min": -200,
+   "max": 200,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "bond.ep.repaid.respect": {
+   "label": "A debt kept: respect",
+   "value": 20,
+   "min": -200,
+   "max": 200,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "bond.ep.broke_faith.affection": {
+   "label": "A debt broken: affection",
+   "value": -30,
+   "min": -200,
+   "max": 200,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "bond.ep.broke_faith.trust": {
+   "label": "A debt broken: trust",
+   "value": -80,
+   "min": -200,
+   "max": 200,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "bond.ep.broke_faith.resentment": {
+   "label": "A debt broken: resentment",
+   "value": 60,
+   "min": -200,
+   "max": 200,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "bond.ep.refused.affection": {
+   "label": "Refused: affection",
+   "value": -10,
+   "min": -200,
+   "max": 200,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "bond.ep.refused.resentment": {
+   "label": "Refused: resentment",
+   "value": 40,
+   "min": -200,
+   "max": 200,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "bond.ep.apologised.affection": {
+   "label": "An apology taken: affection for the one who made it",
+   "value": 40,
+   "min": -200,
+   "max": 200,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "bond.ep.apologised.trust": {
+   "label": "An apology taken: trust",
+   "value": 20,
+   "min": -200,
+   "max": 200,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "bond.ep.apologised.respect": {
+   "label": "An apology taken: respect (one who bows is thought a little less of)",
+   "value": -20,
+   "min": -200,
+   "max": 200,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "bond.ep.asked.resentment": {
+   "label": "Being asked: resentment, as a share of its small weight",
+   "value": 60,
+   "min": -200,
+   "max": 200,
+   "unit": "%",
+   "status": "placeholder"
+  },
   "intel.watched": {
    "label": "Error in judging the strength and wealth of a faction we watch closely (± percent)",
    "value": 10,

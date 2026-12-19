@@ -19,6 +19,9 @@ import { travelDays, UNREACHABLE } from './reach.ts';
 import { absent, secluded } from './seclusion.ts';
 import { undergo } from './temper.ts';
 import { isCommitted, startAction, transferStones } from './actions/index.ts';
+import { regard, weigh } from './bonds.ts';
+import { owed } from './debts.ts';
+import { keepOrBreak } from './acts.ts';
 
 export interface Force {
   fighters: Person[];
@@ -68,9 +71,10 @@ export function force(w: World, T: Tuning, f: number, at?: Muster): Force {
 export const powerOf = (w: World, T: Tuning, f: number) => force(w, T, f).total;
 
 /**
- * Does `ally` decide to answer `caller`'s call to defend against `against`?
- * Placeholder decision from relation, war obligations and leader temperament until
- * the simulation agent provides `answersCall(w, T, ally, caller, against)` in docs/14 B4.
+ * Does `ally` decide to answer `caller`'s call to defend against `against`? Its head weighs how
+ * the houses stand, their own loyal or prudent temper, hard times at home, what they feel for the
+ * caller's head and what they owe them (docs/14 B4). A debt the ally's head owes is called in: it
+ * is paid if they come and broken if they do not (acts.ts `keepOrBreak`).
  */
 export function answersCall(w: World, T: Tuning, ally: Faction, caller: Faction, against: number): boolean {
   if (ally.ended >= 0 || ally.id === caller.id || ally.id === against) return false;
@@ -80,11 +84,17 @@ export function answersCall(w: World, T: Tuning, ally: Faction, caller: Faction,
   if (ally.relations[against]?.alliance) return false;
   if (relToCaller.war) return false;
   const minRel = t(T, 'combat.allyMinRelation');
-  const leader = ally.leader >= 0 ? w.people[ally.leader] : null;
+  const leader = ally.leader >= 0 && alive(w.people[ally.leader]) ? w.people[ally.leader] : null;
+  const asker = caller.leader >= 0 && alive(w.people[caller.leader]) ? w.people[caller.leader] : null;
   // Loyal leaders stand by allies more readily; prudent leaders in shortage hesitate.
   const loyaltyShift = leader ? div(leader.personality.loyalty - 50, 2) : 0;
   const shortagePenalty = ally.shortage ? 15 : 0;
-  return relToCaller.value + loyaltyShift - shortagePenalty >= minRel;
+  // What the ally's head feels for the caller's head, and owes them.
+  const feeling = leader && asker ? div(weigh(regard(w, leader, asker, T), 'favour', T) * t(T, 'ally.feelPercent'), 100) : 0;
+  const debt = leader && asker ? owed(T, leader, asker.id, w.year) : 0;
+  const answers = relToCaller.value + loyaltyShift - shortagePenalty + feeling + div(debt * t(T, 'ally.debtPull'), 100) >= minRel;
+  if (debt > 0 && leader && asker) keepOrBreak(w, T, asker, leader, answers);
+  return answers;
 }
 
 export interface AlliedMobilization {

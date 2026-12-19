@@ -15,6 +15,7 @@ import { forgetBonds } from './bonds.ts';
 import { closeTies, forgetTies } from './masters.ts';
 import { mintStones } from './actions/index.ts';
 import { believed } from './intel.ts';
+import { owe } from './debts.ts';
 import { getBelief } from './knowing/index.ts';
 
 // The numbers read most here, once per tuning (engine-notes R3).
@@ -96,6 +97,9 @@ export function remember(T: Tuning, p: Person, m: Person['memories'][number]): v
     m = { ...m, weight: div(m.weight * t(T, 'master.betrayal'), 100) };
   p.memories.push(m);
   noteMemory(p, m);
+  // Being saved, helped, taken in or given something leaves a debt to the one who did it (acts.ts).
+  if (m.weight > 0 && m.person >= 0 && m.person !== p.id && (m.kind === 'saved' || m.kind === 'helped' || m.kind === 'taken_in' || m.kind === 'gift'))
+    owe(T, p, { to: m.person, why: m.kind, weight: div(m.weight * t(T, 'debt.percent'), 100), since: m.year });
   const max = t(T, 'memory.max');
   if (p.memories.length > max) {
     p.memories.sort((a, b) => Math.abs(b.weight) - Math.abs(a.weight) || b.year - a.year);
@@ -318,6 +322,17 @@ function outsider(w: World, T: Tuning, own: Person, key: number): Person {
   p.lifespan = Math.max(p.lifespan, age(w, p) + t(T, 'marriage.outsiderLifeLeft'));
   upbringing(w, T, p);
   return p;
+}
+
+/** May `a` and `b` marry each other: both of age and free, a man and a woman, not close kin. */
+export const mayWed = (w: World, T: Tuning, a: Person, b: Person): boolean => a.id !== b.id && a.female !== b.female && canMarry(w, T, a) && canMarry(w, T, b) && !isCloseKin(w, a, b);
+
+/**
+ * `a` and `b` marry by agreement between their houses (acts.ts): they live where the two
+ * households' customs agree; where they do not, with `yielded`, the side that gave way.
+ */
+export function wedAgreed(w: World, T: Tuning, a: Person, b: Person, yielded: number): void {
+  wed(w, T, a, b, household(w, a, b) ?? yielded);
 }
 
 function wed(w: World, T: Tuning, a: Person, b: Person, home: number): void {

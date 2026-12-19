@@ -13,6 +13,7 @@ import { relation, foundFamily, remember, die, takenInBy, enrol, grievance } fro
 import { force, battle } from './conflict.ts';
 import { believed, expertOf, type Estimate, type RivalExpert } from './intel.ts';
 import { hasSteward } from './economy.ts';
+import { houseActs } from './acts.ts';
 import { isBlood, legitimacy, kinIn, closeKin } from './lineage.ts';
 import { distanceToSeat, travelDays } from './reach.ts';
 import { appointArchivist, factionInheritance, raiseBeliefs, upbringing } from './knowledge.ts';
@@ -1374,6 +1375,8 @@ export function factionYear(w: World, T: Tuning, xun?: number): void {
     }
     plots(w, T, f, people);
     if (f.ended >= 0 || !alive(w.people[f.leader])) continue;
+    // What its head does of their own accord: help, call in what is owed, make amends (acts.ts).
+    houseActs(w, T, f);
     fadeRenown(T, f);
     // When most of the young hold the leader in awe, the chronicle notes it, once a leader.
     const young = living(w, f.id).filter((p) => p.realm >= 1 && age(w, p) < K['admire.aweYoungAge']);

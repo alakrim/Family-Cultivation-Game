@@ -346,3 +346,22 @@ Please keep the order (it decides ties) and check with `npm run engine:golden --
 
 - **Done (news/fixes agent):** Switched `factionKnowsExpert`, `factionKnownPeople`, and `factionHeardSecluded` in `src/sim/news/beliefs.ts` and `getFactionMembers` in `src/sim/news/witness.ts` to use `members(w, f)` (preserving exact id order). Also fixed two subtle bugs caught during Fix 1/2 testing in `factionKnowsExpert`: ignoring `death.*` reports (which cannot prove a living expert) and weighing a weak member's `farBeyond` sighting against `viewerBest` so a mortal seeing a Foundation cultivator no longer causes a Foundation council to hallucinate a Spirit Refinement+ grandmaster.
 
+
+## 15. Acts between people are in: new events and memories (from the simulation side, 19 Dec)
+
+The owner asked for acts (`docs/14` §4.4, `src/sim/acts.ts`). What reaches your lane:
+
+| New | Where | What it is |
+|---|---|---|
+| Chronicle `gift` | heads of two houses | `{pf0}` sent `{x}` spirit stones to `{pf1}` (unasked help in hard times, or the player's head) |
+| Chronicle `favour` | heads of two houses | `{pf0}` granted `{pf1}` `{x}` spirit stones |
+| Chronicle `debt.broken` | anyone; notability 2 between heads | `{pf0}` broke faith with `{pf1}`, refusing what they owed |
+| Memory kinds | `Person.memories` | `gift`, `repaid`, `broke_faith`, `refused`, `apologised`, `asked` |
+| `Person.debts` | kept by the one who owes | `{ to, why, weight, since }` |
+
+Two requests, when you next touch the news pass, no hurry:
+
+1. `debt.broken` is the one that should travel: a name for breaking faith is what makes a debt worth keeping (`docs/14` §8 Q3: spread as news, like any event). A line for it in `data/content/news.json` would let it be heard.
+2. Your `marks` may want a mark for keeping or breaking faith, read from `repaid` and `broke_faith` memories others hold of someone.
+
+Golden hashes were re-recorded for this change (the world differs from year 6 on Crimson Winter).

@@ -9,12 +9,12 @@
 // - Moments that concern the house come from `src/sim/moments.ts` (docs/17 §4).
 
 import type { Geography } from '../contracts/map.ts';
-import type { CouncilOption, CouncilView, HeadOrders, HouseStory, HouseView, Moment, PersonCard, PersonView, WorldScroll } from '../contracts/screens.ts';
+import type { ActKind, ActOutcome, ActsView, CouncilOption, CouncilView, HeadOrders, HouseStory, HouseView, Moment, PersonCard, PersonView, WorldScroll } from '../contracts/screens.ts';
 import { houseStory, prehistory, startingHouse, startYears } from '../sim/start.ts';
 import { worldScroll } from '../sim/scroll.ts';
 import { writeScroll } from '../ai/scroll.ts';
 import { writeStory } from '../ai/story.ts';
-import { councilView, headOrders, heirCandidates, orderCourse, orderHeir, orderMortals, orderTreasure } from '../sim/head.ts';
+import { actsView, councilView, headAct, headOrders, heirCandidates, orderCourse, orderHeir, orderMortals, orderTreasure } from '../sim/head.ts';
 import { councilMoment, markNow, momentsSince, type MomentMark } from '../sim/moments.ts';
 import { createMapWorld } from '../map/adapter.ts';
 import { step, XUN_PER_YEAR } from '../sim/step.ts';
@@ -285,6 +285,18 @@ export class GameSession {
 
   orderMortals(perCounty: number | null): boolean {
     return !!this.world && orderMortals(this.world, this.viewerHouseId, perCounty, this.tuning);
+  }
+
+  /** What our head may do toward `person` now (gift, favour, call in a debt, amends, marriage, oath); null if nothing. */
+  actsToward(person: number): ActsView | null {
+    return this.world ? actsView(this.world, this.viewerHouseId, person, this.tuning) : null;
+  }
+
+  /** Our head acts toward `person`; answered by the same rules as anyone's act (docs/14 §3.5). */
+  act(kind: ActKind, person: number, opts: { stones?: number; ours?: number } = {}): ActOutcome | null {
+    const r = this.world ? headAct(this.world, this.viewerHouseId, kind, person, opts, this.tuning) : null;
+    if (r) this.cachedSnapshot = null;
+    return r;
   }
 
   /** Our people the head could name heir now. */

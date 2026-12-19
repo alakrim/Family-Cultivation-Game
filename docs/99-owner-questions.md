@@ -107,3 +107,10 @@ The owner asked for deeper people and legendary minds: manipulative, long-term t
 | # | Question | From | My suggestion |
 |---|---|---|---|
 | 39 | The API key is kept in memory only, so it is entered again at every launch. Remember it on the device? It would sit in the app's storage on that phone | `ui-notes` | Yes, with a "Forget key" button |
+
+## Acts between people (19 Dec)
+
+| # | Question | Where | My default |
+|---|---|---|---|
+| 41 | The player's head acts of their own accord like any head with no orders: gifts to houses in hard times, calling in debts, making amends. Gifts cost stones. Should the player's head wait for the player's word? | `14` §8 Q6 | Ask with a moment: the clock stops, allow or not |
+| 42 | Before acting, the player sees what is owed both ways, not how the other feels toward our head. Show a hint ("warm", "cold")? | `14` §8 Q7 | No: the answer tells |

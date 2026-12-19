@@ -33,6 +33,7 @@
     "smoothness": "node tools/smoothness.ts",
     "bonds": "node tools/bonds.ts",
     "masters": "node tools/masters.ts",
+    "acts": "node tools/acts.ts",
     "head": "node tools/head.ts",
     "scroll": "node tools/scroll.ts",
     "writing": "node tools/writing.ts",

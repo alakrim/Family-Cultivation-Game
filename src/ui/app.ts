@@ -5,7 +5,7 @@
 // Never mutates simulation state; never passes `Math.random()` into the world.
 
 import type { HeardItem, MapEvent } from '../contracts/map.ts';
-import type { CouncilView, HouseStory, HouseView, Moment, PersonCard, PersonView, TraitName, WorldScroll } from '../contracts/screens.ts';
+import type { ActKind, CouncilView, HouseStory, HouseView, Moment, PersonCard, PersonView, TraitName, WorldScroll } from '../contracts/screens.ts';
 import type { Topic } from '../voice/types.ts';
 import {
   bandWord,
@@ -1374,6 +1374,8 @@ export class CultivationApp {
             : ''
         }
 
+        ${this.renderActsHtml(pv.id)}
+
         <div class="info-panel">
           <div class="certainty-head">
             <span class="section-title inline-sec">Cultivation as Known</span>
@@ -1478,6 +1480,42 @@ export class CultivationApp {
         }
       </div>
     `;
+  }
+
+  /** What the head may do toward this person (docs/14 §3.5): the same acts anyone may. */
+  private renderActsHtml(personId: number): string {
+    const v = this.session.actsToward(personId);
+    if (!v) return '';
+    const sums = [10, 50, 100, 500, 1000, 5000];
+    const owing =
+      v.theyOwe > 0 || v.weOwe > 0
+        ? `<p class="muted-line">${v.theyOwe > 0 ? `They owe you (${v.theyOwe}).` : ''} ${v.weOwe > 0 ? `You owe them (${v.weOwe}).` : ''}</p>`
+        : '';
+    const button = (kind: ActKind, label: string) => (v.open.includes(kind) ? `<button class="inline-link-chip" data-act="${kind}" data-act-person="${v.person}" type="button">${label}</button>` : '');
+    return `
+        <div class="info-panel" data-acts-panel>
+          <div class="section-title">What the Head May Do</div>
+          ${owing}
+          <div class="meta-row"><span class="muted-line">Spirit stones to give or ask (the house holds ${v.stones})</span>
+            <select data-act-stones>${sums.map((n) => `<option value="${n}">${n}</option>`).join('')}</select></div>
+          <div class="chip-wrap">
+            ${button('gift', 'Give')}${button('favour', 'Ask a favour')}${button('callIn', 'Call in the debt')}${button('apologise', 'Make amends')}${button('sworn', 'Propose sworn kinship')}
+          </div>
+          ${
+            v.open.includes('marriage')
+              ? `<div class="meta-row"><select data-act-ours>${v.matches.map((m) => `<option value="${m.id}">${escapeHtml(m.name)}</option>`).join('')}</select>
+            ${button('marriage', 'Propose a marriage')}</div>`
+              : ''
+          }
+          <p class="muted-line">They answer from what they feel for you, what they owe, who they are and what they have. Asking is never free.</p>
+        </div>`;
+  }
+
+  /** After the head acts: the house, the tabs and the open page show what changed. */
+  private refreshAfterAct(): void {
+    this.renderHud();
+    this.renderActiveTab();
+    if (this.drawerKind === 'person' && this.selectedPersonId !== null) this.renderPersonDrawer(this.selectedPersonId);
   }
 
   private openPerson(personId: number): void {
@@ -2384,6 +2422,16 @@ export class CultivationApp {
     });
     container.querySelectorAll<HTMLElement>('[data-open-word]').forEach((el) => {
       el.addEventListener('click', () => this.openWord(Number(el.dataset.openWord)));
+    });
+    container.querySelectorAll<HTMLElement>('[data-act]').forEach((el) => {
+      el.addEventListener('click', () => {
+        const panel = el.closest<HTMLElement>('[data-acts-panel]');
+        const stones = Number(panel?.querySelector<HTMLSelectElement>('[data-act-stones]')?.value ?? 0);
+        const ours = panel?.querySelector<HTMLSelectElement>('[data-act-ours]')?.value;
+        const r = this.session.act(el.dataset.act as ActKind, Number(el.dataset.actPerson), { stones, ours: ours !== undefined ? Number(ours) : undefined });
+        this.showToast(r ? r.text : 'The head cannot do that now.');
+        this.refreshAfterAct();
+      });
     });
     container.querySelectorAll<HTMLElement>('[data-speak-person]').forEach((el) => {
       el.addEventListener('click', () => this.openVoiceDrawer(Number(el.dataset.speakPerson)));

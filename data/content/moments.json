@@ -76,6 +76,11 @@
    "weight": 1,
    "pause": false
   },
+  "faith": {
+   "title": "Faith broken",
+   "weight": 2,
+   "pause": true
+  },
   "schism": {
    "title": "The house splits",
    "weight": 3,

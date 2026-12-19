@@ -42,10 +42,24 @@ export interface Ledger {
 /** Something a person remembers about someone else. Kept small (docs/02 §7.2). */
 export interface Memory {
   year: number;
-  kind: 'killed_kin' | 'killed_me_nearly' | 'saved' | 'betrayed' | 'wed_into' | 'overruled' | 'humiliated' | 'helped' | 'taken_in' | 'turned_out' | 'robbed' | 'refused_seat' | 'conspired' | 'taught' | 'rivalled';
+  kind: 'killed_kin' | 'killed_me_nearly' | 'saved' | 'betrayed' | 'wed_into' | 'overruled' | 'humiliated' | 'helped' | 'taken_in' | 'turned_out' | 'robbed' | 'refused_seat' | 'conspired' | 'taught' | 'rivalled'
+    // Acts between people (acts.ts, docs/14 §3.5): a gift taken; a debt kept or broken; an ask refused; an apology taken; being asked at all.
+    | 'gift' | 'repaid' | 'broke_faith' | 'refused' | 'apologised' | 'asked';
   person: number; // who it is about (-1 if a faction)
   faction: number; // the faction they belonged to then (-1 if none)
   weight: number; // -100..100, negative is a grievance
+}
+
+/**
+ * What one owes another (acts.ts, docs/14 §3.3), kept by the one who owes: to whom, for what, how
+ * much (1..100) when it was made, and when. It fades with the years; it is paid when called in and
+ * answered, and broken when called in and refused.
+ */
+export interface Debt {
+  to: number;
+  why: 'saved' | 'helped' | 'taken_in' | 'gift';
+  weight: number;
+  since: number;
 }
 
 /** One acquaintance, kept by the one who feels it (bonds.ts, docs/14): whom, how warmly (-100..100), how far trusted (0..100), since and last met (years). */
@@ -129,6 +143,8 @@ export interface Person {
   fortune: number; // hidden, -3..3
   beliefs: { tides: Ledger | null; inheritance: Ledger | null; veins: Record<string, Ledger> };
   memories: Memory[];
+  /** What they owe others, at most `debt.max` (acts.ts). */
+  debts?: Debt[];
   /** Acquaintances: whom they have lived alongside, how warmly and how far trusted (bonds.ts, docs/14). */
   bonds?: Bond[];
   /** Who taught them: their master now, or the last one they had (masters.ts, docs/14 §3.2). */
