@@ -34,6 +34,7 @@
     "bonds": "node tools/bonds.ts",
     "masters": "node tools/masters.ts",
     "acts": "node tools/acts.ts",
+    "plans": "node tools/plans.ts",
     "head": "node tools/head.ts",
     "scroll": "node tools/scroll.ts",
     "writing": "node tools/writing.ts",

@@ -114,3 +114,13 @@ The owner asked for deeper people and legendary minds: manipulative, long-term t
 |---|---|---|---|
 | 41 | The player's head acts of their own accord like any head with no orders: gifts to houses in hard times, calling in debts, making amends. Gifts cost stones. Should the player's head wait for the player's word? | `14` §8 Q6 | Ask with a moment: the clock stops, allow or not |
 | 42 | Before acting, the player sees what is owed both ways, not how the other feels toward our head. Show a hint ("warm", "cold")? | `14` §8 Q7 | No: the answer tells |
+
+## Minds that plan with a model (19 Dec)
+
+| # | Question | Where | My default |
+|---|---|---|---|
+| 43 | May a model choose moves for a few minds, from the moves the simulation allows? It changes the rule "the simulation decides; the AI only voices" | `15` §8 Q6 | Yes: it chooses among allowed moves, as a player does; the simulation decides every outcome |
+| 44 | With a key, the same seed no longer gives the same world. A save still replays exactly. Accept? | `15` §8 Q7 | Yes, with a setting to turn the model's planning off |
+| 45 | What is "Jev 1.16"? Neither OpenRouter nor NanoGPT offers it | `15` §8 Q8 | Middling minds stay on the systems |
+| 46 | Does "under 50 cents for 300 years" include the scroll, the story and speech? | `15` §8 Q9 | Yes: planning capped at about 5 requests a year (about 32 cents) |
+| 47 | Tiers chosen anew each year by wit and stake, with caps per world, rather than fixed at birth? | `15` §8 Q10 | Yes |

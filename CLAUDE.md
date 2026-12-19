@@ -50,6 +50,7 @@ npm run smoothness     # how evenly a year's work is spread over its ticks (docs
 npm run bonds          # acquaintances, friends, rivals; what members feel for leaders (docs/14)
 npm run masters        # masters and disciples, sworn kin, rivals from contests (docs/14 §4.3)
 npm run acts           # gifts, favours, debts kept and broken, amends, allies who owe (docs/14 §4.4)
+npm run plans          # what a mind planning with the model would be told, and what it costs (--call asks once; docs/15 §3.8)
 npm run scroll         # what a starting house knows, and its world scroll (docs/17 §2)
 npm run head           # moments per year; what overruling the council costs (docs/17 §3–4)
 npm run writing -- 3   # the scroll and the house's story by the model: kept, time, cost (calls the model; docs/17 §2.5)

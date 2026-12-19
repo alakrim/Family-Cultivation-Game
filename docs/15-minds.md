@@ -1,6 +1,6 @@
 # 15. Minds: wit, reading people, and schemes that outlive their makers
 
-> **Status:** Proposal, 19 Dec. Part of M2 is built: gifts, favours, debts called in, kept and broken, amends, marriages between houses and sworn kinship, for anyone and the player's head (`docs/14` §4.4). Whispers, introductions, secrets, hired hands, wit and schemes are not. The owner: "making each NPC even deeper, and introduce smart characters. Some characters should be horrifying, even if they don't have such a deep cultivation base. Their intellect alone should be legendary, manipulative, long term thinkers, true old monsters." This is Addition 1 (minds) from the owner's list of 14 Dec, and the schemes and long designs that `02` §6.4 and `01` §9 planned. Every idea here is a general rule with conditions: no person is an "old monster" because a type says so. The questions for the owner are in §8.
+> **Status:** Proposal, 19 Dec. Part of M2 is built: gifts, favours, debts called in, kept and broken, amends, marriages between houses and sworn kinship, for anyone and the player's head (`docs/14` §4.4). Whispers, introductions, secrets, hired hands, wit and schemes are not. §3.8 weighs the owner's tiers of mind, some planning with a language model (19 Dec): the request and its cost are measured (`npm run plans`); the planner is not built. The owner: "making each NPC even deeper, and introduce smart characters. Some characters should be horrifying, even if they don't have such a deep cultivation base. Their intellect alone should be legendary, manipulative, long term thinkers, true old monsters." This is Addition 1 (minds) from the owner's list of 14 Dec, and the schemes and long designs that `02` §6.4 and `01` §9 planned. Every idea here is a general rule with conditions: no person is an "old monster" because a type says so. The questions for the owner are in §8.
 
 ## 1. What a mind holds today
 
@@ -76,6 +76,52 @@ Every act leaves evidence (§3.3). Others with wit and reason to look piece it t
 
 Never a wit number. The player sees what their people see: odd coincidences in the news, a member who changed after a visit, an elder who is right too often, a whisper that came from nowhere. The AI voice says only what the simulation decided the person reveals or hides; a schemer's lies are decided by the simulation, and only worded by the model. The player can scheme too, with the same acts and the same risks.
 
+### 3.8 Minds that plan with a model (the owner's tiers, 19 Dec)
+
+The owner's sketch: four tiers of mind. A few masterminds (2–10 a world) and more able minds (20–60) plan ahead with a language model. Middling minds (100–130) decide with a small classifier model. The rest run on the systems alone. A world should still cost under 50 US cents after a few hundred years.
+
+The proposal:
+
+| Question | Proposal |
+|---|---|
+| What is a tier? | Not a kind of person: how much thought the world spends on someone. Chosen each year from wit (M1, hidden) and stake (leading a house, realm, debts and schemes in hand), up to a cap per world in tuning. A brilliant mortal steward may plan with the model; a dull Spirit Refinement elder does not. When a mind dies or falls, the next one takes its place |
+| What does the model do? | It chooses; it does not decide. It is told only what the person knows (whom they know, what they feel and owe, their wants, fears and beliefs, never the truth) and the acts open to them toward each person. It answers with a plan of those acts. The simulation checks each step and decides what comes of it, as for anyone. The model never decides whether a favour is granted or a war won |
+| How does a plan enter the world? | Like the player's orders (`f.orders`, `17` §3): an input from outside. The request is built and asked outside `src/sim` (`src/ai`); nothing in `src/sim` imports the model |
+| What makes a mastermind horrifying? | Rules, not the model: they read others closer to the truth (§3.2), see further (§3.5), hide better (§3.6) and carry more schemes at once. These work without a key and in the years before play. The model adds surprise in what they choose, not power |
+| Without a key, and before play? | The same plans, chosen by the systems (M3). This is needed anyway: the 100 years before play run in seconds with no requests, and players without a key, or offline, must get the same kinds of world |
+| Can a world be replayed? | A plan is asked for at the start of a year and taken up at the next year's turn. If it has not come back, the systems' plan is taken. Every plan taken is kept in the save, so a loaded save replays exactly. Two players with the same seed get different worlds once a key is used (Q7) |
+| Middling minds (tier 3)? | On the systems, not a model (see the cost below). "Jev 1.16" is not offered by OpenRouter or NanoGPT; the nearest name there is a router (Q8). A small model on the phone itself would cost nothing per request, but weighs on the app; for later |
+| What the player says | A player's words never go into a planning request as words. Only what the simulation decided they mean does (a threat, a promise), so nobody can talk a mastermind's planner into anything |
+
+**Measured** (`npm run plans`, 19 Dec). The request for a head of a large house is about 3,400 characters (estimated 860 tokens; 1,020 counted by the model): the person (temperament, wants, fears, stones, their house's dealings) and up to 12 people they know, each with feelings, debts both ways and the acts open toward them.
+
+| One request (`--call`) | Endpoint | Seconds | Tokens: in / out / thinking | US cents | Steps the simulation allows |
+|---|---|---|---|---|---|
+| Jiang Ming, head of the Jiang family (Crimson Winter) | any, JSON mode | 0.7 | 1,020 / 26 / 20 | 0.011 | 0 (the reply was cut short) |
+| the same | any | 1.5 | 1,020 / 223 / 32 | 0.026 | 5 of 5 |
+| the same | cheapest first (kept) | 2.5 | 1,020 / 578 / 307 | 0.021 | 5 of 5 |
+
+Both whole plans asked favours of the heads of the two allied houses, gave stones and offered sworn kinship to a trusted member of the house, and gave up if the allies turned hostile. The tool now reads the JSON from the text, as the writing does. One person and two plans: not yet a measure of how varied plans are.
+
+What planning would cost over 300 years, at 0.021 cents a request (same tool):
+
+| Who plans | Alive at once | Plans again every | Requests | US cents |
+|---|---|---|---|---|
+| Masterminds (tier 1) | 5 | 1 year | 1,500 | 32.1 |
+| Masterminds (tier 1) | 5 | 2 years | 750 | 16.1 |
+| Masterminds (tier 1) | 10 | 2 years | 1,500 | 32.1 |
+| Able minds (tier 2) | 40 | 10 years | 1,200 | 25.7 |
+| Able minds (tier 2) | 40 | 20 years | 600 | 12.9 |
+| Able minds (tier 2) | 60 | 20 years | 900 | 19.3 |
+| Middling minds (tier 3), by request | 115 | 1 year | 34,500 | 739 (173 even at the price of a short line of speech) |
+
+- Within 50 cents, less about 3 for the scroll and the story (`17` §2.5): about 2,200 requests in 300 years, 7 a year.
+- 5 masterminds planning every 2 years and 40 able minds every 20 years: about 4.5 requests a year, 29 cents. With the writing, 32 cents. That leaves about 18 cents for speech: about 3,600 lines at `10` §5's price.
+- The top of the owner's ranges (10 and 60) costs about 51 cents for planning alone.
+- So: a cap on requests a year, in tuning (5 would hold planning to about 32 cents). A mind plans again early only when something large happens to it (a death, a war, a betrayal), within the cap.
+
+The order of work: M1 (wit, reading people), then M3 (schemes chosen by the systems), then M7 (the model as planner for the few), behind a setting, off without a key.
+
 ## 4. What this needs from other pieces
 
 - **Acts (`14` B4, B5)** come first. They are also what the player lacks most today (`17` §5: speaking to others, gifts, favours). Building the acts serves both.
@@ -92,12 +138,14 @@ Never a wit number. The player sees what their people see: odd coincidences in t
 | M4 | Long designs: horizon by expected life; grudges and plans carried across generations | Do the long-lived brilliant shape their region more than the strong? |
 | M5 | Being found out: clues to beliefs to exposure; consequences | How long a scheme runs before it is seen; who sees it |
 | M6 | The player's view and the voice | Can a player, from evidence alone, come to suspect the right person? |
+| M7 | The model as planner for the few (§3.8): request, check, plan taken at the turn of the year, kept in the save; a cap on requests a year | `npm run plans` (the request and its cost, built); then: how varied plans are, how often a step is refused, what it costs a world |
 
 ## 6. Risks
 
 - **Every misfortune becomes a scheme.** Brilliance must be rare and schemes costly (time, risk, debts spent), or the world turns paranoid and dull. To be tuned against measurements.
 - **Cost on a phone.** Planning is search. Keep plans short chains of the acts in §3.3, run yearly, only for the few who scheme.
 - **Unreadable to the player.** A scheme nobody can see is wasted (`00` §5). Clues must reach the player's people often enough.
+- **Plans by the model that all look alike.** Both measured plans courted the allies first. A request must carry what makes a person unlike others (grudges, secrets, what they believe of others' minds: M1), or every mastermind plays the same safe game. To be measured over many people.
 
 ## 7. Decisions so far
 
@@ -115,3 +163,8 @@ Never a wit number. The player sees what their people see: odd coincidences in t
 | Q3 | May a schemer plant **false** evidence (a forged rumour, a framed rival)? It makes every rumour less trustworthy, the player's included | Yes: acting on uncertain evidence is the game (`00` §2) |
 | Q4 | Should the player be able to see, from evidence alone, that a scheme was behind events? | Yes, never with certainty, and only through what their people notice |
 | Q5 | What first: the acts that move people (which the player also needs), then wit and schemes on top? | Yes: M2 with B4–B5 first, then M1, M3 |
+| Q6 | May a model choose moves for a few minds, from the moves the simulation allows (§3.8)? It changes the rule "the simulation decides; the AI only voices" | Yes: it chooses among allowed moves, as a player does; the simulation still decides every outcome |
+| Q7 | With a key, the same seed no longer gives the same world (the model's choices vary). A save still replays exactly. Accept? | Yes, with a setting to turn the model's planning off for those who want the seed alone |
+| Q8 | What is "Jev 1.16"? Neither OpenRouter nor NanoGPT offers it | Middling minds stay on the systems: a request for each, once a year, is several times the budget |
+| Q9 | Does "under 50 cents for 300 years" include the scroll, the story and speech? | Yes: planning capped at about 5 requests a year (about 32 cents), the rest for writing and speech |
+| Q10 | Tiers chosen anew each year by wit and stake, with caps per world, rather than fixed at birth? | Yes: a mind rises into planning and falls out of it |
