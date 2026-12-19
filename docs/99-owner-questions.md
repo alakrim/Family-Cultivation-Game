@@ -43,7 +43,7 @@
 
 | # | Question | From |
 |---|---|---|
-| 18 | Should equals ever give way to each other at a treasure? The owner: it should come from a fuller mind of each cultivator. Addition 1 (minds, `docs/15-minds.md`) is where it will be answered | `06` §8 Q11 |
+| 18 | Should equals ever give way to each other at a treasure? The owner: it should come from a fuller mind of each cultivator. Addition 1 (minds, `docs/15-minds.md`, proposed 19 Dec) is where it will be answered | `06` §8 Q11 |
 
 ## Relationships (addition 2)
 
@@ -88,3 +88,21 @@ Answered on 18 Dec: the player is the head; the scroll is written by the languag
 | 31 | A hated head: 22 overrulings in 30 years raised dissent from 2 to 34 but brought no coup. Should elders strike sooner? | `17` §6 Q3 | Look at it with the minds work; try a lower coup threshold in the dashboard |
 | 32 | Battles stop the clock 12.7 times per 30 years, in bursts during wars. Stop only for battles that take a county or kill one of ours with roots? | `17` §6 Q4 | Yes |
 | 33 | A scroll written by the template because there was no key: should the model rewrite it once, later, on the player's request? | `17` §6 Q5 | Yes |
+
+## Minds (19 Dec)
+
+The owner asked for deeper people and legendary minds: manipulative, long-term thinkers, "true old monsters", horrifying even without a deep cultivation base. The proposal is `15-minds.md`.
+
+| # | Question | From | My suggestion |
+|---|---|---|---|
+| 34 | How rare should the heights of wit be? | `15` §8 Q1 | 1 in 50 sharp, 1 in 1,000 brilliant |
+| 35 | Is wit only inborn, or does it grow with life? | `15` §8 Q2 | Both, slowing in old age |
+| 36 | May a schemer plant false evidence (forged rumours, a framed rival)? | `15` §8 Q3 | Yes |
+| 37 | Should the player be able to see, from evidence alone, that a scheme was behind events? | `15` §8 Q4 | Yes, never with certainty |
+| 38 | Build the acts that move people first (the player needs them too), then wit and schemes on top? | `15` §8 Q5 | Yes |
+
+## The app (19 Dec)
+
+| # | Question | From | My suggestion |
+|---|---|---|---|
+| 39 | The API key is kept in memory only, so it is entered again at every launch. Remember it on the device? It would sit in the app's storage on that phone | `ui-notes` | Yes, with a "Forget key" button |
