@@ -680,15 +680,17 @@ export class CultivationApp {
     this.el('#story-lines').innerHTML = '';
     this.goScreen('story');
     try {
-      const { snap, story } = await this.session.beginWorld(seed, (year, of) => {
+      const begun = await this.session.beginWorld(seed, (year, of) => {
         this.el('#story-progress').textContent = `The world turns… year ${year} of ${of}`;
       });
+      const snap = begun.snap;
       // First the world as the family knows it (docs/17 §2), then the family's own story.
       let scroll = this.session.worldScrollOf();
+      let story = begun.story;
       const hasKey = Boolean(this.sessionEnv.OPENROUTER_API_KEY || this.sessionEnv.NANOGPT_API_KEY);
       if (this.settings.voiceMode === 'model' && hasKey) {
-        this.el('#story-progress').textContent = 'A scribe sets down the world as your family knows it…';
-        scroll = await this.session.writeWorldScroll({ env: this.sessionEnv });
+        this.el('#story-progress').textContent = 'A scribe sets down the world and your family as they know them…';
+        ({ scroll, story } = await this.session.writeWorldWritings({ env: this.sessionEnv }));
       }
       this.renderWorldScroll(scroll, snap.seedLabel);
       enter.disabled = false;
@@ -716,7 +718,7 @@ export class CultivationApp {
   }
 
   private renderStory(story: HouseStory | null, seedLabel: string): void {
-    this.el('#story-title').textContent = story ? story.name : 'Your House';
+    this.el('#story-title').textContent = story ? (story.title ?? story.name) : 'Your House';
     this.el('#story-progress').textContent = `Seed ${seedLabel}`;
     this.el('#story-lines').innerHTML = (story?.lines ?? []).map((l) => `<p class="story-line">${escapeHtml(l)}</p>`).join('');
     this.el('#story-enter-title').textContent = story ? `Enter as ${story.name}` : 'Enter the World';
@@ -1165,6 +1167,17 @@ export class CultivationApp {
         return recent.length
           ? `<div class="section-title">Lately in the House</div>
       <div class="info-panel">${recent.map((m) => `<div class="meta-row"><span class="muted-line">Year ${m.year}</span><span>${escapeHtml(m.text)}</span></div>`).join('')}</div>`
+          : '';
+      })()}
+
+      ${(() => {
+        const st = this.session.startingStoryOf();
+        return st && st.by === 'model'
+          ? `<div class="section-title">How It Began</div>
+      <details class="info-panel">
+        <summary class="serif" style="cursor:pointer;font-weight:700;">${escapeHtml(st.title ?? st.name)} · Year ${st.year}</summary>
+        ${st.lines.map((l) => `<p class="story-line">${escapeHtml(l)}</p>`).join('')}
+      </details>`
           : '';
       })()}
 

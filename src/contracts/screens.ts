@@ -118,7 +118,11 @@ export interface HouseStory {
   house: number;
   name: string;
   year: number; // the year it is told
-  lines: string[]; // a few plain sentences, in order
+  lines: string[]; // a few plain sentences, in order; or, written by a model, its paragraphs
+  title?: string; // a model's title for it
+  by?: 'model' | 'template'; // who wrote the lines (template if left out)
+  facts?: string[]; // the template's lines a model wrote from, kept when it wrote
+  fallbackReason?: string; // why the template was kept when a model was asked
 }
 
 // ------------------------------------------------------------ the world scroll (version 3)

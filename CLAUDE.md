@@ -16,7 +16,7 @@ The goal is a truly simulated world: organizations made of individuals, behaviou
 
 - **Never modify the `Map-Generator` repository.** Only this one.
 - **Ask the owner questions** when a decision is theirs. Do not invent lore, cosmology or metaphors to fill gaps; past ones were rejected: the "Vacant Court" cosmology and the "Dye & Silk" metaphor.
-- **AI keys are for dialogue** (and a few cases to be decided). The simulation decides; the AI only voices. Only `src/ai/client.ts` calls a model (OpenRouter, then NanoGPT; `z-ai/glm-5.3-flash`); nothing in `src/sim` imports it.
+- **AI keys are for dialogue** (and a few cases to be decided). The simulation decides; the AI only voices. Only `src/ai/client.ts` calls a model (OpenRouter, then NanoGPT; `z-ai/glm-5.3-flash` for dialogue, `moonshotai/kimi-k3.1-pro` for the world scroll and the house's story); nothing in `src/sim` imports it.
 - **Every balance number** goes in `data/tuning/*.json`, with a label, a range and a status. Placeholders are fine.
 - **Determinism:** integer math only, `tools/rng.mjs` for all randomness, stable ordering. No `Math.random`, and no floating point in state.
 - **Branch:** develop on `claude/determined-brown-5r5rzq`. No pull requests unless asked.
@@ -51,6 +51,7 @@ npm run bonds          # acquaintances, friends, rivals; what members feel for l
 npm run masters        # masters and disciples, sworn kin, rivals from contests (docs/14 §4.3)
 npm run scroll         # what a starting house knows, and its world scroll (docs/17 §2)
 npm run head           # moments per year; what overruling the council costs (docs/17 §3–4)
+npm run writing -- 3   # the scroll and the house's story by the model: kept, time, cost (calls the model; docs/17 §2.5)
 npm run engine:golden -- --check   # which year and part first differs; --update after a change made on purpose (docs/11)
 npm run ai:check       # does the language model answer? keys in .env (docs/10)
 npm run app:apk        # build the Android debug APK (docs/16 §4: JDK 21, Android SDK 36)

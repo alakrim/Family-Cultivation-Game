@@ -13,6 +13,7 @@ import type { CouncilOption, CouncilView, HeadOrders, HouseStory, HouseView, Mom
 import { houseStory, prehistory, startingHouse, startYears } from '../sim/start.ts';
 import { worldScroll } from '../sim/scroll.ts';
 import { writeScroll } from '../ai/scroll.ts';
+import { writeStory } from '../ai/story.ts';
 import { councilView, headOrders, heirCandidates, orderCourse, orderHeir, orderMortals, orderTreasure } from '../sim/head.ts';
 import { councilMoment, markNow, momentsSince, type MomentMark } from '../sim/moments.ts';
 import { createMapWorld } from '../map/adapter.ts';
@@ -150,8 +151,9 @@ export class GameSession {
     this.voiceSession = createVoiceSession(this.tuning);
     this.cachedSnapshot = null;
     const scroll = worldScroll(w, this.viewerHouseId, this.tuning);
-    if (scroll) w.writings = { ...w.writings, scroll };
-    return { snap: this.snapshot()!, story: houseStory(w, this.viewerHouseId, this.tuning), scroll };
+    const story = houseStory(w, this.viewerHouseId, this.tuning);
+    w.writings = { ...w.writings, ...(scroll ? { scroll } : {}), ...(story ? { story } : {}) };
+    return { snap: this.snapshot()!, story, scroll };
   }
 
   /** The world scroll kept with this world (docs/17 §2): written at its start, or, for an older save, the template's words now. */
@@ -160,18 +162,28 @@ export class GameSession {
     return this.world.writings?.scroll ?? worldScroll(this.world, this.viewerHouseId, this.tuning);
   }
 
+  /** The house's story as told at the start of this world (docs/17 §2.4), if it was kept. */
+  startingStoryOf(): HouseStory | null {
+    return this.world?.writings?.story ?? null;
+  }
+
   /**
-   * Have a language model write the world scroll from its facts, once per world. Keeps the model's
-   * words with the world if it keeps to the facts; otherwise the template's words stay, with the reason.
+   * Have a language model write the world scroll and the house's story from their facts, once per
+   * world, side by side (data/ai.json "writing"). Keeps the model's words with the world where
+   * they keep to the facts; otherwise the template's words stay, with the reason.
    */
-  async writeWorldScroll(opts: { env?: Record<string, string | undefined>; fetch?: typeof fetch } = {}): Promise<WorldScroll | null> {
+  async writeWorldWritings(opts: { env?: Record<string, string | undefined>; fetch?: typeof fetch } = {}): Promise<{ scroll: WorldScroll | null; story: HouseStory | null }> {
     const w = this.world;
-    const kept = this.worldScrollOf();
-    if (!w || !kept || kept.by === 'model') return kept;
-    const written = await writeScroll(kept, { env: opts.env, fetch: opts.fetch });
-    if (this.world !== w) return written; // another world was loaded meanwhile
-    w.writings = { ...w.writings, scroll: written };
-    return written;
+    const scroll = this.worldScrollOf();
+    const story = this.startingStoryOf();
+    if (!w) return { scroll, story };
+    const [s2, t2] = await Promise.all([
+      scroll && scroll.by !== 'model' ? writeScroll(scroll, { env: opts.env, fetch: opts.fetch }) : Promise.resolve(scroll),
+      story && story.by !== 'model' ? writeStory(story, { env: opts.env, fetch: opts.fetch }) : Promise.resolve(story),
+    ]);
+    if (this.world !== w) return { scroll: s2, story: t2 }; // another world was loaded meanwhile
+    w.writings = { ...w.writings, ...(s2 ? { scroll: s2 } : {}), ...(t2 ? { story: t2 } : {}) };
+    return { scroll: s2, story: t2 };
   }
 
   /** The followed house's story as it knows it, today. */

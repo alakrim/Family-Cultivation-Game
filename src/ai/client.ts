@@ -30,8 +30,25 @@ export interface AiConfig {
   maxTokens: number;
   temperaturePercent: number;
   timeoutSeconds: number;
-  /** The world scroll's longer prose (src/ai/scroll.ts). */
-  scroll?: { maxTokens: number; temperaturePercent: number; timeoutSeconds: number };
+  /** Long prose written once per world: the world scroll and the house's story (src/ai/writing.ts). */
+  writing?: WritingConfig;
+}
+
+/** The model and settings for long prose; any field left out falls back to the dialogue's. */
+export interface WritingConfig {
+  model?: string;
+  /** A provider's own name for that model, if it differs. */
+  models?: Partial<Record<ProviderId, string>>;
+  /** OpenRouter's provider routing (sort, quantizations, fallbacks), sent as `provider`. */
+  openrouterProvider?: Record<string, unknown>;
+  reasoningEffort?: string;
+  /** A provider's own thinking setting, where it will not take the shared one. */
+  reasoningEfforts?: Partial<Record<ProviderId, string>>;
+  maxTokens: number;
+  temperaturePercent: number;
+  timeoutSeconds: number;
+  /** How many times to ask when a reply strays from the facts (1: once only). */
+  tries?: number;
 }
 
 export interface Message {
@@ -48,6 +65,11 @@ export interface AskOptions {
   /** Only this provider, with no fallback. */
   provider?: ProviderId;
   model?: string;
+  /** A provider's own name for the model, over `model`. */
+  models?: Partial<Record<ProviderId, string>>;
+  reasoningEffort?: string;
+  /** Fields added to the request for one provider (OpenRouter's `provider` routing, say). */
+  extra?: Partial<Record<ProviderId, Record<string, unknown>>>;
   config?: AiConfig;
   /** Where keys and overrides are read from; the process environment by default. */
   env?: Record<string, string | undefined>;
@@ -70,7 +92,10 @@ export interface AskResult {
   provider: ProviderId;
   model: string;
   ms: number;
-  usage: { prompt: number; completion: number; reasoning: number } | null;
+  /** Tokens; and what it cost in US dollars, where the provider says (OpenRouter, when asked with `usage: { include: true }`). */
+  usage: { prompt: number; completion: number; reasoning: number; cost?: number } | null;
+  /** The provider's own provider: who OpenRouter routed the call to. */
+  servedBy?: string;
   attempts: Attempt[];
 }
 
@@ -129,13 +154,14 @@ export async function ask(o: AskOptions): Promise<AskResult> {
   for (const id of ids) {
     const p = config.providers[id];
     const key = env[p.keyEnv] ?? '';
-    const model = o.model ?? env.AI_MODEL ?? p.model ?? config.model;
+    const model = o.models?.[id] ?? o.model ?? env.AI_MODEL ?? p.model ?? config.model;
     const body: Record<string, unknown> = {
       model,
       messages: o.messages,
       max_tokens: o.maxTokens ?? config.maxTokens,
       temperature: (o.temperaturePercent ?? config.temperaturePercent) / 100,
-      reasoning: { effort: config.reasoningEffort },
+      reasoning: { effort: o.reasoningEffort ?? config.reasoningEffort },
+      ...o.extra?.[id],
     };
     if (o.json) body.response_format = { type: 'json_object' };
     const started = Date.now();
@@ -156,7 +182,8 @@ export async function ask(o: AskOptions): Promise<AskResult> {
       }
       const data = JSON.parse(raw) as {
         choices?: { message?: { content?: string | null }; finish_reason?: string }[];
-        usage?: { prompt_tokens?: number; completion_tokens?: number; reasoning_tokens?: number; completion_tokens_details?: { reasoning_tokens?: number } };
+        usage?: { prompt_tokens?: number; completion_tokens?: number; reasoning_tokens?: number; completion_tokens_details?: { reasoning_tokens?: number }; cost?: number };
+        provider?: string;
       };
       const choice = data.choices?.[0];
       const text = (choice?.message?.content ?? '').trim();
@@ -182,7 +209,8 @@ export async function ask(o: AskOptions): Promise<AskResult> {
         provider: id,
         model,
         ms,
-        usage: u ? { prompt: u.prompt_tokens ?? 0, completion: u.completion_tokens ?? 0, reasoning: u.reasoning_tokens ?? u.completion_tokens_details?.reasoning_tokens ?? 0 } : null,
+        usage: u ? { prompt: u.prompt_tokens ?? 0, completion: u.completion_tokens ?? 0, reasoning: u.reasoning_tokens ?? u.completion_tokens_details?.reasoning_tokens ?? 0, ...(typeof u.cost === 'number' ? { cost: u.cost } : {}) } : null,
+        ...(typeof data.provider === 'string' ? { servedBy: data.provider } : {}),
         attempts,
       };
     } catch (e) {

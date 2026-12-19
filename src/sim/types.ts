@@ -3,7 +3,7 @@
 // have no will of their own (docs/00-north-star.md).
 
 import type { Geography } from '../contracts/map.ts';
-import type { WorldScroll } from '../contracts/screens.ts';
+import type { WorldScroll, HouseStory } from '../contracts/screens.ts';
 import type { NewsState } from './news/types.ts';
 import type { KnowingState } from './knowing/types.ts';
 import type { ActionState, StoneAccounting } from './actions/types.ts';
@@ -311,7 +311,7 @@ export interface World {
   /** Conserved spirit-stone accounting and escrow reservations (Fix 3, docs/13 §3). */
   ledger?: StoneAccounting;
   /** Words written once and kept with the world: the world scroll told at the start (docs/17 §2). Not state: no rule reads it. */
-  writings?: { scroll?: WorldScroll };
+  writings?: { scroll?: WorldScroll; story?: HouseStory };
 }
 
 /** A rare treasure of one element: lying somewhere, held by someone, kept in a faction's store, or used up. */

@@ -8,6 +8,7 @@
 
 import type { ScrollFacts, ScrollText, WorldScroll } from '../contracts/screens.ts';
 import { ask, loadAiConfig, readyProviders, type AiConfig } from './client.ts';
+import { counts, findStrangers, PLAIN, triesOf, writingOptions, type OnAsked } from './writing.ts';
 import scrollContent from '../../data/content/scroll.json' with { type: 'json' };
 
 const LAND = scrollContent.land as Record<string, string>;
@@ -50,11 +51,6 @@ export function scrollPrompt(facts: ScrollFacts): string {
 }
 
 /** Numbers in words, which the facts never hold: they give them as numerals. */
-const NUMBER_WORD = /^(eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand)/i;
-
-/** Capitalised words a reply may use though the facts do not hold them. */
-const PLAIN = new Set(['I', 'Spring', 'Summer', 'Autumn', 'Winter', 'Year']);
-
 /** Words of the facts, as a reply may use them. */
 function allowedWords(facts: ScrollFacts): Set<string> {
   const words = new Set<string>(PLAIN);
@@ -68,33 +64,11 @@ function allowedWords(facts: ScrollFacts): Set<string> {
  * and numbers. Empty when the reply keeps to the facts.
  */
 export function strangers(text: string, facts: ScrollFacts, title = ''): string[] {
-  const allowed = allowedWords(facts);
-  const lower = new Set([...allowed, ...(text.match(/[A-Za-z][A-Za-z'-]*/g) ?? [])].map((w) => w.toLowerCase()));
   const numbers = new Set<string>();
   for (const m of scrollPrompt(facts).matchAll(/\d+/g)) numbers.add(m[0]);
-  const out = new Set<string>();
-  // A title is in title case: each word must be one the facts or the text use, or a short word.
-  for (const m of title.matchAll(/[A-Za-z][A-Za-z'’-]*|\d+/g)) {
-    const word = m[0].replace(/['’]s$/, '');
-    if (/^\d+$/.test(word) ? !numbers.has(word) : word.length > 3 && !lower.has(word.toLowerCase()) && !lower.has(word.toLowerCase().replace(/s$/, ''))) out.add(word);
-  }
-  for (const m of text.matchAll(/[A-Za-z][A-Za-z'’-]*|\d+/g)) {
-    const word = m[0].replace(/['’]s$/, '').replace(/[’]/g, "'");
-    if (NUMBER_WORD.test(word)) {
-      out.add(word);
-      continue;
-    }
-    if (/^\d+$/.test(word)) {
-      if (!numbers.has(word)) out.add(word);
-      continue;
-    }
-    if (!/^[A-Z]/.test(word) || allowed.has(word) || (word.endsWith('s') && allowed.has(word.slice(0, -1)))) continue;
-    // The first word of a sentence may be any word.
-    const before = text.slice(0, m.index).replace(/["“”'‘’(\s]+$/, '');
-    if (before === '' || /[.!?:;—–]$/.test(before)) continue;
-    out.add(word);
-  }
-  return [...out];
+  // A count of what the facts list ("both realms", "2 figures") is no invention.
+  for (const n of counts(facts.powers, facts.figures, facts.fallen, facts.mysteries, facts.circuits, facts.strife, facts.home?.landmarks ?? [], ...facts.mysteries.map((m) => m.claims ?? []))) numbers.add(n);
+  return findStrangers(text, allowedWords(facts), numbers, title);
 }
 
 /** A reply's scroll, if it is one: a title and paragraphs of a fair length. */
@@ -114,6 +88,7 @@ export interface WriteScrollOptions {
   env?: Record<string, string | undefined>;
   fetch?: typeof fetch;
   config?: AiConfig;
+  onAsked?: OnAsked;
 }
 
 /**
@@ -124,27 +99,37 @@ export async function writeScroll(scroll: WorldScroll, o: WriteScrollOptions = {
   const base = o.config ?? loadAiConfig();
   const keep = (fallbackReason: string): WorldScroll => ({ ...scroll, by: 'template', fallbackReason });
   if (!readyProviders(base, o.env).length) return keep('no key for a language model');
-  const s = base.scroll ?? { maxTokens: 2400, temperaturePercent: 80, timeoutSeconds: 90 };
-  const config: AiConfig = { ...base, timeoutSeconds: s.timeoutSeconds };
-  try {
-    const r = await ask({
-      messages: [
-        { role: 'system', content: SCROLL_SYSTEM },
-        { role: 'user', content: scrollPrompt(scroll.facts) },
-      ],
-      json: true,
-      maxTokens: s.maxTokens,
-      temperaturePercent: s.temperaturePercent,
-      config,
-      env: o.env,
-      fetch: o.fetch,
-    });
-    const text = readReply(r.json);
-    if (!text) return keep('the reply was not a scroll of a fair length');
-    const odd = strangers(text.paragraphs.join('\n'), scroll.facts, text.title);
-    if (odd.length) return keep(`the reply named what the facts do not hold: ${odd.slice(0, 6).join(', ')}`);
-    return { ...scroll, text, by: 'model' };
-  } catch (e) {
-    return keep((e as Error).message.slice(0, 200));
+  let why = '';
+  for (let i = 0; i < triesOf(base); i++) {
+    try {
+      const r = await ask({
+        ...writingOptions(base),
+        messages: [
+          { role: 'system', content: SCROLL_SYSTEM },
+          { role: 'user', content: scrollPrompt(scroll.facts) },
+        ],
+        json: true,
+        env: o.env,
+        fetch: o.fetch,
+      });
+      o.onAsked?.(r);
+      const text = readReply(r.json);
+      if (!text) {
+        why = 'the reply was not a scroll of a fair length';
+        continue;
+      }
+      const body = text.paragraphs.join('\n');
+      const odd = strangers(body, scroll.facts);
+      if (odd.length) {
+        why = `the reply named what the facts do not hold: ${odd.slice(0, 6).join(', ')}`;
+        continue;
+      }
+      // A title with a word the facts and the text do not use keeps the template's title.
+      const title = strangers(body, scroll.facts, text.title).length ? scroll.text.title : text.title;
+      return { ...scroll, text: { ...text, title }, by: 'model' };
+    } catch (e) {
+      return keep((e as Error).message.slice(0, 200)); // no model answered: asking again would only wait longer
+    }
   }
+  return keep(why);
 }

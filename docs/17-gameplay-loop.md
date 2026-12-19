@@ -1,6 +1,6 @@
 # 17. The gameplay loop: the scroll, the head's seat, and moments
 
-> **Status:** Design and build, 18 Dec. The owner asked for "an engaging gameplay loop": when the world is made and the family chosen, "first, there's one scroll with the story of this world, written like a major fantasy novel, a few mysteries, legendary figures, etc. All from the POV of the family. And then it comes the family story. Aside from that, I need you to fill in the gaps." The owner then answered three questions: the player is **the head** of the house; the scroll is written by **the language model, with the template when there is no key or no connection**; and the world **runs and stops by itself** when something needs the head. All three are built (§2–§4). Numbers come from `npm run scroll` and `npm run head` (6 seeds, 30 years). The world runs exactly as before when no order is given: the golden hashes did not change.
+> **Status:** Design and build, 18–19 Dec. 19 Dec: the owner chose Kimi K3.1 Pro for the world scroll and the house's story; both are written by the model (§2.2, §2.4). The owner asked for "an engaging gameplay loop": when the world is made and the family chosen, "first, there's one scroll with the story of this world, written like a major fantasy novel, a few mysteries, legendary figures, etc. All from the POV of the family. And then it comes the family story. Aside from that, I need you to fill in the gaps." The owner then answered three questions: the player is **the head** of the house; the scroll is written by **the language model, with the template when there is no key or no connection**; and the world **runs and stops by itself** when something needs the head. All three are built (§2–§4). Numbers come from `npm run scroll` and `npm run head` (6 seeds, 30 years). The world runs exactly as before when no order is given: the golden hashes did not change.
 
 ## 1. The loop
 
@@ -50,12 +50,15 @@ The player is not special (`docs/00`). The orders are the head's own: any house'
 
 The template (`data/content/scroll.json`) writes five paragraphs from the facts. The seed picks among word variants. It needs no key and is always there.
 
-When the player has chosen model voice and a key is set, the app asks the language model (`src/ai/scroll.ts`) to write the same scroll as a novel's opening. The model gets the facts and nothing else. Its reply is refused, and the template kept, if it:
+When the player has turned on AI Voice and set a key, the app asks the language model (`src/ai/scroll.ts`) to write the same scroll as a novel's opening. The model gets the facts and nothing else. Its reply is refused if it:
 
 - names anything capitalised that is not in the facts;
-- writes a number that is not in the facts, or spells a number out;
-- uses a realm or title word the facts do not have;
+- writes a number that is not in the facts (a count of what the facts list is allowed), or spells out a number the facts do not hold;
 - is shorter than 3 paragraphs or 150 words, or longer than 10 paragraphs or 1000 words.
+
+A refused reply is asked for once more (`writing.tries`); if that one strays too, the template stays. A title with a word neither the facts nor the text use is dropped for the template's title.
+
+**The model (owner, 19 Dec):** Kimi K3.1 Pro (`moonshotai/kimi-k3.1-pro`) writes both the scroll and the house's story, "the cheapest full provider available". On OpenRouter the call is routed by price among the endpoints that serve the model at its maker's own precision or finer (mxfp4, fp8, bf16, fp16), passing over one that is busy. If OpenRouter fails, NanoGPT is asked for the same model. All of it is in `data/ai.json` under `writing`; dialogue keeps its own model.
 
 The scroll is written once per world and kept in the save (`w.writings.scroll`, outside the state hash). The House tab shows it again. Which writer made it, and why the template was used if it was, is kept with it.
 
@@ -71,7 +74,36 @@ The scroll is written once per world and kept in the save (`w.writings.scroll`, 
 | Cold Dew Valley | Guan family | 28 | 47 | 26 | 5 | 4 | 2 | 5 | 339 |
 | **Mean** | | | 33.3 | 25.5 | 4.8 | 4.0 | 1.7 | 4.7 | 347 |
 
-The great living are almost all Foundation Establishment or Spirit Refinement: at year 100 that is as high as most houses can see. The higher realms appear as mysteries ("far beyond anyone of theirs"), not as names with a realm. The model's scrolls, in the checks made while building, ran to about 500–660 words and took 3.5–6.6 seconds.
+The great living are almost all Foundation Establishment or Spirit Refinement: at year 100 that is as high as most houses can see. The higher realms appear as mysteries ("far beyond anyone of theirs"), not as names with a realm.
+
+### 2.4 The house's story, by the model
+
+The house's story (`houseStory`, `src/sim/start.ts`) is a record: one plain sentence a fact. With AI Voice on and a key set, the model (`src/ai/story.ts`) tells the same record as a chapter, in the third person, ending with the present head. The guard is the scroll's: any name, place or number the record does not hold sends it back once, then the record's own sentences stay. The time between two of the record's years ("6 years later") is allowed. The record is kept beside the chapter (`facts`).
+
+Both texts are written side by side while the player waits ("A scribe sets down the world and your family…"), once per world, and kept in the save (`w.writings.scroll`, `w.writings.story`). The House tab shows them again under "How It Began" and "The World Scroll".
+
+### 2.5 Measured (`npm run writing`, 19 Dec)
+
+This tool calls the model and costs money. Six worlds, thinking off:
+
+| Seed | Seconds (both) | Scroll | Words | Story | Words | US cents (both) |
+|---|---|---|---|---|---|---|
+| Crimson Winter | 16.1 | model | 443 | model | 283 | 0.92 |
+| Jade Moon | 13.0 | model | 463 | model | 266 | 1.27 |
+| Ashen Peak | 13.9 | model | 495 | model | 266 | 1.16 |
+| Silent Pine | 10.8 | model | 652 | model | 298 | 1.18 |
+| Gilded Crane | 19.4 | model | 632 | model | 307 | 1.14 |
+| Cold Dew Valley | 5.4 | template (reply of the wrong shape) | 334 | model | 284 | 1.32 |
+
+11 of 12 kept before the second try was added; with it, 4 of 4 in the run after. About **1.2 US cents a world** and 5–20 seconds.
+
+| Setting tried | Cents a world | Kept |
+|---|---|---|
+| Thinking minimal | 3.3 | 11 of 12 |
+| Thinking off (chosen) | 1.2 | 11 of 12 |
+| NanoGPT only (thinking low: it will not take it off) | 1.6 | 4 of 4 |
+
+OpenRouter holds back the most a call could cost while it runs. With 24 calls at once, the key's spending limit ran out and some calls were refused (402); the app makes two at a time, and `writing.maxTokens` is kept at 4,000.
 
 ## 3. The head's seat
 

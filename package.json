@@ -35,6 +35,7 @@
     "masters": "node tools/masters.ts",
     "head": "node tools/head.ts",
     "scroll": "node tools/scroll.ts",
+    "writing": "node tools/writing.ts",
     "ai:check": "node src/ai/check.ts",
     "news:witnesses": "node tools/news/witnesses.ts",
     "news:rumours": "node tools/news/rumours.ts",

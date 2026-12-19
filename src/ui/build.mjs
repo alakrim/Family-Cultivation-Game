@@ -104,6 +104,9 @@ export function buildUiApp(outDir = DEFAULT_UI_BUILD_DIR) {
   compileTsFile(join(ROOT, 'src/ai/client.ts'));
   // And src/ai/scroll.ts: the world scroll in a model's words (docs/17 §2), used by src/ui/session.ts
   compileTsFile(join(ROOT, 'src/ai/scroll.ts'));
+  // And the house's story in a model's words, and what the two share (docs/17 §2.4)
+  compileTsFile(join(ROOT, 'src/ai/story.ts'));
+  compileTsFile(join(ROOT, 'src/ai/writing.ts'));
 
   // 2. Copy top-level tools/*.mjs (with browser-safe process guard)
   for (const entry of readdirSync(join(ROOT, 'tools'), { withFileTypes: true })) {

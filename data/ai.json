@@ -21,10 +21,29 @@
  "maxTokens": 400,
  "temperaturePercent": 70,
  "timeoutSeconds": 30,
- "scroll": {
-  "about": "The world scroll at the start of a game (src/ai/scroll.ts, docs/17): longer prose, written once per world.",
-  "maxTokens": 2400,
+ "writing": {
+  "about": "Long prose written once per world: the world scroll and the house's story (src/ai/scroll.ts, src/ai/story.ts, docs/17 §2). The owner chose Kimi K3.1 Pro for these (19 Dec), from the cheapest provider that serves the full model. On OpenRouter, routing sorts by price among endpoints at the maker's own precision or finer (mxfp4, fp8, bf16, fp16), and passes over one that is busy. NanoGPT, if OpenRouter fails, has the same model; it will not answer it with thinking off, so there it thinks a little. Thinking is off: the facts are given, and thinking tripled the cost without better prose. A reply that strays from the facts is asked for once more (tries). A world costs about 1 US cent for both texts (npm run writing, 19 Dec). OpenRouter holds back the most a call could cost while it runs (maxTokens at the endpoint's price), so maxTokens is kept near what a reply needs: about 1,000 tokens with thinking off, up to 3,700 when NanoGPT thinks.",
+  "model": "moonshotai/kimi-k3.1-pro",
+  "models": {
+   "nanogpt": "moonshotai/kimi-k3.1-pro"
+  },
+  "openrouterProvider": {
+   "sort": "price",
+   "quantizations": [
+    "mxfp4",
+    "fp8",
+    "bf16",
+    "fp16"
+   ],
+   "allow_fallbacks": true
+  },
+  "reasoningEffort": "none",
+  "reasoningEfforts": {
+   "nanogpt": "low"
+  },
+  "maxTokens": 4000,
   "temperaturePercent": 80,
-  "timeoutSeconds": 90
+  "timeoutSeconds": 120,
+  "tries": 2
  }
 }
