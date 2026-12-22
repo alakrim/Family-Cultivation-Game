@@ -22,6 +22,7 @@ import { knobs, type Tuning } from './tuning.ts';
 import { clamp, div, below, roll } from './util.ts';
 import { age, alive } from './people.ts';
 import { WANTS, FEARS } from './wants.ts';
+import { factionKnownPeople } from './news/index.ts';
 
 const knob = knobs([
   'life.adultAge',
@@ -130,16 +131,23 @@ export function mindsYear(w: World, T: Tuning): void {
 
 export const readingOf = (p: Person, of: number): Reading | undefined => p.reads?.find((x) => x.id === of);
 
-/** Whom a mind watches, most important first: its leader, spouse, the heads of houses its own deals with, oath and debt, grudges, then friends and kin. Close: seen up close lately. */
+/** Whom a mind watches, most important first: its leader, spouse, known heads of houses its own deals with, oath and debt, grudges, then friends and kin. Close: seen up close lately. */
 function watched(w: World, T: Tuning, p: Person, cap: number): { q: Person; close: boolean }[] {
   const ids: number[] = [];
   const add = (id: number) => {
     if (id >= 0 && id !== p.id && !ids.includes(id)) ids.push(id);
   };
   const f = p.faction >= 0 ? w.factions[p.faction] : null;
+  const knownByHouse = f ? factionKnownPeople(w, f.id) : null;
+  const knownLeader = (other: number): number => {
+    const lid = w.factions[other]?.leader ?? -1;
+    if (lid < 0) return -1;
+    if (knownByHouse?.has(lid) || p.bonds?.some((b) => b.id === lid) || p.memories.some((m) => m.person === lid)) return lid;
+    return -1;
+  };
   if (f) add(f.leader);
   add(p.spouse);
-  if (f) for (const other of Object.keys(f.relations).map(Number).sort((a, b) => a - b)) if (f.relations[other] && (f.relations[other].war || f.relations[other].alliance)) add(w.factions[other]?.leader ?? -1);
+  if (f) for (const other of Object.keys(f.relations).map(Number).sort((a, b) => a - b)) if (f.relations[other] && (f.relations[other].war || f.relations[other].alliance)) add(knownLeader(other));
   for (const id of p.sworn ?? []) add(id);
   add(p.master ?? -1);
   for (const d of p.debts ?? []) add(d.to);
@@ -148,7 +156,7 @@ function watched(w: World, T: Tuning, p: Person, cap: number): { q: Person; clos
   for (const [id] of [...grudges].sort((a, b) => b[1] - a[1] || a[0] - b[0])) add(id);
   for (const b of [...(p.bonds ?? [])].sort((a, b) => b.warmth + b.trust - (a.warmth + a.trust) || a.id - b.id)) add(b.id);
   for (const id of [p.father, p.mother, ...p.children, ...(p.disciples ?? [])]) add(id);
-  if (f) for (const other of Object.keys(f.relations).map(Number).sort((a, b) => a - b)) add(w.factions[other]?.leader ?? -1);
+  if (f) for (const other of Object.keys(f.relations).map(Number).sort((a, b) => a - b)) add(knownLeader(other));
   const out: { q: Person; close: boolean }[] = [];
   for (const id of ids) {
     const q = w.people[id];

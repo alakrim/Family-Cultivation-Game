@@ -230,7 +230,7 @@ function tellLeaderChance(
   if (f.leader < 0) return 0;
   if (witness.id === f.leader) return 100;
   const leader = w.people[f.leader];
-  const op = clamp(opinion(w, witness, leader) + renownRegard(w, T, witness, f), -100, 100);
+  const op = clamp(opinion(w, witness, leader, T) + renownRegard(w, T, witness, f), -100, 100);
   const q = witness.personality;
   let chance =
     tp.baseChance +

@@ -5,7 +5,7 @@
 import type { Geography } from '../contracts/map.ts';
 import type { WorldScroll, HouseStory } from '../contracts/screens.ts';
 import type { NewsState } from './news/types.ts';
-import type { KnowingState } from './knowing/types.ts';
+import type { BeliefSource, KnowingState } from './knowing/types.ts';
 import type { ActionState, StoneAccounting } from './actions/types.ts';
 
 /** Ticks in a year: one tick is a xun, ten days (docs/02 §4). */
@@ -287,7 +287,7 @@ export interface Faction {
   /** The year each of its people fell in battle, the last ten years only. */
   fallen?: number[];
   /** What it believes about other factions' strength and stones, from evidence (intel.ts). */
-  intel?: Record<number, { power: number; stones: number; year: number; best?: number; bestPerson?: number; bestSure?: number; bestYear?: number }>;
+  intel?: Record<number, { power: number; stones: number; year: number; known?: boolean; confidence?: number; source?: BeliefSource | 'none'; best?: number; bestPerson?: number; bestSure?: number; bestYear?: number }>;
 }
 
 /** A plot against a leader: who leads it, whom they have won over, and what they mean to do. */

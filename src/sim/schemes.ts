@@ -30,11 +30,16 @@ import { remember } from './life.ts';
 import { record } from './chronicle.ts';
 import { askFavour, gift, proposeSworn, purseOf, speakAgainst } from './acts.ts';
 import { balanceOf } from './actions/index.ts';
+import { getBelief } from './knowing/index.ts';
+import { impressionOf } from './news/index.ts';
+import { secluded } from './seclusion.ts';
+import { devoted } from './factions.ts';
+import { legitimacy } from './lineage.ts';
 import { hideOf, readingOf, witBand, witOf } from './minds.ts';
 import { TRAITS } from './types.ts';
 
 const knob = knobs([
-  'life.adultAge', 'schism.dissent',
+  'life.adultAge', 'schism.dissent', 'schism.minRealm', 'schism.ambition', 'plot.coupRuthlessness',
   'scheme.max.1', 'scheme.max.2', 'scheme.max.3', 'scheme.start', 'scheme.horizon', 'scheme.horizonWit', 'scheme.wait',
   'scheme.seize.ambition', 'scheme.seize.ruthlessness', 'scheme.seize.affection',
   'scheme.court.giftPercent', 'scheme.court.giftMax', 'scheme.court.giftMin', 'scheme.court.favour', 'scheme.court.refusals', 'scheme.foundYears',
@@ -63,15 +68,30 @@ function finish(w: World, T: Tuning, s: Scheme, how: 'done' | 'failed' | 'abando
 
 // ------------------------------------------------------------------ starting
 
-/** The strongest person `p` has read who could lift them: higher in realm or leading a house, not one they hold a grievance against. */
-function patronFor(w: World, p: Person): Person | null {
+/** What realm `p` believes `q` holds: own house as they are; others only from sight or belief. */
+function believedRealm(w: World, T: Tuning, p: Person, q: Person): number {
+  if (p.faction >= 0 && q.faction === p.faction) return q.realm;
+  if (p.county === q.county && !p.journey && !q.journey && !secluded(w, p) && !secluded(w, q)) {
+    const seen = impressionOf(w, T, p, q);
+    return seen.farBeyond ? p.realm + 2 : seen.apparentRealm;
+  }
+  const b = (p.faction >= 0 ? getBelief(w, 'faction', p.faction, 'person', q.id, 'realm') : undefined) ?? getBelief(w, 'person', p.id, 'person', q.id, 'realm');
+  if (!b) return 0;
+  const val = Number(b.value);
+  return val < 0 || b.extra?.farBeyond === true ? p.realm + 2 : val;
+}
+
+/** The strongest person `p` has read who could lift them: believed higher in realm or leading a house, not one they hold a grievance against. */
+function patronFor(w: World, T: Tuning, p: Person): Person | null {
   let best: Person | null = null;
   let bestScore = 0;
   for (const r of p.reads ?? []) {
     const q = w.people[r.id];
-    if (!q || !alive(q) || (q.realm <= p.realm && !leads(w, q)) || grievance(p, q.id) > 0 || p.sworn?.includes(q.id)) continue;
+    if (!q || !alive(q) || grievance(p, q.id) > 0 || p.sworn?.includes(q.id)) continue;
+    const realm = believedRealm(w, T, p, q);
+    if (realm <= p.realm && !leads(w, q)) continue;
     // A greedy patron (as believed) is likelier to be won with gifts.
-    const score = q.realm * 10 + (leads(w, q) ? 20 : 0) + div(r.traits[GREED], 5);
+    const score = realm * 10 + (leads(w, q) ? 20 : 0) + div(r.traits[GREED], 5);
     if (score > bestScore || (score === bestScore && best && q.id < best.id)) ((best = q), (bestScore = score));
   }
   return best;
@@ -89,13 +109,26 @@ function aimFor(w: World, T: Tuning, p: Person): Omit<Scheme, 'id' | 'since' | '
       if (q && alive(q) && q.id !== p.id && !taken.has(q.id)) return { by: p.id, kind: 'undermine', target: q.id, seat: leads(w, q) ? q.faction : -1 };
     }
     if (a.kind === 'standing' && p.faction >= 0 && !leads(w, p)) {
-      const head = w.people[w.factions[p.faction].leader];
+      const f = w.factions[p.faction];
+      const head = w.people[f.leader];
       const q = p.personality;
-      if (head && alive(head) && !taken.has(head.id) && q.ambition >= K['scheme.seize.ambition'] && q.ruthlessness >= K['scheme.seize.ruthlessness'] && regard(w, p, head, T).affection < K['scheme.seize.affection'])
+      // Only scheme to seize the seat if factions.ts plots() can actually make them a coup plotter.
+      const couldLead = f.kind !== 'family' || legitimacy(w, p, f) === 2;
+      if (
+        head &&
+        alive(head) &&
+        !taken.has(head.id) &&
+        couldLead &&
+        p.realm >= K['schism.minRealm'] &&
+        q.ambition >= Math.max(K['scheme.seize.ambition'], K['schism.ambition']) &&
+        q.ruthlessness >= Math.max(K['scheme.seize.ruthlessness'], K['plot.coupRuthlessness']) &&
+        !devoted(w, p, f, T) &&
+        regard(w, p, head, T).affection < K['scheme.seize.affection']
+      )
         return { by: p.id, kind: 'seize', target: head.id, seat: p.faction };
     }
     if ((a.kind === 'standing' || a.kind === 'treasure' || a.kind === 'safety') && balanceOf(w, purseOf(w, p)) >= K['scheme.court.giftMin']) {
-      const patron = patronFor(w, p);
+      const patron = patronFor(w, T, p);
       if (patron && !taken.has(patron.id)) return { by: p.id, kind: 'court', target: patron.id, seat: -1 };
     }
   }

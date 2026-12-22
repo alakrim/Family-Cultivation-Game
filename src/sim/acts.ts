@@ -23,7 +23,9 @@ import { grievance, grudgesAgainst } from './grudges.ts';
 import { mayWed, remember, wedAgreed } from './life.ts';
 import { hideOf, witOf } from './minds.ts';
 import { record } from './chronicle.ts';
-import { balanceOf, transferStones } from './actions/index.ts';
+import { balanceOf, startAction, transferStones } from './actions/index.ts';
+import { believed } from './intel.ts';
+import { knowledgeOf } from './projection.ts';
 
 export type ActKind = 'gift' | 'favour' | 'callIn' | 'apologise' | 'marriage' | 'sworn' | 'against';
 
@@ -46,7 +48,7 @@ const tried = (w: World, act: ActKind) => (w.stats[`act.${act}.asked`] = (w.stat
 
 /** Whose stones a person spends and receives: their house's if they lead it, else their own purse. */
 export function purseOf(w: World, p: Person): OwnerRef {
-  return p.faction >= 0 && w.factions[p.faction]?.leader === p.id ? { kind: 'faction', id: p.faction } : { kind: 'person', id: p.id };
+  return p.faction >= 0 && w.factions[p.faction]?.ended < 0 && w.factions[p.faction]?.leader === p.id ? { kind: 'faction', id: p.faction } : { kind: 'person', id: p.id };
 }
 
 /** What `stones` are worth to `p`, 0..100: much to the poor, little to the rich. */
@@ -83,19 +85,35 @@ const usable = (w: World, a: Person, b: Person) => a.id !== b.id && alive(a) && 
 
 /**
  * `giver` gives `stones` to `to`. It is refused by one too proud to take a gift from someone they
- * resent. Taken, it is remembered, and it leaves a debt as large as the gift was to them.
+ * resent. Taken, it is remembered, and it leaves a debt as large as the gift was to them. At most
+ * once a year to the same recipient so gifts cannot be stacked on a paused tick.
  */
 export function gift(w: World, T: Tuning, giver: Person, to: Person, stones: number): ActResult {
   tried(w, 'gift');
   if (!usable(w, giver, to)) return result('gift', giver, to, false, 'no one to give to');
-  if (stones <= 0 || balanceOf(w, purseOf(w, giver)) < stones) return result('gift', giver, to, false, 'not enough stones');
+  const fromPurse = purseOf(w, giver);
+  const toPurse = purseOf(w, to);
+  if (stones <= 0 || balanceOf(w, fromPurse) < stones) return result('gift', giver, to, false, 'not enough stones');
+  if (to.memories.some((m) => m.kind === 'gift' && m.person === giver.id && m.year === w.year)) {
+    return result('gift', giver, to, false, 'they have already received a gift from you this year');
+  }
   const r = regard(w, to, giver, T);
   if (div(r.resentment * to.personality.pride, 100) >= t(T, 'act.gift.refuseAbove')) {
     recall(w, T, giver, 'refused', to, -t(T, 'memory.refused'));
     return result('gift', giver, to, false, 'they would take nothing from you');
   }
   const felt = Math.min(worth(w, T, to, stones), t(T, 'act.gift.most'));
-  const moved = transferStones(w, purseOf(w, giver), purseOf(w, to), stones, 'gift');
+  const rec = startAction(w, T, {
+    kind: 'gift',
+    actorKind: fromPurse.kind === 'faction' ? 'faction' : 'person',
+    actorId: fromPurse.id,
+    targetKind: toPurse.kind === 'faction' ? 'faction' : 'person',
+    targetId: toPurse.id,
+    durationXun: 0,
+    data: { amount: stones, reason: 'gift' },
+  });
+  if (rec.phase !== 'completed') return result('gift', giver, to, false, 'not enough stones');
+  const moved = stones;
   recall(w, T, to, 'gift', giver, felt);
   if (heads(w, giver, to)) record(w, 'gift', { people: [giver.id, to.id], factions: [giver.faction, to.faction], x: moved, notability: 1 });
   w.stats['act.gift'] = (w.stats['act.gift'] ?? 0) + 1;
@@ -105,7 +123,8 @@ export function gift(w: World, T: Tuning, giver: Person, to: Person, stones: num
 /**
  * `asker` asks `target` for `stones`. Given if what the target feels for them and owes them
  * outweighs what the stones are worth to the target and how tight-fisted they are. Given, the
- * asker owes them for it.
+ * asker owes them for it. Willingness is weighed before purse size so strangers cannot probe a
+ * hidden treasury.
  */
 export function askFavour(w: World, T: Tuning, asker: Person, target: Person, stones: number): ActResult {
   tried(w, 'favour');
@@ -115,9 +134,13 @@ export function askFavour(w: World, T: Tuning, asker: Person, target: Person, st
   const score = movedBy(w, T, target, asker, 'favour') - div(target.personality.greed * t(T, 'act.greedPull'), 100) - cost + chance(w, T, 'favour', asker, target);
   asked(w, T, target, asker);
   const why = whyNot(w, T, target, asker, cost);
-  if (score < t(T, 'act.favour.above') || balanceOf(w, purseOf(w, target)) < stones) {
+  if (score < t(T, 'act.favour.above')) {
     recall(w, T, asker, 'refused', target, -t(T, 'memory.refused'));
-    return result('favour', asker, target, false, balanceOf(w, purseOf(w, target)) < stones ? 'they do not have it' : why);
+    return result('favour', asker, target, false, why);
+  }
+  if (balanceOf(w, purseOf(w, target)) < stones) {
+    recall(w, T, asker, 'refused', target, -t(T, 'memory.refused'));
+    return result('favour', asker, target, false, 'they could not spare that much');
   }
   const moved = transferStones(w, purseOf(w, target), purseOf(w, asker), stones, 'favour');
   recall(w, T, asker, 'helped', target, Math.max(1, Math.min(worth(w, T, asker, stones), t(T, 'act.gift.most'))));
@@ -251,7 +274,6 @@ export function proposeSworn(w: World, T: Tuning, a: Person, b: Person): ActResu
 
 // ------------------------------------------------------------------ heads acting of their own accord
 
-/** The living head of `f`, if any. */
 /**
  * `speaker` speaks against `about` to `listener` (docs/15 §3.3): words meant to plant a
  * grievance. They are true if `about` truly bears the listener ill. A lie may be seen through, the
@@ -286,7 +308,8 @@ export function speakAgainst(w: World, T: Tuning, speaker: Person, listener: Per
   recall(w, T, listener, 'heard_ill', about, -weight);
   if (listener.faction >= 0 && w.factions[listener.faction]?.leader === about.id) listener.dissent += div(weight * t(T, 'against.dissent'), 100);
   w.stats['act.against'] = (w.stats['act.against'] ?? 0) + 1;
-  return done(true, isTrue ? 'they listened, and it was true' : 'they believed it', { true: isTrue });
+  // Never reveal hidden third-party feelings (`isTrue`) in the spoken reply.
+  return done(true, 'they listened', { true: isTrue });
 }
 
 const headOf = (w: World, f: Faction): Person | null => (f.leader >= 0 && alive(w.people[f.leader]) && w.people[f.leader].faction === f.id ? w.people[f.leader] : null);
@@ -304,18 +327,25 @@ export function houseActs(w: World, T: Tuning, f: Faction): void {
 }
 
 /**
- * A house with stones to spare gives to the one house in hard times whose head its head is most
- * moved toward: by what they feel for that head and owe them, and by how the two houses stand.
+ * A house with stones to spare gives to the one house in hard times that it knows well enough to
+ * hear of its plight (allied, tied by marriage, or within sight of its seat) and whose head its
+ * head is most moved toward.
  */
 function helpInHardTimes(w: World, T: Tuning, f: Faction, head: Person): void {
   if (f.stones < t(T, 'act.help.spareAbove')) return;
+  const k = knowledgeOf(w, f.id, T);
   let best: Person | null = null;
   let bestScore = t(T, 'act.help.above') - 1;
   for (const g of w.factions) {
-    if (g.id === f.id || g.ended >= 0 || !g.shortage || f.relations[g.id]?.war) continue;
+    if (g.id === f.id || g.ended >= 0 || !g.shortage) continue;
+    const rel = f.relations[g.id];
+    if (!rel || rel.war) continue;
     const other = headOf(w, g);
     if (!other) continue;
-    const s = movedBy(w, T, head, other, 'favour') + div((f.relations[g.id]?.value ?? 0) * t(T, 'act.help.relation'), 100) - div(head.personality.greed * t(T, 'act.greedPull'), 100);
+    // Must have real contact to know of their shortage (ally, in-law, or known seat/home county).
+    const seatCounty = g.seat >= 0 ? g.seat : other.county;
+    if (!rel.alliance && rel.marriages <= 0 && (k[seatCounty] ?? 0) < 2) continue;
+    const s = movedBy(w, T, head, other, 'favour') + div((rel.value ?? 0) * t(T, 'act.help.relation'), 100) - div(head.personality.greed * t(T, 'act.greedPull'), 100);
     if (s > bestScore) {
       best = other;
       bestScore = s;
@@ -324,7 +354,10 @@ function helpInHardTimes(w: World, T: Tuning, f: Faction, head: Person): void {
   if (best) gift(w, T, head, best, div(f.stones * t(T, 'act.help.percent'), 100));
 }
 
-/** A house in hard times calls in what another head owes its head: stones, from the one who owes the most. */
+/**
+ * A house in hard times calls in what another head owes its head: stones, from the one who owes
+ * the most, sized from what `f` believes they hold (never peeking at their true treasury).
+ */
 function callInForStones(w: World, T: Tuning, f: Faction, head: Person): void {
   let best: Person | null = null;
   let most = 0;
@@ -338,7 +371,11 @@ function callInForStones(w: World, T: Tuning, f: Faction, head: Person): void {
       most = d;
     }
   }
-  if (best) callIn(w, T, head, best, Math.max(1, div(balanceOf(w, purseOf(w, best)) * t(T, 'act.help.percent'), 100)));
+  if (best) {
+    const est = believed(w, T, f, best.faction);
+    const base = est.known && est.stones > 0 ? est.stones : t(T, 'act.stonesFloor');
+    callIn(w, T, head, best, Math.max(1, div(base * t(T, 'act.help.percent'), 100)));
+  }
 }
 
 /**

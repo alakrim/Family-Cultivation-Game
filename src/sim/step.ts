@@ -43,11 +43,32 @@ export const BOND_XUNS: readonly number[] = [4, 13, 22, 31];
 
 /** A compact, stable picture of the state, hashed once a year to catch any drift. */
 export function stateDigest(w: World): string {
-  const people = w.living.map((p) => `${p.id}:${p.died}:${p.faction}:${p.county}:${p.realm}.${p.layer}.${p.progress}:${p.spouse}:${p.dissent}:${p.memories.length}${p.journey ? `:${p.journey.to}.${p.journey.back ? 1 : 0}.${p.journey.next}.${p.journey.road}.${p.journey.tries}` : ''}`).join('|');
-  const factions = w.factions.map((f) => `${f.id}:${f.ended}:${f.leader}:${f.seat}:${f.stones}:${f.grain}:${f.archivist}:${Object.entries(f.relations).map(([k, r]) => `${k}=${r.value}${r.war ? 'w' : ''}${r.alliance ? 'a' : ''}`).join(',')}`).join('|');
+  const people = w.living
+    .map(
+      (p) =>
+        `${p.id}:${p.died}:${p.faction}:${p.county}:${p.realm}.${p.layer}.${p.progress}:${p.spouse}:${p.dissent}:${p.memories.length}${
+          p.journey ? `:${p.journey.to}.${p.journey.back ? 1 : 0}.${p.journey.next}.${p.journey.road}.${p.journey.tries}` : ''
+        }${p.master !== undefined ? `:m${p.master}` : ''}${p.sworn?.length ? `:sw${p.sworn.join(',')}` : ''}${
+          p.bonds?.length ? `:b${p.bonds.map((b) => `${b.id}.${b.warmth}.${b.trust}.${b.seen}`).join(',')}` : ''
+        }${p.debts?.length ? `:d${p.debts.map((d) => `${d.to}.${d.weight}.${d.since}`).join(',')}` : ''}${
+          p.witBorn !== undefined ? `:w${p.witBorn}` : ''
+        }${p.tier ? `:t${p.tier}` : ''}${p.reads?.length ? `:r${p.reads.map((r) => `${r.id}.${r.wit}.${r.sure}.${r.year}`).join(',')}` : ''}`,
+    )
+    .join('|');
+  const factions = w.factions
+    .map(
+      (f) =>
+        `${f.id}:${f.ended}:${f.leader}:${f.seat}:${f.stones}:${f.grain}:${f.archivist}:${
+          f.policy ? `p${f.policy.course ? `${f.policy.course.kind}.${f.policy.course.target}` : ''}.${f.policy.heir ?? ''}.${f.policy.treasureTo ?? ''}.${f.policy.mortalsPerCounty ?? ''}.${f.policy.noSchemes ? 1 : 0}:` : ''
+        }${Object.entries(f.relations)
+          .map(([k, r]) => `${k}=${r.value}${r.war ? 'w' : ''}${r.alliance ? 'a' : ''}`)
+          .join(',')}`,
+    )
+    .join('|');
   const counties = w.counties.map((c) => `${c.owner}:${c.mortals}:${c.unrest}:${c.mortalStones ?? 0}`).join('|');
   const treasures = (w.treasures ?? []).map((tr) => `${tr.id}:${tr.county}:${tr.holder}:${tr.keeper}:${tr.used ? 1 : 0}`).join('|');
-  return `${w.year}#${w.people.length}#${w.chronicle.length}#${people}#${factions}#${counties}#${treasures}#${news.newsDigest(w)}#${actionsDigest(w)}#${knowingDigest(w)}`;
+  const schemes = (w.schemes ?? []).map((s) => `${s.id}:${s.by}:${s.kind}:${s.target}:${s.steps}:${s.clues}:${s.next}:${s.until}`).join('|');
+  return `${w.year}#${w.people.length}#${w.chronicle.length}#${people}#${factions}#${counties}#${treasures}#${schemes}#${news.newsDigest(w)}#${actionsDigest(w)}#${knowingDigest(w)}`;
 }
 
 export function step(w: World, T: Tuning = DEFAULT_SIM_TUNING): void {

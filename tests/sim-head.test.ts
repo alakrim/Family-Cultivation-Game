@@ -105,10 +105,19 @@ test('a head can order only what is open to the council, and only when at hand',
 });
 
 test('the head names the heir they choose, and the year keeps it', () => {
-  const { w, h } = begun('Gilded Crane');
+  let picked: { w: World; h: number; pool: number[] } | null = null;
+  for (const seed of ['Gilded Crane', 'Crimson Winter', 'Jade Moon', 'Ashen Peak', 'Silent Pine', 'Cold Dew Valley']) {
+    const { w, h } = begun(seed);
+    w.factions[h].succession = 'heir';
+    const pool = heirCandidates(w, h, T);
+    if (pool.length >= 2) {
+      picked = { w, h, pool };
+      break;
+    }
+  }
+  assert.ok(picked, 'a sample seed with at least 2 heir candidates');
+  const { w, h, pool } = picked!;
   const f = w.factions[h];
-  f.succession = 'heir';
-  const pool = heirCandidates(w, h, T);
   assert.ok(pool.length >= 2, 'candidates');
   // The weakest grown cultivator: not whom the head would name by their own judgement.
   const pick = pool.map((id) => w.people[id]).sort((a, b) => a.realm - b.realm || a.layer - b.layer || b.id - a.id)[0].id;

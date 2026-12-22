@@ -130,10 +130,21 @@ export function peopleKnownTo(w: World, viewer: number, T: Tuning = DEFAULT_SIM_
 }
 
 const band = (T: Tuning, v: number) => Math.max(0, Math.min(4, div(v, t(T, 'views.bandWidth')))) as 0 | 1 | 2 | 3 | 4;
+/** True if our house can actually take `p`'s measure at a glance: housemate, close kin, acquaintance of the head, or physically seen in the same county. */
+function canGlance(w: World, viewer: number, head: Person, p: Person, ours: Person[]): boolean {
+  if (p.died >= 0) return false;
+  if (p.faction === viewer || kinOfOurs(w, viewer, p)) return true;
+  if (head.bonds?.some((b) => b.id === p.id)) return true;
+  if (!p.journey && !secluded(w, p)) {
+    for (const q of ours) if (q.county === p.county && !q.journey && !secluded(w, q)) return true;
+  }
+  return false;
+}
+
 /**
  * What our people believe of `p`'s mind (minds.ts): the most sure reading any of ours holds,
- * the freshest on a tie; else our head's impression at one look, if they know of `p`. The head
- * knows their own mind.
+ * the freshest on a tie; else our head's impression at one look, if `p` is within sight or met.
+ * The head knows their own mind.
  */
 function mindRead(w: World, T: Tuning, viewer: number, p: Person, ours: Person[]): MindRead | null {
   const f = w.factions[viewer];
@@ -156,7 +167,7 @@ function mindRead(w: World, T: Tuning, viewer: number, p: Person, ours: Person[]
     if (r && (!best || r.sure > best.r.sure || (r.sure === best.r.sure && r.year > best.r.year))) best = { by: q, r };
   }
   if (best) return shape(best.by, best.r, best.r.sure >= 75 ? 'sure' : best.r.sure >= 40 ? 'fairly sure' : 'unsure');
-  if (head && p.died < 0) return shape(head, glance(w, T, head, p), 'one look');
+  if (head && canGlance(w, viewer, head, p, ours)) return shape(head, glance(w, T, head, p), 'one look');
   return null;
 }
 

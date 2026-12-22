@@ -49,14 +49,22 @@ export function hashWorldParts(w: World, prevChronicleLen: number, prevChronicle
       (p) =>
         `${p.id}:${p.died}:${p.faction}:${p.county}:${p.realm}.${p.layer}.${p.progress}:${p.spouse}:${p.dissent}:${p.memories.length}${
           p.journey ? `:${p.journey.to}.${p.journey.back ? 1 : 0}.${p.journey.next}.${p.journey.road}.${p.journey.tries}` : ''
-        }${p.secluded ? `:s${p.secluded.why[0]}${p.secluded.until}` : ''}${p.woundedUntil ? `:w${p.woundedUntil}` : ''}${p.arts ? `:a${p.arts}` : ''}`,
+        }${p.secluded ? `:s${p.secluded.why[0]}${p.secluded.until}` : ''}${p.woundedUntil ? `:w${p.woundedUntil}` : ''}${p.arts ? `:a${p.arts}` : ''}${
+          p.master !== undefined ? `:m${p.master}` : ''
+        }${p.sworn?.length ? `:sw${p.sworn.join(',')}` : ''}${p.bonds?.length ? `:b${p.bonds.map((b) => `${b.id}.${b.warmth}.${b.trust}.${b.seen}`).join(',')}` : ''}${
+          p.debts?.length ? `:d${p.debts.map((d) => `${d.to}.${d.weight}.${d.since}`).join(',')}` : ''
+        }${p.witBorn !== undefined ? `:wb${p.witBorn}` : ''}${p.tier ? `:t${p.tier}` : ''}${
+          p.reads?.length ? `:r${p.reads.map((r) => `${r.id}.${r.wit}.${r.sure}.${r.year}`).join(',')}` : ''
+        }`,
     )
-    .join('|')}`;
+    .join('|')}#${(w.schemes ?? []).map((s) => `${s.id}:${s.by}:${s.kind}:${s.target}:${s.steps}:${s.clues}:${s.next}:${s.until}`).join('|')}`;
 
   const factionsStr = w.factions
     .map(
       (f) =>
-        `${f.id}:${f.ended}:${f.leader}:${f.seat}:${f.stones}:${f.grain}:${f.archivist}:${f.shortage ? 1 : 0}:${f.provision ?? 0}:${Object.keys(f.relations)
+        `${f.id}:${f.ended}:${f.leader}:${f.seat}:${f.stones}:${f.grain}:${f.archivist}:${f.shortage ? 1 : 0}:${f.provision ?? 0}:${
+          f.policy ? `p${f.policy.course ? `${f.policy.course.kind}.${f.policy.course.target}` : ''}.${f.policy.heir ?? ''}.${f.policy.treasureTo ?? ''}.${f.policy.mortalsPerCounty ?? ''}.${f.policy.noSchemes ? 1 : 0}:` : ''
+        }${Object.keys(f.relations)
           .map(Number)
           .sort((a, b) => a - b)
           .map((k) => {

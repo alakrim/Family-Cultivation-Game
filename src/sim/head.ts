@@ -19,6 +19,7 @@ import { mayWed } from './life.ts';
 import { absent } from './seclusion.ts';
 import { decisionXun, deliberate, mercyRoom, orderedOption } from './factions.ts';
 import { card } from './views.ts';
+import { factionKnownPeople } from './news/index.ts';
 
 /** The leader, if they lead and are at hand to give orders. */
 function headAtHand(w: World, f: Faction) {
@@ -33,17 +34,28 @@ function headAtHand(w: World, f: Faction) {
  */
 function quietly<R>(w: World, house: number, look: () => R): R {
   const key = `faction:${house}`;
+  const hadKnowing = w.knowing !== undefined;
   const store = w.knowing?.byHolder;
   const had = store ? store[key] : undefined;
   const kept = had ? structuredClone(had) : undefined;
+  const f = w.factions[house];
+  const intel = f?.intel ? structuredClone(f.intel) : undefined;
+  const unsetWit = members(w, house).filter((p) => p.witBorn === undefined);
   const stats = { ...w.stats };
   try {
     return look();
   } finally {
-    if (store) {
+    if (!hadKnowing) {
+      delete w.knowing;
+    } else if (store) {
       if (kept) store[key] = kept;
       else delete store[key];
     }
+    if (f) {
+      if (intel) f.intel = intel;
+      else delete f.intel;
+    }
+    for (const p of unsetWit) delete p.witBorn;
     w.stats = stats;
   }
 }
@@ -90,10 +102,33 @@ export function headOrders(w: World, house: number, T: Tuning = DEFAULT_SIM_TUNI
   if (!f || f.ended >= 0) return null;
   const p = f.policy ?? {};
   const byTemperament = f.leader >= 0 ? mercyRoom(w, T, f) : 0;
-  return { course: p.course ?? null, heir: p.heir ?? null, treasureTo: p.treasureTo ?? null, mortalsPerCounty: p.mortalsPerCounty ?? null, mortalsByTemperament: byTemperament };
+  const storedTreasures = (w.treasures ?? []).filter((tr) => !tr.used && tr.keeper === house).map((tr) => tr.element);
+  return {
+    course: p.course ?? null,
+    heir: p.heir ?? null,
+    treasureTo: p.treasureTo ?? null,
+    storedTreasures,
+    mortalsPerCounty: p.mortalsPerCounty ?? null,
+    mortalsByTemperament: byTemperament,
+  };
 }
 
 const policy = (f: Faction) => (f.policy ??= {});
+
+/**
+ * Set whether the house's head refrains from starting autonomous schemes (`policy.noSchemes`),
+ * used when the player holds the head's seat. Keeps `src/ui` out of `w.factions`.
+ */
+export function orderNoSchemes(w: World, house: number, on: boolean): boolean {
+  const f = w.factions[house];
+  if (!f) return false;
+  if (on) policy(f).noSchemes = true;
+  else if (f.policy) {
+    delete f.policy.noSchemes;
+    if (!Object.keys(f.policy).length) delete f.policy;
+  }
+  return true;
+}
 
 /**
  * Order the course of the next council: one of the options it has now, or null to let it decide.
@@ -180,12 +215,16 @@ export function actsView(w: World, house: number, person: number, T: Tuning = DE
   open.push('apologise');
   if (matches.length) open.push('marriage');
   if (!head.sworn?.includes(p.id)) open.push('sworn');
-  // Whom the head could speak against to them: their own head, the heads of houses ours deals
-  // with, and those the head has watched (minds.ts). Anyone, as for anyone (docs/15 §3.3).
+  // Whom the head could speak against to them: known leaders of houses ours deals with, their own
+  // head if known, and those the head has watched (minds.ts). Never leaks an unknown faction head.
+  const known = factionKnownPeople(w, house);
+  const readIds = new Set((head.reads ?? []).map((r) => r.id));
   const aboutIds: number[] = [];
   const add = (id: number) => {
     const q = w.people[id];
-    if (q && alive(q) && q.id !== p.id && q.id !== head.id && !aboutIds.includes(id)) aboutIds.push(id);
+    if (!q || !alive(q) || q.id === p.id || q.id === head.id || aboutIds.includes(id)) return;
+    if (q.faction !== house && !known.has(id) && !readIds.has(id)) return;
+    aboutIds.push(id);
   };
   if (p.faction >= 0) add(w.factions[p.faction].leader);
   for (const g of Object.keys(f.relations).map(Number).sort((a, b) => a - b)) if (w.factions[g]?.ended < 0) add(w.factions[g].leader);

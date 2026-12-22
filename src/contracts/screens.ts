@@ -312,6 +312,7 @@ export interface HeadOrders {
   course: { kind: CouncilOption['kind']; target: number } | null;
   heir: number | null;
   treasureTo: number | null;
+  storedTreasures?: string[]; // elements of unused treasures currently held in our store
   mortalsPerCounty: number | null;
   mortalsByTemperament: number; // what the head would keep, left to themself
 }
