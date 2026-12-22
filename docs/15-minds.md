@@ -220,7 +220,7 @@ A scheme is a plan of several years that a person with a tier of attention (§5.
 
 **The player.** The played house is given the order to start no schemes (`policy.noSchemes`, set by the app): the player's will is the head's. The player's head can speak against anyone to anyone (the acts panel). The person page now shows a person's mind **as our people read it**, never the truth: whose reading, how sure, temperament in bands, what they seem to want and fear, how sharp they seem. Our own people too: the house no longer sees its members' hearts as they are.
 
-**Worlds.** Worlds differ from year 3 (golden hashes re-recorded). Tests: `tests/schemes.test.ts` (5).
+**Worlds.** Worlds differ from year 3 (golden hashes re-recorded). `npm run equilibrium` (12 seeds, 300 years), medians by century: factions 12 / 14 / 11, largest share 20 / 30 / 33%, wars 30 / 22 / 23, alive 466 / 572 / 604. No stagnant or collapsed century; 1 of 36 ended under a hegemon (60% of the land), none lasting a century (before schemes: 0). To watch. Tests: `tests/schemes.test.ts` (5).
 
 ## 6. Risks
 
