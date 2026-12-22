@@ -3480,6 +3480,394 @@
    "unit": "%",
    "status": "placeholder"
   },
+  "wit.brilliantPermille": {
+   "label": "Born brilliant: per thousand births (docs/15 §3.1)",
+   "value": 1,
+   "min": 0,
+   "max": 20,
+   "unit": "permille",
+   "status": "placeholder"
+  },
+  "wit.sharpPermille": {
+   "label": "Born sharp: per thousand births",
+   "value": 20,
+   "min": 0,
+   "max": 200,
+   "unit": "permille",
+   "status": "placeholder"
+  },
+  "wit.dullPermille": {
+   "label": "Born dull: per thousand births",
+   "value": 150,
+   "min": 0,
+   "max": 400,
+   "unit": "permille",
+   "status": "placeholder"
+  },
+  "wit.brilliant": {
+   "label": "Wit at which a mind is brilliant (0..100)",
+   "value": 88,
+   "min": 60,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "wit.sharp": {
+   "label": "Wit at which a mind is sharp",
+   "value": 72,
+   "min": 50,
+   "max": 95,
+   "status": "placeholder"
+  },
+  "wit.dull": {
+   "label": "Wit below which a mind is dull",
+   "value": 30,
+   "min": 0,
+   "max": 50,
+   "status": "placeholder"
+  },
+  "wit.inheritPercent": {
+   "label": "Share of the parents' distance from the middle (50) that a child's wit takes",
+   "value": 25,
+   "min": 0,
+   "max": 100,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "wit.growMax": {
+   "label": "Most wit grown by living, on top of what one was born with",
+   "value": 10,
+   "min": 0,
+   "max": 40,
+   "status": "placeholder"
+  },
+  "wit.yearsPerPoint": {
+   "label": "Years lived as a grown person for each point of wit grown",
+   "value": 10,
+   "min": 1,
+   "max": 50,
+   "unit": "years",
+   "status": "placeholder"
+  },
+  "wit.waneFromPercent": {
+   "label": "Share of a lifespan after which wit wanes",
+   "value": 85,
+   "min": 50,
+   "max": 100,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "wit.waneYearsPerPoint": {
+   "label": "Years past that for each point of wit lost",
+   "value": 3,
+   "min": 1,
+   "max": 20,
+   "unit": "years",
+   "status": "placeholder"
+  },
+  "mind.tier1.max": {
+   "label": "Most minds given the most thought (tier 1) in a world at once; sharp minds only",
+   "value": 8,
+   "min": 0,
+   "max": 30,
+   "status": "placeholder"
+  },
+  "mind.tier2.max": {
+   "label": "Most minds in tier 2",
+   "value": 50,
+   "min": 0,
+   "max": 200,
+   "status": "placeholder"
+  },
+  "mind.tier2.score": {
+   "label": "Wit and stake needed for tier 2",
+   "value": 80,
+   "min": 0,
+   "max": 200,
+   "status": "placeholder"
+  },
+  "mind.tier3.max": {
+   "label": "Most minds in tier 3",
+   "value": 130,
+   "min": 0,
+   "max": 400,
+   "status": "placeholder"
+  },
+  "mind.tier3.score": {
+   "label": "Wit and stake needed for tier 3",
+   "value": 65,
+   "min": 0,
+   "max": 200,
+   "status": "placeholder"
+  },
+  "mind.stake.head": {
+   "label": "Stake of leading a house, added to wit when ranking minds",
+   "value": 30,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "mind.stake.perRealm": {
+   "label": "Stake for each realm, added to wit when ranking minds",
+   "value": 4,
+   "min": 0,
+   "max": 20,
+   "status": "placeholder"
+  },
+  "read.max.1": {
+   "label": "People a tier-1 mind watches each year",
+   "value": 12,
+   "min": 0,
+   "max": 40,
+   "status": "placeholder"
+  },
+  "read.max.2": {
+   "label": "People a tier-2 mind watches each year",
+   "value": 6,
+   "min": 0,
+   "max": 40,
+   "status": "placeholder"
+  },
+  "read.max.3": {
+   "label": "People a tier-3 mind watches each year",
+   "value": 3,
+   "min": 0,
+   "max": 40,
+   "status": "placeholder"
+  },
+  "read.spread": {
+   "label": "How far one year's watching misses the truth of a trait, before wit and hiding (0..100 scale)",
+   "value": 30,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "read.spreadMin": {
+   "label": "Least a year's watching can miss by",
+   "value": 3,
+   "min": 0,
+   "max": 50,
+   "status": "placeholder"
+  },
+  "read.spreadMax": {
+   "label": "Most a year's watching can miss by",
+   "value": 60,
+   "min": 10,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "read.witPull": {
+   "label": "How much the watcher's wit narrows the miss (percent of wit)",
+   "value": 30,
+   "min": 0,
+   "max": 100,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "read.hidePull": {
+   "label": "How much the watched one's hiding (guile and wit) widens it (percent)",
+   "value": 25,
+   "min": 0,
+   "max": 100,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "read.farPercent": {
+   "label": "The miss when watching from afar (not living alongside), against up close",
+   "value": 200,
+   "min": 100,
+   "max": 500,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "read.learn": {
+   "label": "How far one year's watching up close moves a belief toward what was seen",
+   "value": 40,
+   "min": 1,
+   "max": 100,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "read.learnFar": {
+   "label": "The same, from afar",
+   "value": 20,
+   "min": 1,
+   "max": 100,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "read.sure": {
+   "label": "Sureness gained by a year of watching up close",
+   "value": 25,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "read.sureFar": {
+   "label": "Sureness gained by a year of watching from afar",
+   "value": 10,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "read.keepYears": {
+   "label": "Years a reading is kept once the mind no longer watches",
+   "value": 10,
+   "min": 0,
+   "max": 100,
+   "unit": "years",
+   "status": "placeholder"
+  },
+  "read.aim.base": {
+   "label": "Chance to see rightly what someone wants or fears most, before wit and hiding",
+   "value": 35,
+   "min": 0,
+   "max": 100,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "read.aim.witPull": {
+   "label": "Added for each point of the watcher's wit (percent of wit)",
+   "value": 50,
+   "min": 0,
+   "max": 100,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "read.aim.hidePull": {
+   "label": "Taken for each point of the watched one's hiding (percent)",
+   "value": 40,
+   "min": 0,
+   "max": 100,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "read.aim.far": {
+   "label": "Taken when watching from afar",
+   "value": 20,
+   "min": 0,
+   "max": 100,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "read.aim.min": {
+   "label": "Least chance to see a want or fear rightly",
+   "value": 5,
+   "min": 0,
+   "max": 50,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "read.aim.max": {
+   "label": "Most chance to see a want or fear rightly",
+   "value": 95,
+   "min": 50,
+   "max": 100,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "read.project": {
+   "label": "Share of the gap between one's own temperament and another's that one reads into them, before wit",
+   "value": 50,
+   "min": 0,
+   "max": 100,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "read.projectWitPull": {
+   "label": "Taken from that share for each point of the watcher's wit (percent of wit)",
+   "value": 50,
+   "min": 0,
+   "max": 100,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "read.mask": {
+   "label": "How far a mind that hides fully (100) is seen as the face it shows rather than as it is",
+   "value": 60,
+   "min": 0,
+   "max": 100,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "read.maskSee": {
+   "label": "Taken from that for each point of the watcher's wit (percent of wit)",
+   "value": 40,
+   "min": 0,
+   "max": 100,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "read.face.ambition": {
+   "label": "The face people show: ambition (-1: none shown)",
+   "value": 30,
+   "min": -1,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "read.face.pride": {
+   "label": "The face people show: pride (-1: none shown)",
+   "value": -1,
+   "min": -1,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "read.face.prudence": {
+   "label": "The face people show: prudence (-1: none shown)",
+   "value": -1,
+   "min": -1,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "read.face.ruthlessness": {
+   "label": "The face people show: ruthlessness (-1: none shown)",
+   "value": 20,
+   "min": -1,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "read.face.loyalty": {
+   "label": "The face people show: loyalty (-1: none shown)",
+   "value": 75,
+   "min": -1,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "read.face.greed": {
+   "label": "The face people show: greed (-1: none shown)",
+   "value": 25,
+   "min": -1,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "read.face.guile": {
+   "label": "The face people show: guile (-1: none shown)",
+   "value": 15,
+   "min": -1,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "read.face.zeal": {
+   "label": "The face people show: zeal (-1: none shown)",
+   "value": -1,
+   "min": -1,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "council.advisorWit": {
+   "label": "Wit a head must believe a member has to keep them at their side in council",
+   "value": 70,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "council.witSharpen": {
+   "label": "How much a councillor's wit narrows the random swing in their judgement (percent of wit)",
+   "value": 80,
+   "min": 0,
+   "max": 100,
+   "unit": "%",
+   "status": "placeholder"
+  },
   "intel.watched": {
    "label": "Error in judging the strength and wealth of a faction we watch closely (± percent)",
    "value": 10,

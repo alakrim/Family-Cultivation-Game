@@ -30,10 +30,12 @@ import { burnStones, transferStones } from './actions/index.ts';
 import { knowledgeOf } from './projection.ts';
 import { factionNews } from './news/index.ts';
 import { getBelief, recordBelief } from './knowing/index.ts';
+import { advisorOf, witOf } from './minds.ts';
 
 // The numbers the council and the year read most, once per tuning (engine-notes R3).
 const knob = knobs([
   'council.noise',
+  'council.witSharpen',
   'decision.edgeCap',
   'decision.kinInTarget',
   'duel.minRealm',
@@ -228,6 +230,13 @@ export function council(w: World, T: Tuning, f: Faction, people: Person[]): { p:
     .slice(0, t(T, 'council.size'));
   const out = elders.map((p) => ({ p, weight: 1 }));
   if (head) out.unshift({ p: head, weight: t(T, `council.leaderWeight.${f.kind}`) });
+  // The head keeps at their side the member they believe sharpest, if they believe them sharp
+  // enough (minds.ts): a head who reads no one does not see it.
+  if (head) {
+    const seated = new Set(out.map((s) => s.p.id));
+    const adviser = advisorOf(w, T, f, head, seated);
+    if (adviser && !absent(w, adviser)) out.push({ p: adviser, weight: 1 });
+  }
   return out;
 }
 
@@ -295,7 +304,9 @@ function score(w: World, T: Tuning, f: Faction, p: Person, o: DecisionOption, s:
   const K = knob(T);
   const q = p.personality;
   const pc = (trait: number, id: keyof typeof K) => div(trait * K[id], 100);
-  const noise = (rand(w.seed, 'COUNCIL/noise', key, p.id, o.kind, o.target) % (2 * K['council.noise'] + 1)) - K['council.noise'];
+  // A sharp mind judges with less swing (minds.ts).
+  const swing = div(K['council.noise'] * (100 - div(witOf(w, T, p) * K['council.witSharpen'], 100)), 100);
+  const noise = (rand(w.seed, 'COUNCIL/noise', key, p.id, o.kind, o.target) % (2 * swing + 1)) - swing;
   const est = o.target >= 0 && o.kind !== 'expand' ? s.intel.get(o.target) ?? believed(w, T, f, o.target) : undefined;
   // Unknown rival: estimate cautiously by temperament (never peaking at true strength).
   const theirs =

@@ -21,6 +21,7 @@ import { wantsYear } from './wants.ts';
 import { journeys, setOut } from './journeys.ts';
 import { bondsYear } from './bonds.ts';
 import { mastersYear } from './masters.ts';
+import { mindsYear, readYear } from './minds.ts';
 import { setActiveTuning } from './chronicle.ts';
 import { actionsDigest, ensureAccounting, stepActions } from './actions/index.ts';
 import { ensureKnowingSync, knowingDigest } from './knowing/index.ts';
@@ -35,7 +36,7 @@ const newsXun = (news as { newsXun?: (w: World, T: Tuning, xun: number) => void 
 export { XUN_PER_YEAR };
 
 /** The xun of the year on which each of the world's own yearly passes runs. */
-export const WORLD_XUN = { lives: 0, marriages: 9, intel: 18, treasures: 22, economy: 27, news: XUN_PER_YEAR - 1 } as const;
+export const WORLD_XUN = { lives: 0, minds: 2, marriages: 9, intel: 18, treasures: 22, economy: 27, news: XUN_PER_YEAR - 1 } as const;
 /** The year among others (bonds.ts) is spread over four xuns, a quarter of the people on each. */
 export const BOND_XUNS: readonly number[] = [4, 13, 22, 31];
 
@@ -61,6 +62,7 @@ export function step(w: World, T: Tuning = DEFAULT_SIM_TUNING): void {
     growUp(w, T);
     births(w, T);
   }
+  if (xun === WORLD_XUN.minds) mindsYear(w, T);
   if (xun === WORLD_XUN.marriages) {
     marriages(w, T);
     rogues(w, T);
@@ -74,11 +76,13 @@ export function step(w: World, T: Tuning = DEFAULT_SIM_TUNING): void {
   }
   if (xun === WORLD_XUN.economy) economy(w, T);
   // Each person's year, on their own xun: take in the year, let memories fade, weigh
-  // wants and fears, set out on a journey, withdraw or come out, cultivate, try to cross.
+  // wants and fears, watch the people who matter (minds with a tier), set out on a
+  // journey, withdraw or come out, cultivate, try to cross.
   const due = dueOn(w, xun);
   temperYear(w, T, due);
   fadeMemories(w, T, due);
   wantsYear(w, T, due);
+  readYear(w, T, due);
   setOut(w, T, due);
   seclusion(w, T, due);
   cultivate(w, T, due);

@@ -1,6 +1,6 @@
 # 15. Minds: wit, reading people, and schemes that outlive their makers
 
-> **Status:** Proposal, 19 Dec. Part of M2 is built: gifts, favours, debts called in, kept and broken, amends, marriages between houses and sworn kinship, for anyone and the player's head (`docs/14` §4.4). Whispers, introductions, secrets, hired hands, wit and schemes are not. §3.8 weighs the owner's tiers of mind, some planning with a language model (19 Dec): the request and its cost are measured (`npm run plans`); the planner is not built. The owner: "making each NPC even deeper, and introduce smart characters. Some characters should be horrifying, even if they don't have such a deep cultivation base. Their intellect alone should be legendary, manipulative, long term thinkers, true old monsters." This is Addition 1 (minds) from the owner's list of 14 Dec, and the schemes and long designs that `02` §6.4 and `01` §9 planned. Every idea here is a general rule with conditions: no person is an "old monster" because a type says so. The questions for the owner are in §8.
+> **Status:** Proposal, 19 Dec; M1 built 22 Dec (§5.1): wit, tiers of attention, people reading one another's minds, sharper counsel. Part of M2 is built: gifts, favours, debts called in, kept and broken, amends, marriages between houses and sworn kinship, for anyone and the player's head (`docs/14` §4.4). Whispers, introductions, secrets, hired hands, wit and schemes are not. §3.8 weighs the owner's tiers of mind, some planning with a language model (19 Dec): the request and its cost are measured (`npm run plans`); the planner is not built. The owner: "making each NPC even deeper, and introduce smart characters. Some characters should be horrifying, even if they don't have such a deep cultivation base. Their intellect alone should be legendary, manipulative, long term thinkers, true old monsters." This is Addition 1 (minds) from the owner's list of 14 Dec, and the schemes and long designs that `02` §6.4 and `01` §9 planned. Every idea here is a general rule with conditions: no person is an "old monster" because a type says so. The questions for the owner are in §8.
 
 ## 1. What a mind holds today
 
@@ -132,13 +132,62 @@ The order of work: M1 (wit, reading people), then M3 (schemes chosen by the syst
 
 | Step | What | Measured by (to be written) |
 |---|---|---|
-| M1 | Wit: born and grown; reading people (beliefs about others' minds); counsel weighs wit | Do sharp minds read others closer to the truth? Do councils with a sharp elder fare better? |
+| M1 | Wit: born and grown; tiers of attention; reading people (beliefs about others' minds); counsel weighs wit. **Built** (22 Dec, §5.1) | `npm run minds`: do sharp minds read others closer to the truth? Do councils with a sharp elder fare better? |
 | M2 | Acts for everyone: gift, favour, debt (built, `14` §4.4), whisper (true or false), introduce, recommend, secrets | How often each act is used, by whom, and what it changes |
 | M3 | Schemes: a want becomes a plan of acts, with secrecy, waiting and abort | How many schemes start, finish, fail, are found out; by wit and realm |
 | M4 | Long designs: horizon by expected life; grudges and plans carried across generations | Do the long-lived brilliant shape their region more than the strong? |
 | M5 | Being found out: clues to beliefs to exposure; consequences | How long a scheme runs before it is seen; who sees it |
 | M6 | The player's view and the voice | Can a player, from evidence alone, come to suspect the right person? |
 | M7 | The model as planner for the few (§3.8): request, check, plan taken at the turn of the year, kept in the save; a cap on requests a year | `npm run plans` (the request and its cost, built); then: how varied plans are, how often a step is refused, what it costs a world |
+
+### 5.1 M1, built (22 Dec)
+
+`src/sim/minds.ts`, tests in `tests/minds.test.ts`, 52 placeholder knobs (`wit.*`, `mind.*`, `read.*`, two `council.*`).
+
+| Piece | How it works |
+|---|---|
+| Wit | Born, 0..100, by bands: 1 in 1,000 brilliant (88+), 2 in 100 sharp (72–87), 15 in 100 dull (under 30), the rest ordinary around 50. A quarter of the parents' distance from 50 is passed on. One point grows for each 10 years lived as a grown person, up to 10, and wanes after 85% of a lifespan |
+| Tiers | Once a year (xun 2), the grown are ranked by wit plus stake (leading a house 30, each realm 4). Tier 1: the first 8, sharp minds only. Tier 2: the next 50 with 80 or more. Tier 3: the next 130 with 65 or more. Everyone else has no tier and reads no one |
+| Whom a mind watches | Tier 1 watches 12 people a year, tier 2 six, tier 3 three: its leader, spouse, the heads of houses at war or allied with its own, sworn kin, master, creditors, those it holds grudges against, then friends and kin. Up close (same house, kin, seen in the last two years) or from afar |
+| What watching sees | Each trait: the truth, plus a random miss (narrowed by the watcher's wit, widened by the watched one's guile and wit, doubled from afar), plus two errors that more watching does not wear away. One reads one's own temperament into others (50% of the gap, less with wit). The guileful are seen as the face people show (ambitious 30, ruthless 20, loyal 75, greedy 25, guileful 15), up to 60% for one who hides fully, less to a sharp watcher. The strongest want and fear are seen rightly by chance (35% plus wit, minus hiding); a wrong guess stays until a right one replaces it. Sureness grows with watching, not with being right |
+| Counsel | A councillor's random swing in judgement narrows with wit (80% of wit). A head keeps at their side, as one more seat, the member they *believe* sharpest, if they believe them 70 or more. A head with no tier reads no one, and sees no one |
+
+Measured (`npm run minds`, 4 seeds, 200 years):
+
+| Wit among the grown living (2,400) | Brilliant | Sharp | Ordinary | Dull |
+|---|---|---|---|---|
+| People | 14 (1%) | 81 (3%) | 2,011 (84%) | 294 (12%) |
+
+Brilliant minds are about 1 in 170 of the grown living, not 1 in 1,000: sharp minds grow into brilliance with the years. That is about 3–4 alive in each world, near the owner's 2–10 masterminds.
+
+| Tier | People (4 worlds) | Heads of houses | Mortals | Mean realm | Median age | Mean wit |
+|---|---|---|---|---|---|---|
+| 1 | 32 | 6 | 3 | 2.7 | 123 | 84 |
+| 2 | 154 | 36 | 9 | 3.0 | 126 | 68 |
+| 3 | 503 | 5 | 48 | 2.5 | 84 | 61 |
+
+Each world: tier 1 always full (8), tier 2 28–49, tier 3 115–130: within the owner's ranges (2–10, 20–60, 100–130).
+
+| Watcher | Readings | Miss per trait (0..100) | Strongest want read rightly |
+|---|---|---|---|
+| Brilliant | 182 | 6 | 82% |
+| Sharp | 789 | 8 | 81% |
+| Ordinary | 3,144 | 11 | 76% |
+| Dull | 7 | 25 | 43% |
+
+| The one watched | Miss per trait | Want read rightly |
+|---|---|---|
+| Open (guile and wit under 40) | 7 | 81% |
+| Hides some (40–59) | 10 | 78% |
+| Hides well (60+) | 13 | 73% |
+
+The well-hidden truly have guile 73; ordinary watchers see 56, sharp ones 61. Sure readings miss by 9, unsure ones by 17. Before the two lasting errors were added, a dull watcher missed by 15 and a brilliant one by 6, but most of that wore away with years of watching.
+
+**Counsel.** 10 of 48 living heads keep a sharp adviser beyond the elders (the adviser's true wit 65, against 53 for their house). From year 100 to 200, houses whose council was in the sharper half kept their numbers (median 0%), those in the duller half lost a quarter (median −27%); 5 houses ended in each half. Wit is not the only difference between them: older, larger houses have older councillors, whose wit has grown. Not yet a measure of cause.
+
+**Cost.** Three worlds of 200 years: 22–23 s with minds, 21 s with every tier empty (about 6–10% more).
+
+**Worlds.** Councils changed, so worlds differ from year 1 (golden hashes re-recorded). `npm run equilibrium` (12 seeds, 300 years): factions 12 / 13 / 15 by century (median), largest share 18 / 32 / 36%, wars 30 / 25 / 31; no stagnant, collapsed or hegemonic century.
 
 ## 6. Risks
 

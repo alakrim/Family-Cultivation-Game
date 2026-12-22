@@ -55,6 +55,23 @@ export interface Memory {
  * much (1..100) when it was made, and when. It fades with the years; it is paid when called in and
  * answered, and broken when called in and refused.
  */
+/** What one person believes of another's mind, from what they have seen of them (minds.ts, docs/15 §3.2). Can be wrong. */
+export interface Reading {
+  /** Of whom. */
+  id: number;
+  /** Their temperament as believed, 0..100 each, in the order of TRAITS. */
+  traits: number[];
+  /** What they are believed to want and fear most (a want or fear kind, wants.ts), '' if nothing seen. */
+  want: string;
+  fear: string;
+  /** Their wit as believed, 0..100. */
+  wit: number;
+  /** How sure, 0..100: grows with watching, not with being right. */
+  sure: number;
+  /** Last watched. */
+  year: number;
+}
+
 export interface Debt {
   to: number;
   why: 'saved' | 'helped' | 'taken_in' | 'gift';
@@ -145,6 +162,12 @@ export interface Person {
   memories: Memory[];
   /** What they owe others, at most `debt.max` (acts.ts). */
   debts?: Debt[];
+  /** The wit they were born with, 0..100: hidden (minds.ts, docs/15 §3.1). Set at birth; older saves get it on first use. */
+  witBorn?: number;
+  /** How much thought the world gives them this year: 1 the most, 3 the least; none for most people (minds.ts). */
+  tier?: 1 | 2 | 3;
+  /** What they believe of others' minds, from what they have seen (minds.ts, docs/15 §3.2). */
+  reads?: Reading[];
   /** Acquaintances: whom they have lived alongside, how warmly and how far trusted (bonds.ts, docs/14). */
   bonds?: Bond[];
   /** Who taught them: their master now, or the last one they had (masters.ts, docs/14 §3.2). */
