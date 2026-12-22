@@ -84,6 +84,10 @@
     "ally.refused": "{f0} declined to answer {f1}'s call to defend {c}.",
     "gift": "{pf0} sent {x} spirit stones to {pf1}.",
     "favour": "{pf0} granted {pf1} {x} spirit stones.",
-    "debt.broken": "{pf0} broke faith with {pf1}, refusing what they owed."
+    "debt.broken": "{pf0} broke faith with {pf1}, refusing what they owed.",
+    "scheme.exposed.undermine": "{pf0} found out that {pf1} had long been speaking against them behind their back.",
+    "scheme.exposed.undermine.told": "{pf0} found out that {pf1} had long been speaking against {pf2} behind their back.",
+    "scheme.exposed.seize": "{pf0} found out that {pf1} had been turning the house against them, to take the seat.",
+    "scheme.exposed.seize.told": "{pf0} found out that {pf1} had been turning the house against its head, {p2}, to take the seat."
   }
 }

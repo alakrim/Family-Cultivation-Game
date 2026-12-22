@@ -15,16 +15,17 @@
 import type { Faction, Memory, Person, World } from './types.ts';
 import type { OwnerRef } from './actions/types.ts';
 import { t, type Tuning } from './tuning.ts';
-import { clamp, div, rand } from './util.ts';
+import { clamp, div, rand, roll } from './util.ts';
 import { alive, rootCount } from './people.ts';
 import { regard, weigh, type Use } from './bonds.ts';
 import { owed, settle } from './debts.ts';
 import { grievance, grudgesAgainst } from './grudges.ts';
 import { mayWed, remember, wedAgreed } from './life.ts';
+import { hideOf, witOf } from './minds.ts';
 import { record } from './chronicle.ts';
 import { balanceOf, transferStones } from './actions/index.ts';
 
-export type ActKind = 'gift' | 'favour' | 'callIn' | 'apologise' | 'marriage' | 'sworn';
+export type ActKind = 'gift' | 'favour' | 'callIn' | 'apologise' | 'marriage' | 'sworn' | 'against';
 
 /** How an act was answered, and the main reason, in plain words. */
 export interface ActResult {
@@ -251,6 +252,43 @@ export function proposeSworn(w: World, T: Tuning, a: Person, b: Person): ActResu
 // ------------------------------------------------------------------ heads acting of their own accord
 
 /** The living head of `f`, if any. */
+/**
+ * `speaker` speaks against `about` to `listener` (docs/15 §3.3): words meant to plant a
+ * grievance. They are true if `about` truly bears the listener ill. A lie may be seen through, the
+ * likelier the sharper the listener, the worse the speaker hides, and the more the listener trusts
+ * the one spoken of; seen through, it is held against the speaker. Believed, it is remembered as
+ * ill heard of `about`, as much as the listener trusts the speaker; of their own leader, it adds
+ * to their grievance against them. Once a year is enough: the same thing heard again adds nothing.
+ */
+export function speakAgainst(w: World, T: Tuning, speaker: Person, listener: Person, about: Person): ActResult & { true?: boolean; seen?: boolean } {
+  tried(w, 'against');
+  const done = (yes: boolean, why: string, more: { true?: boolean; seen?: boolean } = {}) => ({ ...result('against', speaker, listener, yes, why), ...more });
+  if (!usable(w, speaker, listener) || !alive(about) || about.id === listener.id || about.id === speaker.id) return done(false, 'no one to speak of');
+  if (listener.memories.some((m) => m.kind === 'heard_ill' && m.person === about.id && m.year === w.year)) return done(false, 'they have heard enough of it this year');
+  const truth = regard(w, about, listener, T);
+  const isTrue = truth.resentment >= t(T, 'against.trueResentment') || truth.affection <= -t(T, 'against.trueResentment');
+  if (isTrue) w.stats['act.against.true'] = (w.stats['act.against.true'] ?? 0) + 1;
+  if (!isTrue) {
+    const see = clamp(
+      t(T, 'against.see.base') + div((witOf(w, T, listener) - hideOf(w, T, speaker)) * t(T, 'against.see.witPull'), 100) + div(regard(w, listener, about, T).trust * t(T, 'against.see.trustPull'), 100),
+      t(T, 'against.see.min'),
+      t(T, 'against.see.max'),
+    );
+    if (roll(see, w.seed, 'AGAINST', w.year, speaker.id, listener.id, about.id)) {
+      recall(w, T, listener, 'lied_to', speaker, -t(T, 'memory.liedTo'));
+      w.stats['act.against.seen'] = (w.stats['act.against.seen'] ?? 0) + 1;
+      return done(false, 'they saw through it, and hold it against you', { true: false, seen: true });
+    }
+  }
+  const believe = clamp(t(T, 'against.believe.base') + div(regard(w, listener, speaker, T).trust * t(T, 'against.believe.trustPull'), 100), 0, 100);
+  const weight = div(t(T, 'against.weight') * believe * (isTrue ? t(T, 'against.truePercent') : 100), 10000);
+  if (weight <= 0) return done(false, 'they gave it no weight', { true: isTrue });
+  recall(w, T, listener, 'heard_ill', about, -weight);
+  if (listener.faction >= 0 && w.factions[listener.faction]?.leader === about.id) listener.dissent += div(weight * t(T, 'against.dissent'), 100);
+  w.stats['act.against'] = (w.stats['act.against'] ?? 0) + 1;
+  return done(true, isTrue ? 'they listened, and it was true' : 'they believed it', { true: isTrue });
+}
+
 const headOf = (w: World, f: Faction): Person | null => (f.leader >= 0 && alive(w.people[f.leader]) && w.people[f.leader].faction === f.id ? w.people[f.leader] : null);
 
 /**

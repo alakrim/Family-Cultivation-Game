@@ -1,6 +1,6 @@
 # 15. Minds: wit, reading people, and schemes that outlive their makers
 
-> **Status:** Proposal, 19 Dec; M1 built 22 Dec (§5.1): wit, tiers of attention, people reading one another's minds, sharper counsel. Part of M2 is built: gifts, favours, debts called in, kept and broken, amends, marriages between houses and sworn kinship, for anyone and the player's head (`docs/14` §4.4). Whispers, introductions, secrets, hired hands, wit and schemes are not. §3.8 weighs the owner's tiers of mind, some planning with a language model (19 Dec): the request and its cost are measured (`npm run plans`); the planner is not built. The owner: "making each NPC even deeper, and introduce smart characters. Some characters should be horrifying, even if they don't have such a deep cultivation base. Their intellect alone should be legendary, manipulative, long term thinkers, true old monsters." This is Addition 1 (minds) from the owner's list of 14 Dec, and the schemes and long designs that `02` §6.4 and `01` §9 planned. Every idea here is a general rule with conditions: no person is an "old monster" because a type says so. The questions for the owner are in §8.
+> **Status:** Proposal, 19 Dec; M1 built 22 Dec (§5.1): wit, tiers of attention, people reading one another's minds, sharper counsel. Part of M2 is built: gifts, favours, debts called in, kept and broken, amends, marriages between houses and sworn kinship, for anyone and the player's head (`docs/14` §4.4). M3 schemes built 22 Dec (§5.2), without the model: undermining, courting a patron, seizing a seat, ill words, clues and exposure; the player's people read minds for them. Introductions, secrets and hired hands are not built. §3.8 weighs the owner's tiers of mind, some planning with a language model (19 Dec): the request and its cost are measured (`npm run plans`); the planner is not built. The owner: "making each NPC even deeper, and introduce smart characters. Some characters should be horrifying, even if they don't have such a deep cultivation base. Their intellect alone should be legendary, manipulative, long term thinkers, true old monsters." This is Addition 1 (minds) from the owner's list of 14 Dec, and the schemes and long designs that `02` §6.4 and `01` §9 planned. Every idea here is a general rule with conditions: no person is an "old monster" because a type says so. The questions for the owner are in §8.
 
 ## 1. What a mind holds today
 
@@ -189,6 +189,39 @@ The well-hidden truly have guile 73; ordinary watchers see 56, sharp ones 61. Su
 
 **Worlds.** Councils changed, so worlds differ from year 1 (golden hashes re-recorded). `npm run equilibrium` (12 seeds, 300 years): factions 12 / 13 / 15 by century (median), largest share 18 / 32 / 36%, wars 30 / 25 / 31; no stagnant, collapsed or hegemonic century.
 
+### 5.2 M3 schemes, built (22 Dec), without the model
+
+A scheme is a plan of several years that a person with a tier of attention (§5.1) may begin from what they want. No one schemes because of a type: the chance is (guile + ambition) × `scheme.start`, and what the scheme is depends on the want and what the schemer believes of others (their readings, §3.2). Code: `src/sim/schemes.ts`; ill words: `speakAgainst` in `src/sim/acts.ts`; knobs `scheme.*` and `against.*` in `data/tuning/sim.json`.
+
+| Kind | Begun from | Steps | Ends done when |
+|---|---|---|---|
+| Undermine | A want of revenge, or fear of an enemy | Speak against the target to those who will listen most (by the schemer's readings) | The target dies or loses their seat |
+| Court a patron | A want of standing, treasure or safety, with stones to give | Two gifts, a favour asked, an oath of kinship proposed | A favour is granted, or the oath is sworn |
+| Seize the seat | A want of standing, ambition and ruthlessness high, little affection for the head | Speak against the head to members; this starts a plot (`05` §5.6) | The schemer leads |
+
+**Ill words.** Anyone may speak against anyone, the player's head included. The listener believes by their trust in the speaker; a lie may be seen through, by the listener's wit against the speaker's hiding, and is then held against the speaker. Believed words leave a grievance (a `heard_ill` memory), and of one's own head, dissent.
+
+**Found out.** Each step leaves traces. The one worked against and their head may piece the traces together, by their wit against the schemer's hiding. Traces fade with the years, faster for those who hide well, and a sharp schemer lies low while they are fresh. Found out, the scheme ends; the one wronged remembers (`schemed`, −60), it goes in the chronicle, and it is a moment for the house (`scheme`, pauses).
+
+**Measured** (`npm run schemes`, 6 seeds, 200 years):
+
+| Kind | Begun | Done | Failed | Given up | Found out | Schemer died |
+|---|---|---|---|---|---|---|
+| Undermine | 223 | 45 | 0 | 54 | 46 | 59 |
+| Court | 114 | 44 | 57 | 0 | 0 | 11 |
+| Seize | 30 | 3 | 8 | 4 | 7 | 6 |
+
+- About 60 schemes begun a world in 200 years: one every three years or so.
+- Found out, of undermining and seizing that ended: sharp schemers 20%, ordinary 24%, brilliant 0 of 3.
+- 674 ill words spoken: 94% believed, 6% seen through as lies, 5% true.
+- Undermining done: 41 by the target's death, 4 by losing the seat. The words alone rarely bring a head down.
+- A house told ill of another raided it or made war on it within 20 years in 5% of cases, against 4% for houses that know each other. **The words hardly move councils yet**: a grievance from one memory is small next to the other reasons in a council's score. Open, see Q11.
+- 53 schemes found out reach the chronicle, 52 touching a head of a house. Example: "Pei Yuting of Red Spears found out that Song Huaxuan of Red Spears had been turning the house against them, to take the seat."
+
+**The player.** The played house is given the order to start no schemes (`policy.noSchemes`, set by the app): the player's will is the head's. The player's head can speak against anyone to anyone (the acts panel). The person page now shows a person's mind **as our people read it**, never the truth: whose reading, how sure, temperament in bands, what they seem to want and fear, how sharp they seem. Our own people too: the house no longer sees its members' hearts as they are.
+
+**Worlds.** Worlds differ from year 3 (golden hashes re-recorded). Tests: `tests/schemes.test.ts` (5).
+
 ## 6. Risks
 
 - **Every misfortune becomes a scheme.** Brilliance must be rare and schemes costly (time, risk, debts spent), or the world turns paranoid and dull. To be tuned against measurements.
@@ -217,3 +250,6 @@ The well-hidden truly have guile 73; ordinary watchers see 56, sharp ones 61. Su
 | Q8 | What is "Jev 1.16"? Neither OpenRouter nor NanoGPT offers it | Middling minds stay on the systems: a request for each, once a year, is several times the budget |
 | Q9 | Does "under 50 cents for 300 years" include the scroll, the story and speech? | Yes: planning capped at about 5 requests a year (about 32 cents), the rest for writing and speech |
 | Q10 | Tiers chosen anew each year by wit and stake, with caps per world, rather than fixed at birth? | Yes: a mind rises into planning and falls out of it |
+| Q11 | Should ill words weigh more in councils (raids, wars), so that a schemer can turn one house against another? Today a house told ill of another attacks it about as often as any (5% against 4%, §5.2) | Yes, a little: a grievance a head *heard* from someone trusted should count toward raids and wars |
+| Q12 | Should the player's head be barred from starting schemes, as now, with the player choosing each act instead? Or should the head, played, still scheme on their own when the player is away? | Keep it barred: the player's will is the head's |
+| Q13 | Should the player see their own people's hearts as they are, as before, or only as someone in the house reads them, as now? | As read: nothing is true because it is ours |

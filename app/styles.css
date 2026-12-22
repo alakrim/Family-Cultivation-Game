@@ -1237,6 +1237,8 @@ html, body, #app {
 .meta-key { color: var(--ink-faint); font-size: 12px; }
 
 .trait-grid { display: flex; flex-direction: column; gap: 7px; margin-top: 6px; }
+.trait-grid-faint .pip.on { opacity: 0.55; }
+.mind-panel .chip-wrap { margin-top: 10px; }
 .trait-row {
   display: grid;
   grid-template-columns: 92px 1fr 68px;

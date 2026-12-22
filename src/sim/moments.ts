@@ -61,6 +61,7 @@ function kindOf(w: World, house: number, e: ChronicleEvent, headBefore: number):
   if (k.startsWith('peace')) return 'peace';
   if (k === 'alliance' || k === 'marriage' || k === 'gift' || k === 'favour') return 'bond';
   if (k === 'debt.broken') return 'faith';
+  if (k.startsWith('scheme.exposed')) return 'scheme';
   if (k === 'schism') return 'schism';
   if (k === 'ended') return 'house';
   return null;

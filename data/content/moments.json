@@ -95,6 +95,11 @@
    "title": "In the house",
    "weight": 1,
    "pause": false
+  },
+  "scheme": {
+   "title": "A scheme uncovered",
+   "weight": 2,
+   "pause": true
   }
  },
  "texts": {

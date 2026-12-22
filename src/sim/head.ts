@@ -13,7 +13,7 @@ import type { ActKind, ActOutcome, ActsView, CouncilView, HeadOrders } from '../
 import { XUN_PER_YEAR } from './types.ts';
 import { t, type Tuning, DEFAULT_SIM_TUNING } from './tuning.ts';
 import { age, alive, fullName, members } from './people.ts';
-import { apologise, askFavour, callIn, gift, proposeMarriage, proposeSworn, type ActResult } from './acts.ts';
+import { apologise, askFavour, callIn, gift, proposeMarriage, proposeSworn, speakAgainst, type ActResult } from './acts.ts';
 import { owed } from './debts.ts';
 import { mayWed } from './life.ts';
 import { absent } from './seclusion.ts';
@@ -180,7 +180,19 @@ export function actsView(w: World, house: number, person: number, T: Tuning = DE
   open.push('apologise');
   if (matches.length) open.push('marriage');
   if (!head.sworn?.includes(p.id)) open.push('sworn');
-  return { person, stones: f.stones, theyOwe, weOwe: owed(T, head, p.id, w.year), matches, open };
+  // Whom the head could speak against to them: their own head, the heads of houses ours deals
+  // with, and those the head has watched (minds.ts). Anyone, as for anyone (docs/15 §3.3).
+  const aboutIds: number[] = [];
+  const add = (id: number) => {
+    const q = w.people[id];
+    if (q && alive(q) && q.id !== p.id && q.id !== head.id && !aboutIds.includes(id)) aboutIds.push(id);
+  };
+  if (p.faction >= 0) add(w.factions[p.faction].leader);
+  for (const g of Object.keys(f.relations).map(Number).sort((a, b) => a - b)) if (w.factions[g]?.ended < 0) add(w.factions[g].leader);
+  for (const r of [...(head.reads ?? [])].sort((a, b) => b.sure - a.sure || a.id - b.id)) add(r.id);
+  const about = aboutIds.slice(0, t(T, 'views.maxListed')).map((id) => card(w, T, house, w.people[id]));
+  if (about.length) open.push('against');
+  return { person, stones: f.stones, theyOwe, weOwe: owed(T, head, p.id, w.year), matches, about, open };
 }
 
 const ACT_LABEL: Record<ActKind, string> = {
@@ -190,13 +202,15 @@ const ACT_LABEL: Record<ActKind, string> = {
   apologise: 'Amends made to',
   marriage: 'A marriage proposed to',
   sworn: 'An oath of kinship proposed to',
+  against: 'Words spoken to',
 };
 
 /**
  * The head of `house` acts toward `person`: `stones` for a gift, a favour or a debt called in;
- * `ours`, one of the house's own, for a marriage. Answered by the same rules as anyone's act.
+ * `ours`, one of the house's own, for a marriage; `about`, whom to speak against. Answered by the
+ * same rules as anyone's act.
  */
-export function headAct(w: World, house: number, kind: ActKind, person: number, opts: { stones?: number; ours?: number } = {}, T: Tuning = DEFAULT_SIM_TUNING): ActOutcome | null {
+export function headAct(w: World, house: number, kind: ActKind, person: number, opts: { stones?: number; ours?: number; about?: number } = {}, T: Tuning = DEFAULT_SIM_TUNING): ActOutcome | null {
   const view = actsView(w, house, person, T);
   if (!view || !view.open.includes(kind)) return null;
   const head = w.people[w.factions[house].leader];
@@ -208,7 +222,10 @@ export function headAct(w: World, house: number, kind: ActKind, person: number, 
   else if (kind === 'callIn') r = callIn(w, T, head, p, stones);
   else if (kind === 'apologise') r = apologise(w, T, head, p);
   else if (kind === 'sworn') r = proposeSworn(w, T, head, p);
-  else {
+  else if (kind === 'against') {
+    if (opts.about === undefined || !view.about.some((q) => q.id === opts.about)) return null;
+    r = speakAgainst(w, T, head, p, w.people[opts.about]);
+  } else {
     const ours = opts.ours !== undefined ? w.people[opts.ours] : undefined;
     if (!ours || !view.matches.some((m) => m.id === ours.id)) return null;
     r = proposeMarriage(w, T, head, ours, p);

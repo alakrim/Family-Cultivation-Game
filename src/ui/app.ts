@@ -28,6 +28,8 @@ import {
   TIE_LABELS,
   TRAIT_LABELS,
   wantLabel,
+  FEAR_LABELS,
+  WIT_LABELS,
 } from './format.ts';
 import { ScrollMapView } from '../map/map-view.ts';
 import { MenuSceneRenderer } from './menu-scene.ts';
@@ -1388,29 +1390,7 @@ export class CultivationApp {
           </div>
         </div>
 
-        ${
-          pv.temperament
-            ? `
-            <div class="info-panel">
-              <div class="section-title">Temperament (Known of Our Own)</div>
-              <div class="trait-grid">
-                ${TRAIT_ORDER.map((tr) => {
-                  const b = pv.temperament![tr];
-                  return `
-                    <div class="trait-row">
-                      <span class="trait-name">${escapeHtml(TRAIT_LABELS[tr])}</span>
-                      <div class="trait-pips" aria-label="${escapeHtml(bandWord(b))}">
-                        ${[0, 1, 2, 3, 4].map((i) => `<span class="pip ${i <= b ? 'on' : ''}"></span>`).join('')}
-                      </div>
-                      <span class="trait-word">${escapeHtml(bandWord(b))}</span>
-                    </div>
-                  `;
-                }).join('')}
-              </div>
-            </div>
-          `
-            : `<div class="muted-box">An outsider's inner temperament and hidden ambitions are not known to your house.</div>`
-        }
+        ${this.renderMindHtml(pv)}
 
         ${
           pv.wants && pv.wants.length > 0
@@ -1482,6 +1462,47 @@ export class CultivationApp {
     `;
   }
 
+  /**
+   * What our people believe of this person's mind (docs/15 §3.2): never the truth. Whose belief it
+   * is, how sure, their temperament in bands, what they seem to want and fear, how sharp they seem.
+   */
+  private renderMindHtml(pv: PersonView): string {
+    const r = pv.read;
+    if (!r) return `<div class="muted-box">No one in your house has taken their measure yet.</div>`;
+    const whose =
+      r.sure === 'self'
+        ? 'You know your own heart.'
+        : r.sure === 'one look'
+          ? `Your impression at one look. No one of ours has watched them.`
+          : `As ${escapeHtml(r.byName)} reads them (${r.sure}, last watched in year ${r.year}).`;
+    const seems = [
+      r.wit && r.sure !== 'self' ? `<span class="tone-pill tone-neutral">${escapeHtml(WIT_LABELS[r.wit] ?? r.wit)}</span>` : '',
+      r.want ? `<span class="tone-pill tone-gold">Wants: ${escapeHtml(wantLabel(r.want))}</span>` : '',
+      r.fear ? `<span class="tone-pill tone-seal">Fears: ${escapeHtml(FEAR_LABELS[r.fear] ?? r.fear)}</span>` : '',
+    ].join('');
+    return `
+            <div class="info-panel mind-panel">
+              <div class="section-title">${r.sure === 'self' ? 'Your Own Heart' : 'Their Mind, as We Read It'}</div>
+              <p class="muted-line">${whose}</p>
+              <div class="trait-grid${r.sure === 'one look' || r.sure === 'unsure' ? ' trait-grid-faint' : ''}">
+                ${TRAIT_ORDER.map((tr) => {
+                  const b = r.temperament[tr];
+                  return `
+                    <div class="trait-row">
+                      <span class="trait-name">${escapeHtml(TRAIT_LABELS[tr])}</span>
+                      <div class="trait-pips" aria-label="${escapeHtml(bandWord(b))}">
+                        ${[0, 1, 2, 3, 4].map((i) => `<span class="pip ${i <= b ? 'on' : ''}"></span>`).join('')}
+                      </div>
+                      <span class="trait-word">${escapeHtml(bandWord(b))}</span>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+              ${seems ? `<div class="chip-wrap">${seems}</div>` : ''}
+              ${r.sure === 'self' ? '' : `<p class="muted-line">A reading, not the truth: the sharper the reader and the plainer the person, the nearer it comes.</p>`}
+            </div>`;
+  }
+
   /** What the head may do toward this person (docs/14 §3.5): the same acts anyone may. */
   private renderActsHtml(personId: number): string {
     const v = this.session.actsToward(personId);
@@ -1505,6 +1526,12 @@ export class CultivationApp {
             v.open.includes('marriage')
               ? `<div class="meta-row"><select data-act-ours>${v.matches.map((m) => `<option value="${m.id}">${escapeHtml(m.name)}</option>`).join('')}</select>
             ${button('marriage', 'Propose a marriage')}</div>`
+              : ''
+          }
+          ${
+            v.open.includes('against')
+              ? `<div class="meta-row"><select data-act-about>${v.about.map((m) => `<option value="${m.id}">${escapeHtml(m.name)}</option>`).join('')}</select>
+            ${button('against', 'Speak against')}</div>`
               : ''
           }
           <p class="muted-line">They answer from what they feel for you, what they owe, who they are and what they have. Asking is never free.</p>
@@ -2428,7 +2455,12 @@ export class CultivationApp {
         const panel = el.closest<HTMLElement>('[data-acts-panel]');
         const stones = Number(panel?.querySelector<HTMLSelectElement>('[data-act-stones]')?.value ?? 0);
         const ours = panel?.querySelector<HTMLSelectElement>('[data-act-ours]')?.value;
-        const r = this.session.act(el.dataset.act as ActKind, Number(el.dataset.actPerson), { stones, ours: ours !== undefined ? Number(ours) : undefined });
+        const about = panel?.querySelector<HTMLSelectElement>('[data-act-about]')?.value;
+        const r = this.session.act(el.dataset.act as ActKind, Number(el.dataset.actPerson), {
+          stones,
+          ours: ours !== undefined ? Number(ours) : undefined,
+          about: about !== undefined ? Number(about) : undefined,
+        });
         this.showToast(r ? r.text : 'The head cannot do that now.');
         this.refreshAfterAct();
       });

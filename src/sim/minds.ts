@@ -41,7 +41,7 @@ const knob = knobs([
 // ------------------------------------------------------------------ wit
 
 /** Born wit: a long tail by bands, pulled a little toward the parents' (when known). */
-function rollWit(w: World, T: Tuning, p: Person): number {
+function rollWit(w: World, T: Tuning, p: Person, keep: boolean): number {
   const K = knob(T);
   const r = below(1000, w.seed, 'WIT', p.id);
   const band = (lo: number, hi: number) => lo + below(hi - lo + 1, w.seed, 'WIT/band', p.id);
@@ -51,7 +51,7 @@ function rollWit(w: World, T: Tuning, p: Person): number {
   else if (r < K['wit.brilliantPermille'] + K['wit.sharpPermille'] + K['wit.dullPermille']) v = band(0, K['wit.dull'] - 1);
   // Ordinary: the mean of two draws, so most sit near the middle of the band.
   else v = div(band(K['wit.dull'], K['wit.sharp'] - 1) + K['wit.dull'] + below(K['wit.sharp'] - K['wit.dull'], w.seed, 'WIT/two', p.id), 2);
-  const parents = [p.father, p.mother].filter((id) => id >= 0 && w.people[id]).map((id) => witBornOf(w, T, w.people[id]));
+  const parents = [p.father, p.mother].filter((id) => id >= 0 && w.people[id]).map((id) => witBornOf(w, T, w.people[id], keep));
   if (parents.length) {
     const mean = div(parents.reduce((a, b) => a + b, 0), parents.length);
     v += div((mean - 50) * K['wit.inheritPercent'], 100);
@@ -59,20 +59,25 @@ function rollWit(w: World, T: Tuning, p: Person): number {
   return clamp(v, 0, 100);
 }
 
-/** The wit a person was born with. Rolled at birth; for people from older saves, on first use (the same value either way). */
-export function witBornOf(w: World, T: Tuning, p: Person): number {
-  if (p.witBorn === undefined) p.witBorn = rollWit(w, T, p);
-  return p.witBorn;
+/**
+ * The wit a person was born with. Rolled at birth; for people from older saves, on first use (the
+ * same value either way). `keep` false: rolled and not stored, for views, which change nothing.
+ */
+export function witBornOf(w: World, T: Tuning, p: Person, keep = true): number {
+  if (p.witBorn !== undefined) return p.witBorn;
+  const v = rollWit(w, T, p, keep);
+  if (keep) p.witBorn = v;
+  return v;
 }
 
 /** Wit now: born, grown by the years lived as a grown person (up to a cap), waning near the end of a life. */
-export function witOf(w: World, T: Tuning, p: Person): number {
+export function witOf(w: World, T: Tuning, p: Person, keep = true): number {
   const K = knob(T);
   const years = age(w, p);
   const grown = Math.min(K['wit.growMax'], div(Math.max(0, years - K['life.adultAge']), Math.max(1, K['wit.yearsPerPoint'])));
   const waneFrom = div(p.lifespan * K['wit.waneFromPercent'], 100);
   const wane = years > waneFrom ? div(years - waneFrom, Math.max(1, K['wit.waneYearsPerPoint'])) : 0;
-  return clamp(witBornOf(w, T, p) + grown - wane, 0, 100);
+  return clamp(witBornOf(w, T, p, keep) + grown - wane, 0, 100);
 }
 
 /** 'brilliant', 'sharp', 'ordinary' or 'dull': for tools and the developer, never shown to a player as truth. */
@@ -157,17 +162,16 @@ function watched(w: World, T: Tuning, p: Person, cap: number): { q: Person; clos
 }
 
 /** How well `q` hides their mind, 0..100: guile and wit. */
-export const hideOf = (w: World, T: Tuning, q: Person): number => div(q.personality.guile + witOf(w, T, q), 2);
+export const hideOf = (w: World, T: Tuning, q: Person, keep = true): number => div(q.personality.guile + witOf(w, T, q, keep), 2);
 
-/** One year's watching of `q` by `p`: the truth, blurred, taken into what `p` believed. */
-export function watch(w: World, T: Tuning, p: Person, q: Person, close: boolean): void {
+/** One year's look at `q` by `p`, against what `p` believed before (`old`): the truth, blurred. Changes nothing. */
+function look(w: World, T: Tuning, p: Person, q: Person, close: boolean, old: Reading | undefined, keep = true): Reading {
   const K = knob(T);
-  const wit = witOf(w, T, p);
-  const hide = hideOf(w, T, q);
+  const wit = witOf(w, T, p, keep);
+  const hide = hideOf(w, T, q, keep);
   const base = clamp(K['read.spread'] + div(hide * K['read.hidePull'], 100) - div(wit * K['read.witPull'], 100), K['read.spreadMin'], K['read.spreadMax']);
   const spread = close ? base : div(base * K['read.farPercent'], 100);
   const learn = close ? K['read.learn'] : K['read.learnFar'];
-  const old = readingOf(p, q.id);
   const seen = (truth: number, ...key: (string | number)[]) => clamp(truth + below(2 * spread + 1, w.seed, 'READ', w.year, p.id, q.id, ...key) - spread, 0, 100);
   const take = (was: number | undefined, now: number) => (was === undefined ? now : was + div((now - was) * learn, 100));
   // Two errors that watching longer does not wear away: one reads one's own temperament into
@@ -187,18 +191,30 @@ export function watch(w: World, T: Tuning, p: Person, q: Person, close: boolean)
     if (roll(right, w.seed, 'READ/aim', w.year, p.id, q.id, key)) return truth;
     return was || kinds[below(kinds.length, w.seed, 'READ/guess', w.year, p.id, q.id, key)];
   };
-  const reading: Reading = {
+  return {
     id: q.id,
     traits,
     want: aim(q.wants?.[0]?.kind ?? '', old?.want, WANTS, 'want'),
     fear: aim(q.fears?.[0]?.kind ?? '', old?.fear, FEARS, 'fear'),
-    wit: take(old?.wit, seen(witOf(w, T, q), 'wit')),
+    wit: take(old?.wit, seen(witOf(w, T, q, keep), 'wit')),
     sure: Math.min(100, (old?.sure ?? 0) + (close ? K['read.sure'] : K['read.sureFar'])),
     year: w.year,
   };
+}
+
+/** One year's watching of `q` by `p`, taken into what `p` believed. */
+export function watch(w: World, T: Tuning, p: Person, q: Person, close: boolean): void {
+  const old = readingOf(p, q.id);
+  const reading = look(w, T, p, q, close, old);
   if (old) Object.assign(old, reading);
   else (p.reads ??= []).push(reading);
 }
+
+/**
+ * What `p` makes of `q` at one look this year, up close, with nothing believed before: what
+ * someone who has not watched them would say. Changes nothing (for views).
+ */
+export const glance = (w: World, T: Tuning, p: Person, q: Person): Reading => ({ ...look(w, T, p, q, true, undefined, false), sure: 0 });
 
 /** Once a year, on their own xun: each mind with a tier watches those who matter to it. Readings of the dead are let go. */
 export function readYear(w: World, T: Tuning, due: readonly Person[]): void {

@@ -125,6 +125,7 @@ export class GameSession {
     this.world = w;
     this.resetMoments();
     this.viewerHouseId = chosen ? chosen.id : 0;
+    this.takeSeat();
     this.voiceSession = createVoiceSession(this.tuning);
     this.cachedSnapshot = null;
     return this.snapshot()!;
@@ -148,6 +149,7 @@ export class GameSession {
     this.world = w;
     this.resetMoments();
     this.viewerHouseId = house >= 0 ? house : 0;
+    this.takeSeat();
     this.voiceSession = createVoiceSession(this.tuning);
     this.cachedSnapshot = null;
     const scroll = worldScroll(w, this.viewerHouseId, this.tuning);
@@ -199,6 +201,15 @@ export class GameSession {
     this.viewerHouseId = houseId;
     this.cachedSnapshot = null;
     return this.snapshot();
+  }
+
+  /**
+   * The player is the head's will (docs/17 §3): the head of the house played starts no scheme of
+   * their own (schemes.ts). The same order any house could be given; it stays with the seat.
+   */
+  private takeSeat(): void {
+    const f = this.world?.factions[this.viewerHouseId];
+    if (f) f.policy = { ...f.policy, noSchemes: true };
   }
 
   private resetMoments(): void {
@@ -287,13 +298,13 @@ export class GameSession {
     return !!this.world && orderMortals(this.world, this.viewerHouseId, perCounty, this.tuning);
   }
 
-  /** What our head may do toward `person` now (gift, favour, call in a debt, amends, marriage, oath); null if nothing. */
+  /** What our head may do toward `person` now (gift, favour, call in a debt, amends, marriage, oath, ill words); null if nothing. */
   actsToward(person: number): ActsView | null {
     return this.world ? actsView(this.world, this.viewerHouseId, person, this.tuning) : null;
   }
 
   /** Our head acts toward `person`; answered by the same rules as anyone's act (docs/14 §3.5). */
-  act(kind: ActKind, person: number, opts: { stones?: number; ours?: number } = {}): ActOutcome | null {
+  act(kind: ActKind, person: number, opts: { stones?: number; ours?: number; about?: number } = {}): ActOutcome | null {
     const r = this.world ? headAct(this.world, this.viewerHouseId, kind, person, opts, this.tuning) : null;
     if (r) this.cachedSnapshot = null;
     return r;
@@ -542,6 +553,7 @@ export class GameSession {
     this.world = loaded;
     this.resetMoments();
     this.viewerHouseId = houseId;
+    this.takeSeat();
     this.voiceSession = createVoiceSession(this.tuning);
     this.cachedSnapshot = null;
     return this.snapshot()!;

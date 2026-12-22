@@ -83,8 +83,24 @@ export interface FeelingAsKnown {
   feelings: Feelings;
 }
 
+/**
+ * What one of our people believes of someone's mind (docs/15 §3.2): never the truth. The most sure
+ * reading any of ours holds of them; failing that, the head's impression at one look.
+ */
+export interface MindRead {
+  by: number; // who among ours holds it
+  byName: string;
+  sure: 'self' | 'one look' | 'unsure' | 'fairly sure' | 'sure';
+  temperament: Record<TraitName, Band>;
+  want: string | null; // what they seem to want most (a want kind), if anything was seen
+  fear: string | null;
+  wit: 'dull' | 'ordinary' | 'sharp' | 'brilliant'; // how sharp they seem
+  year: number; // when last watched
+}
+
 export interface PersonView extends PersonCard {
-  temperament: Record<TraitName, Band> | null; // our own only
+  temperament: Record<TraitName, Band> | null; // our own only: as `read` has it, not as they are
+  read: MindRead | null; // what our people read of their mind
   marks: { id: string; label: string }[]; // the names people give them, as far as we know them
   ties: TieAsKnown[];
   feelings: FeelingAsKnown[]; // ours: what they feel for others; others: what our people feel for them; strongest first
@@ -302,7 +318,7 @@ export interface HeadOrders {
 
 // ------------------------------------------------------------ acts (docs/14 §3.5)
 
-export type ActKind = 'gift' | 'favour' | 'callIn' | 'apologise' | 'marriage' | 'sworn';
+export type ActKind = 'gift' | 'favour' | 'callIn' | 'apologise' | 'marriage' | 'sworn' | 'against';
 
 /** What our head may do toward someone (src/sim/head.ts `actsView`). Null where the head cannot act. */
 export interface ActsView {
@@ -311,6 +327,7 @@ export interface ActsView {
   theyOwe: number; // what they owe our head (a head knows whom they helped)
   weOwe: number; // what our head owes them
   matches: PersonCard[]; // our members who may marry them, if they are of another house
+  about: PersonCard[]; // those our head could speak against to them (people our head knows of)
   open: ActKind[]; // the acts open now
 }
 
@@ -326,7 +343,7 @@ export interface ActOutcome {
 
 export type MomentKind =
   | 'council' | 'death' | 'death.mortal' | 'death.head' | 'succession' | 'birth' | 'breakthrough' | 'breakthrough.great'
-  | 'war' | 'battle' | 'land' | 'plot' | 'peace' | 'refused' | 'bond' | 'faith' | 'schism' | 'expert' | 'house';
+  | 'war' | 'battle' | 'land' | 'plot' | 'peace' | 'refused' | 'bond' | 'faith' | 'schism' | 'expert' | 'house' | 'scheme';
 
 /**
  * Something that concerns the house, for its head (docs/17 §4): its own events, which it knows

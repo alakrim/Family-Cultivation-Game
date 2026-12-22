@@ -22,6 +22,7 @@ import { journeys, setOut } from './journeys.ts';
 import { bondsYear } from './bonds.ts';
 import { mastersYear } from './masters.ts';
 import { mindsYear, readYear } from './minds.ts';
+import { schemesYear } from './schemes.ts';
 import { setActiveTuning } from './chronicle.ts';
 import { actionsDigest, ensureAccounting, stepActions } from './actions/index.ts';
 import { ensureKnowingSync, knowingDigest } from './knowing/index.ts';
@@ -76,13 +77,14 @@ export function step(w: World, T: Tuning = DEFAULT_SIM_TUNING): void {
   }
   if (xun === WORLD_XUN.economy) economy(w, T);
   // Each person's year, on their own xun: take in the year, let memories fade, weigh
-  // wants and fears, watch the people who matter (minds with a tier), set out on a
-  // journey, withdraw or come out, cultivate, try to cross.
+  // wants and fears, watch the people who matter (minds with a tier), scheme, set out
+  // on a journey, withdraw or come out, cultivate, try to cross.
   const due = dueOn(w, xun);
   temperYear(w, T, due);
   fadeMemories(w, T, due);
   wantsYear(w, T, due);
   readYear(w, T, due);
+  schemesYear(w, T, due);
   setOut(w, T, due);
   seclusion(w, T, due);
   cultivate(w, T, due);

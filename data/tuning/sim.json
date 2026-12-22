@@ -3853,6 +3853,375 @@
    "max": 100,
    "status": "placeholder"
   },
+  "scheme.max.1": {
+   "label": "Schemes a tier-1 mind may have under way at once (docs/15 §3.4)",
+   "value": 2,
+   "min": 0,
+   "max": 10,
+   "status": "placeholder"
+  },
+  "scheme.max.2": {
+   "label": "Schemes a tier-2 mind may have under way at once",
+   "value": 1,
+   "min": 0,
+   "max": 10,
+   "status": "placeholder"
+  },
+  "scheme.max.3": {
+   "label": "Schemes a tier-3 mind may have under way at once",
+   "value": 0,
+   "min": 0,
+   "max": 10,
+   "status": "placeholder"
+  },
+  "scheme.start": {
+   "label": "Chance a year to begin a scheme, at the most guile and ambition (half of it at their mean)",
+   "value": 20,
+   "min": 0,
+   "max": 100,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "scheme.horizon": {
+   "label": "Years a scheme is given before it is given up, before wit",
+   "value": 5,
+   "min": 1,
+   "max": 50,
+   "unit": "years",
+   "status": "placeholder"
+  },
+  "scheme.horizonWit": {
+   "label": "Years added for each point of wit (percent of wit)",
+   "value": 20,
+   "min": 0,
+   "max": 100,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "scheme.wait": {
+   "label": "Most years waited between steps, at the most prudence",
+   "value": 3,
+   "min": 0,
+   "max": 20,
+   "unit": "years",
+   "status": "placeholder"
+  },
+  "scheme.seize.ambition": {
+   "label": "Ambition needed to scheme for the seat of one's own house",
+   "value": 60,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "scheme.seize.ruthlessness": {
+   "label": "Ruthlessness needed to scheme for the seat",
+   "value": 50,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "scheme.seize.affection": {
+   "label": "Most affection for the head that still lets one scheme for their seat",
+   "value": 10,
+   "min": -100,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "scheme.court.giftPercent": {
+   "label": "Share of one's stones given as the first gift to a patron",
+   "value": 10,
+   "min": 0,
+   "max": 100,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "scheme.court.giftMax": {
+   "label": "Most stones given as that gift",
+   "value": 200,
+   "min": 0,
+   "max": 5000,
+   "unit": "stones",
+   "status": "placeholder"
+  },
+  "scheme.court.giftMin": {
+   "label": "Stones one must have to begin courting a patron",
+   "value": 30,
+   "min": 0,
+   "max": 5000,
+   "unit": "stones",
+   "status": "placeholder"
+  },
+  "scheme.foundYears": {
+   "label": "Years one found out scheming against someone will not scheme against them again",
+   "value": 15,
+   "min": 0,
+   "max": 100,
+   "unit": "years",
+   "status": "placeholder"
+  },
+  "scheme.court.favour": {
+   "label": "Stones asked of a patron as a favour",
+   "value": 20,
+   "min": 0,
+   "max": 1000,
+   "unit": "stones",
+   "status": "placeholder"
+  },
+  "scheme.court.refusals": {
+   "label": "Refusals after which a courtship is given up",
+   "value": 2,
+   "min": 1,
+   "max": 10,
+   "status": "placeholder"
+  },
+  "scheme.clue.base": {
+   "label": "Chance a step leaves a trace, before hiding",
+   "value": 60,
+   "min": 0,
+   "max": 100,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "scheme.clue.hidePull": {
+   "label": "Taken for each point of the schemer's hiding (percent)",
+   "value": 60,
+   "min": 0,
+   "max": 100,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "scheme.clue.min": {
+   "label": "Least chance a step leaves a trace",
+   "value": 5,
+   "min": 0,
+   "max": 100,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "scheme.clue.seen": {
+   "label": "Traces left when a lie is seen through",
+   "value": 3,
+   "min": 0,
+   "max": 20,
+   "status": "placeholder"
+  },
+  "scheme.expose.perClue": {
+   "label": "Chance a year, for each trace, that one placed to see it pieces it together (before wit and hiding)",
+   "value": 6,
+   "min": 0,
+   "max": 50,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "scheme.expose.read": {
+   "label": "Added when that one has read the schemer",
+   "value": 5,
+   "min": 0,
+   "max": 50,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "scheme.expose.max": {
+   "label": "Most chance a year to find a scheme out",
+   "value": 60,
+   "min": 0,
+   "max": 100,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "scheme.clue.fade": {
+   "label": "Chance a year that one trace fades, for each point of the schemer's hiding (percent)",
+   "value": 60,
+   "min": 0,
+   "max": 200,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "scheme.lowWit": {
+   "label": "Chance a year a schemer lies low while traces are fresh, for each point of wit above 50 (percent)",
+   "value": 200,
+   "min": 0,
+   "max": 500,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "scheme.spokenKeep": {
+   "label": "Listeners a schemer will not speak to again at once",
+   "value": 3,
+   "min": 0,
+   "max": 20,
+   "status": "placeholder"
+  },
+  "memory.schemed": {
+   "label": "Grievance of one who finds out they were schemed against",
+   "value": 60,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "against.trueResentment": {
+   "label": "Resentment (or dislike) of the one spoken of toward the listener that makes ill words true",
+   "value": 20,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "against.see.base": {
+   "label": "Chance a listener sees through a lie, before wit, hiding and trust",
+   "value": 10,
+   "min": 0,
+   "max": 100,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "against.see.witPull": {
+   "label": "Added for each point the listener's wit passes the speaker's hiding (percent)",
+   "value": 50,
+   "min": 0,
+   "max": 100,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "against.see.trustPull": {
+   "label": "Added for each point of the listener's trust in the one spoken of (percent)",
+   "value": 30,
+   "min": 0,
+   "max": 100,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "against.see.min": {
+   "label": "Least chance to see through a lie",
+   "value": 2,
+   "min": 0,
+   "max": 100,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "against.see.max": {
+   "label": "Most chance to see through a lie",
+   "value": 80,
+   "min": 0,
+   "max": 100,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "memory.liedTo": {
+   "label": "Grievance of a listener who saw through a lie",
+   "value": 40,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "against.believe.base": {
+   "label": "How far ill words are believed, before trust in the speaker",
+   "value": 50,
+   "min": 0,
+   "max": 100,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "against.believe.trustPull": {
+   "label": "Added for each point of the listener's trust in the speaker (percent)",
+   "value": 50,
+   "min": 0,
+   "max": 100,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "against.weight": {
+   "label": "Grievance planted by ill words fully believed",
+   "value": 40,
+   "min": 0,
+   "max": 100,
+   "status": "placeholder"
+  },
+  "against.truePercent": {
+   "label": "Weight of ill words that are true, against a lie",
+   "value": 130,
+   "min": 0,
+   "max": 300,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "against.dissent": {
+   "label": "Share of that grievance added to the listener's grievance against their head, when the head is the one spoken of",
+   "value": 50,
+   "min": 0,
+   "max": 200,
+   "unit": "%",
+   "status": "placeholder"
+  },
+  "bond.ep.heard_ill.affection": {
+   "label": "Ill heard of someone: affection, per unit of weight",
+   "value": -40,
+   "min": -200,
+   "max": 200,
+   "status": "placeholder"
+  },
+  "bond.ep.heard_ill.trust": {
+   "label": "Ill heard of someone: trust",
+   "value": -50,
+   "min": -200,
+   "max": 200,
+   "status": "placeholder"
+  },
+  "bond.ep.heard_ill.resentment": {
+   "label": "Ill heard of someone: resentment",
+   "value": 50,
+   "min": -200,
+   "max": 200,
+   "status": "placeholder"
+  },
+  "bond.ep.lied_to.affection": {
+   "label": "A lie seen through: affection for the liar",
+   "value": -20,
+   "min": -200,
+   "max": 200,
+   "status": "placeholder"
+  },
+  "bond.ep.lied_to.trust": {
+   "label": "A lie seen through: trust",
+   "value": -80,
+   "min": -200,
+   "max": 200,
+   "status": "placeholder"
+  },
+  "bond.ep.lied_to.resentment": {
+   "label": "A lie seen through: resentment",
+   "value": 40,
+   "min": -200,
+   "max": 200,
+   "status": "placeholder"
+  },
+  "bond.ep.schemed.affection": {
+   "label": "A scheme found out: affection for the schemer",
+   "value": -60,
+   "min": -200,
+   "max": 200,
+   "status": "placeholder"
+  },
+  "bond.ep.schemed.trust": {
+   "label": "A scheme found out: trust",
+   "value": -100,
+   "min": -200,
+   "max": 200,
+   "status": "placeholder"
+  },
+  "bond.ep.schemed.resentment": {
+   "label": "A scheme found out: resentment",
+   "value": 100,
+   "min": -200,
+   "max": 200,
+   "status": "placeholder"
+  },
+  "bond.ep.schemed.fear": {
+   "label": "A scheme found out: fear",
+   "value": 20,
+   "min": -200,
+   "max": 200,
+   "status": "placeholder"
+  },
   "council.advisorWit": {
    "label": "Wit a head must believe a member has to keep them at their side in council",
    "value": 70,

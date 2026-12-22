@@ -35,6 +35,7 @@
     "masters": "node tools/masters.ts",
     "acts": "node tools/acts.ts",
     "minds": "node tools/minds.ts",
+    "schemes": "node tools/schemes.ts",
     "plans": "node tools/plans.ts",
     "head": "node tools/head.ts",
     "scroll": "node tools/scroll.ts",

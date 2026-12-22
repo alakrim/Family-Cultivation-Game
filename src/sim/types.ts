@@ -44,7 +44,9 @@ export interface Memory {
   year: number;
   kind: 'killed_kin' | 'killed_me_nearly' | 'saved' | 'betrayed' | 'wed_into' | 'overruled' | 'humiliated' | 'helped' | 'taken_in' | 'turned_out' | 'robbed' | 'refused_seat' | 'conspired' | 'taught' | 'rivalled'
     // Acts between people (acts.ts, docs/14 §3.5): a gift taken; a debt kept or broken; an ask refused; an apology taken; being asked at all.
-    | 'gift' | 'repaid' | 'broke_faith' | 'refused' | 'apologised' | 'asked';
+    | 'gift' | 'repaid' | 'broke_faith' | 'refused' | 'apologised' | 'asked'
+    // Schemes (schemes.ts, docs/15 §3.4): ill heard of someone; a lie seen through; a scheme uncovered.
+    | 'heard_ill' | 'lied_to' | 'schemed';
   person: number; // who it is about (-1 if a faction)
   faction: number; // the faction they belonged to then (-1 if none)
   weight: number; // -100..100, negative is a grievance
@@ -55,6 +57,35 @@ export interface Memory {
  * much (1..100) when it was made, and when. It fades with the years; it is paid when called in and
  * answered, and broken when called in and refused.
  */
+/**
+ * A want with a plan (schemes.ts, docs/15 §3.4): years of acts toward one end, through other
+ * people's hands where it must be hidden. Only those under way are kept.
+ */
+export interface Scheme {
+  id: number;
+  by: number;
+  /** Undermine someone; court a patron; seize the seat of one's own house. */
+  kind: 'undermine' | 'court' | 'seize';
+  /** Against or toward whom. */
+  target: number;
+  /** The house whose seat is at stake: the one the target led when it began (undermine), or the schemer's own (seize); -1 if none. */
+  seat: number;
+  since: number;
+  /** The year it is given up, if not done. */
+  until: number;
+  /** The year of the next step: a patient mind waits. */
+  next: number;
+  steps: number;
+  /** Traces left that others may piece together. */
+  clues: number;
+  /** Refusals met (court). */
+  refused: number;
+  /** A favour granted (court): the patron has helped. */
+  won?: boolean;
+  /** Those spoken to lately, not spoken to again at once. */
+  spoken: number[];
+}
+
 /** What one person believes of another's mind, from what they have seen of them (minds.ts, docs/15 §3.2). Can be wrong. */
 export interface Reading {
   /** Of whom. */
@@ -228,8 +259,9 @@ export interface Faction {
    *   remember it. One council only.
    * - heir: whom the head names heir under the 'heir' custom (standing, while they can be named).
    * - treasureTo: who receives the next treasure of the store they can use (until given).
+   * - noSchemes: whoever leads starts no scheme of their own (schemes.ts); they act only as ordered.
    */
-  policy?: { mortalsPerCounty?: number; course?: { kind: DecisionOption['kind']; target: number }; heir?: number; treasureTo?: number };
+  policy?: { mortalsPerCounty?: number; course?: { kind: DecisionOption['kind']; target: number }; heir?: number; treasureTo?: number; noSchemes?: boolean };
   seat: number; // county id, -1 if landless
   stones: number; // spirit stones
   grain: number;
@@ -351,6 +383,9 @@ export interface World {
   ledger?: StoneAccounting;
   /** Words written once and kept with the world: the world scroll told at the start (docs/17 §2). Not state: no rule reads it. */
   writings?: { scroll?: WorldScroll; story?: HouseStory };
+  /** Schemes under way (schemes.ts, docs/15 §3.4), and the next scheme's id. */
+  schemes?: Scheme[];
+  schemeIds?: number;
 }
 
 /** A rare treasure of one element: lying somewhere, held by someone, kept in a faction's store, or used up. */

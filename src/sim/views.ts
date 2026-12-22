@@ -3,17 +3,17 @@
 // house and any other, since the player's house is a house like the others.
 //
 // What a house knows:
-// - Its own people: all of it (they live together): realm, age, temperament in bands, wants,
-//   ties, what they feel.
+// - Its own people: realm, age, wants, ties, what they feel (they live together); their
+//   temperament only as someone in the house reads it (minds.ts), which may be wrong.
 // - Its people's close kin, wherever they are, and its own dead: whether they live, their age and
 //   their house.
 // - Anyone else: only what one of its people sees of them now (an impression, which may be
-//   wrong or veiled), or what it heard (the belief store, `knowing`). Never their feelings,
-//   temperament or wants.
+//   wrong or veiled), what it heard (the belief store, `knowing`), and what its people read of
+//   their mind. Never their feelings or wants as they are.
 
 import type { Person, World } from './types.ts';
 import { TRAITS } from './types.ts';
-import type { FeelingAsKnown, Feelings, HouseView, PersonCard, PersonView, RealmAsKnown, Role, TieAsKnown, TraitName } from '../contracts/screens.ts';
+import type { FeelingAsKnown, Feelings, HouseView, MindRead, PersonCard, PersonView, RealmAsKnown, Role, TieAsKnown, TraitName } from '../contracts/screens.ts';
 import { div } from './util.ts';
 import { t, type Tuning, DEFAULT_SIM_TUNING } from './tuning.ts';
 import { fullName, members } from './people.ts';
@@ -23,6 +23,8 @@ import { taughtNow } from './masters.ts';
 import { heardBy, knowledgeOf, relationKind } from './projection.ts';
 import { factionKnowsExpert, factionKnownPeople, impressionOf, knowsPerson, marksOf } from './news/index.ts';
 import { getBelief } from './knowing/index.ts';
+import { glance, witBand } from './minds.ts';
+import type { Reading } from './types.ts';
 
 const RUMOURED = 1;
 const UNKNOWN_REALM: RealmAsKnown = { realm: null, layer: null, farBeyond: false, certainty: 0, source: 'unknown', year: null };
@@ -128,6 +130,36 @@ export function peopleKnownTo(w: World, viewer: number, T: Tuning = DEFAULT_SIM_
 }
 
 const band = (T: Tuning, v: number) => Math.max(0, Math.min(4, div(v, t(T, 'views.bandWidth')))) as 0 | 1 | 2 | 3 | 4;
+/**
+ * What our people believe of `p`'s mind (minds.ts): the most sure reading any of ours holds,
+ * the freshest on a tie; else our head's impression at one look, if they know of `p`. The head
+ * knows their own mind.
+ */
+function mindRead(w: World, T: Tuning, viewer: number, p: Person, ours: Person[]): MindRead | null {
+  const f = w.factions[viewer];
+  const head = f && f.leader >= 0 && w.people[f.leader].died < 0 && w.people[f.leader].faction === viewer ? w.people[f.leader] : null;
+  const shape = (by: Person, r: Reading, sure: MindRead['sure']): MindRead => ({
+    by: by.id,
+    byName: fullName(by),
+    sure,
+    temperament: Object.fromEntries(TRAITS.map((k, i) => [k, band(T, r.traits[i])])) as Record<TraitName, 0 | 1 | 2 | 3 | 4>,
+    want: r.want || null,
+    fear: r.fear || null,
+    wit: witBand(T, r.wit),
+    year: r.year,
+  });
+  if (head && head.id === p.id) return shape(head, { id: p.id, traits: TRAITS.map((k) => p.personality[k]), want: p.wants?.[0]?.kind ?? '', fear: p.fears?.[0]?.kind ?? '', wit: 50, sure: 100, year: w.year }, 'self');
+  let best: { by: Person; r: Reading } | null = null;
+  for (const q of ours) {
+    if (q.id === p.id) continue;
+    const r = q.reads?.find((x) => x.id === p.id);
+    if (r && (!best || r.sure > best.r.sure || (r.sure === best.r.sure && r.year > best.r.year))) best = { by: q, r };
+  }
+  if (best) return shape(best.by, best.r, best.r.sure >= 75 ? 'sure' : best.r.sure >= 40 ? 'fairly sure' : 'unsure');
+  if (head && p.died < 0) return shape(head, glance(w, T, head, p), 'one look');
+  return null;
+}
+
 const strength = (f: Feelings) => Math.abs(f.affection) + Math.abs(f.trust) + Math.abs(f.respect) + f.fear + f.resentment + f.gratitude;
 
 /** Everyone `p` has something with: kin, acquaintances, those they remember, master, disciples, sworn kin, their leader. */
@@ -212,14 +244,13 @@ export function personView(w: World, viewer: number, id: number, T: Tuning = DEF
   // Marks: only if one of ours knows them.
   const marks = c.ours || ourPeople.some((q) => knowsPerson(w, q, p)) ? marksOf(w, T, p).map((m) => ({ id: m.id, label: m.label })) : [];
 
-  let temperament: PersonView['temperament'] = null;
-  if (c.ours) {
-    temperament = {} as Record<TraitName, 0 | 1 | 2 | 3 | 4>;
-    for (const k of TRAITS) temperament[k as TraitName] = band(T, p.personality[k]);
-  }
+  // Temperament: as our people read it, never as it is (docs/15 §3.2), for ours as for others.
+  const read = mindRead(w, T, viewer, p, ourPeople);
+  const temperament: PersonView['temperament'] = c.ours && read ? read.temperament : null;
   return {
     ...c,
     temperament,
+    read,
     marks,
     ties,
     feelings,

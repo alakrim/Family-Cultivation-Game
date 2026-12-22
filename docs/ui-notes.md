@@ -102,3 +102,10 @@ Not done on screen yet, if you want them (`docs/17` §5): the treasure order (`s
 
 - **Capacitor Android native shell (`android/`):** `capacitor.config.json` is ready and `npm run ui:build` produces the complete offline web root in `build/app/`. Adding `@capacitor/core`, `@capacitor/cli`, and `@capacitor/android` to `package.json` awaits owner approval for new dependencies (`AGENTS.md`).
 - **Player acts (`docs/14` B5):** Once simulation acts exist, House/People/Map action buttons will call simulation acts directly and enable `isPlayer` on the chosen house.
+
+## Edits by the simulation lead (22 Dec)
+
+- `src/ui/session.ts`: the played house gets `policy.noSchemes` when a world begins or loads (`takeSeat`); `act` takes `about`.
+- `src/ui/app.ts`: the person page's temperament panel is now "Their Mind, as We Read It" (`renderMindHtml`), from `PersonView.read` (contract version unchanged; new field): whose reading, how sure, bands, seeming want, fear and wit. Faint pips when unsure or at one look. The acts panel has "Speak against" with an `about` select.
+- `src/ui/format.ts`: `FEAR_LABELS`, `WIT_LABELS`.
+- `app/styles.css`: `.trait-grid-faint`, `.mind-panel .chip-wrap`.

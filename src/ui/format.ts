@@ -147,6 +147,22 @@ export const WANT_LABELS: Record<string, string> = {
   safety: 'Be safe from what they fear',
 };
 
+/** One label per fear the simulation holds (`FearKind` in src/sim/wants.ts). */
+export const FEAR_LABELS: Record<string, string> = {
+  early_death: 'Dying before their time',
+  enemy: 'An enemy who will come for them',
+  heart: 'Their own heart failing at a threshold',
+  loss: 'Losing those they love',
+};
+
+/** How sharp a mind seems (src/sim/minds.ts `witBand`). */
+export const WIT_LABELS: Record<string, string> = {
+  dull: 'Slow of mind',
+  ordinary: 'Of ordinary wit',
+  sharp: 'Sharp',
+  brilliant: 'Brilliant',
+};
+
 export function escapeHtml(text: string): string {
   return String(text)
     .replace(/&/g, '&amp;')
