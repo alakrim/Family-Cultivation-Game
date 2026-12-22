@@ -49,7 +49,6 @@ import type {
   AdvanceCondition,
   GameSnapshot,
   ScreenName,
-  ScrollTheme,
   SeedPreview,
   SimSpeed,
   TabName,
@@ -139,7 +138,6 @@ export class CultivationApp {
     this.store = store;
     this.session = new GameSession();
     this.settings = loadSettings(store);
-    this.seedPreview = this.session.previewSeed(this.seedText);
   }
 
   mount(): void {
@@ -148,7 +146,6 @@ export class CultivationApp {
     this.initCanvases();
     this.bindGlobalEvents();
     this.refreshMenuButtons();
-    this.renderNewWorldScreen();
     this.goScreen('menu');
   }
 
@@ -1393,10 +1390,10 @@ export class CultivationApp {
         ${this.renderMindHtml(pv)}
 
         ${
-          pv.wants && pv.wants.length > 0
+          pv.read?.sure === 'self' && pv.wants && pv.wants.length > 0
             ? `
             <div class="info-panel">
-              <div class="section-title">What Moves Them</div>
+              <div class="section-title">What Moves You</div>
               <ul class="wants-list">
                 ${pv.wants.slice(0, 5).map((w) => `<li>${escapeHtml(wantLabel(w.kind))}</li>`).join('')}
               </ul>
@@ -1988,9 +1985,11 @@ export class CultivationApp {
   private headOrdersHtml(h: HouseView): string {
     const o = this.session.orders();
     if (!o) return '';
+    const snap = this.session.snapshot();
     const council = this.session.council();
     const course = o.course ? council?.options.find((x) => x.kind === o.course!.kind && x.target === o.course!.target)?.label ?? null : null;
     const heirs = h.succession === 'heir' ? this.session.heirCandidates() : [];
+    const stored = o.storedTreasures ?? [];
     const rows: string[] = [];
     rows.push(`<div class="meta-row"><span class="meta-key">Next Council</span><span>${council ? `in ${council.meets.inXuns} xun${council.meets.inXuns === 1 ? '' : 's'} · ${course ? `ordered: ${escapeHtml(course)}` : 'no order'}` : '—'} ${council ? '<button class="inline-link-chip" id="btn-open-council" type="button">See the council →</button>' : ''}</span></div>`);
     if (h.kind === 'family') {
@@ -2004,6 +2003,14 @@ export class CultivationApp {
       rows.push(`<div class="meta-row"><span class="meta-key">Name an Heir</span><span class="chip-wrap">${heirs
         .map((p) => `<button class="chip${o.heir === p.id ? ' active' : ''}" data-heir="${p.id}" type="button">${escapeHtml(p.name)}</button>`)
         .join('')}${o.heir !== null ? '<button class="chip" data-heir="reset" type="button">Head\'s judgement</button>' : ''}</span></div>`);
+    }
+    if ((stored.length > 0 || o.treasureTo !== null) && snap && snap.roster.length > 0) {
+      const storedLabel = stored.length > 0 ? stored.map((el) => el[0].toUpperCase() + el.slice(1)).join(', ') : 'none in store';
+      const choices = snap.roster.filter((p) => p.realm.realm === null || p.realm.realm >= 1);
+      const list = choices.length > 0 ? choices : snap.roster;
+      rows.push(`<div class="meta-row"><span class="meta-key">Next Treasure</span><span><div class="muted-line" style="margin-bottom:4px;">In store: ${escapeHtml(storedLabel)}</div><span class="chip-wrap">${list
+        .map((p) => `<button class="chip${o.treasureTo === p.id ? ' active' : ''}" data-treasure-to="${p.id}" type="button">${escapeHtml(p.name)}</button>`)
+        .join('')}${o.treasureTo !== null ? '<button class="chip" data-treasure-to="reset" type="button">Head\'s favour</button>' : ''}</span></span></div>`);
     }
     return `<div class="section-title">The Head's Orders</div><div class="info-panel">${rows.join('')}</div>`;
   }
@@ -2030,6 +2037,14 @@ export class CultivationApp {
         const v = btn.dataset.heir!;
         const ok = this.session.orderHeir(v === 'reset' ? null : Number(v));
         this.showToast(ok ? (v === 'reset' ? 'The head will judge for themself.' : 'The head will name them heir at the year\'s turn.') : 'The head cannot name them now.');
+        this.renderActiveTab();
+      });
+    });
+    body.querySelectorAll<HTMLButtonElement>('[data-treasure-to]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const v = btn.dataset.treasureTo!;
+        const ok = this.session.orderTreasure(v === 'reset' ? null : Number(v));
+        this.showToast(ok ? (v === 'reset' ? 'The head will bestow treasures by their own favour.' : 'Ordered: the next matching stored treasure goes to them.') : 'The head is not at hand to order it.');
         this.renderActiveTab();
       });
     });

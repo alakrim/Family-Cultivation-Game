@@ -49,12 +49,13 @@ test('UI source enforces Screens lane boundaries (no direct truth reads, no Math
     const src = raw.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
     assert.equal(src.includes('Math.random'), false, `${file} must never use Math.random`);
     assert.equal(/\bsk-or-v1-/.test(raw), false, `${file} must never bundle API keys`);
-    assert.equal(/\bw\.factions\b|\bworld\.factions\b/.test(src), false, `${file} must never read world.factions directly`);
-    assert.equal(/\bw\.chronicle\b|\bworld\.chronicle\b/.test(src), false, `${file} must never read world.chronicle directly`);
-    assert.equal(/\bw\.laws\b|\bworld\.laws\b/.test(src), false, `${file} must never read world.laws directly`);
-    assert.equal(/\bw\.treasures\b|\bworld\.treasures\b/.test(src), false, `${file} must never read world.treasures directly`);
+    assert.equal(/\bw\??\.factions\b|\bworld\??\.factions\b/.test(src), false, `${file} must never read world.factions directly`);
+    assert.equal(/\bw\??\.counties\b|\bworld\??\.counties\b/.test(src), false, `${file} must never read world.counties directly`);
+    assert.equal(/\bw\??\.chronicle\b|\bworld\??\.chronicle\b/.test(src), false, `${file} must never read world.chronicle directly`);
+    assert.equal(/\bw\??\.laws\b|\bworld\??\.laws\b/.test(src), false, `${file} must never read world.laws directly`);
+    assert.equal(/\bw\??\.treasures\b|\bworld\??\.treasures\b/.test(src), false, `${file} must never read world.treasures directly`);
     if (file !== 'session.ts') {
-      assert.equal(/\bw\.people\b|\bworld\.people\b/.test(src), false, `${file} must never read world.people directly`);
+      assert.equal(/\bw\??\.people\b|\bworld\??\.people\b/.test(src), false, `${file} must never read world.people directly`);
     }
   }
 });

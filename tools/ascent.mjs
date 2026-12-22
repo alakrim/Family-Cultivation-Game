@@ -111,7 +111,7 @@ export function summarize(rows) {
   return { by, reached: reached.map(share) };
 }
 
-const isMain = process.argv[1] && import.meta.url.endsWith(process.argv[1].split('/').pop());
+const isMain = typeof process !== 'undefined' && process.argv?.[1] && import.meta.url.endsWith(process.argv[1].split('/').pop()); // safe in a browser
 if (isMain) {
   const worlds = Number(process.argv[2] ?? 120);
   const rows = [];

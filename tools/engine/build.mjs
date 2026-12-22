@@ -25,17 +25,6 @@ export function rewriteTsImports(code) {
     .replace(/(import\s*\(\s*['"])(\.\.?\/[^'"]+)\.ts(['"]\s*\))/g, '$1$2.js$3');
 }
 
-/**
- * Guard bare `process.argv` checks in shared `tools/*.mjs` modules so importing them
- * in a browser (where `process` is undefined) does not throw ReferenceError.
- */
-function guardBrowserProcessCheck(code) {
-  return code.replace(
-    /const isMain = process\.argv\[1\]/g,
-    'const isMain = typeof process !== \'undefined\' && process.argv?.[1]',
-  );
-}
-
 function walkFiles(dir) {
   const out = [];
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
@@ -80,7 +69,7 @@ export function buildForBrowser(outDir = DEFAULT_BUILD_DIR) {
     }
   }
 
-  // 2. Copy top-level tools/*.mjs -> build/tools/*.mjs (with browser-safe isMain guard)
+  // 2. Copy top-level tools/*.mjs -> build/tools/*.mjs
   const toolsDir = join(ROOT, 'tools');
   for (const entry of readdirSync(toolsDir, { withFileTypes: true })) {
     if (!entry.isFile() || !entry.name.endsWith('.mjs')) continue;
@@ -88,8 +77,7 @@ export function buildForBrowser(outDir = DEFAULT_BUILD_DIR) {
     const srcPath = join(toolsDir, entry.name);
     const dest = join(outDir, 'tools', entry.name);
     mkdirSync(dirname(dest), { recursive: true });
-    const raw = readFileSync(srcPath, 'utf8');
-    writeFileSync(dest, guardBrowserProcessCheck(raw), 'utf8');
+    copyFileSync(srcPath, dest);
     mjsFiles++;
   }
 

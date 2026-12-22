@@ -14,7 +14,7 @@ import { houseStory, prehistory, startingHouse, startYears } from '../sim/start.
 import { worldScroll } from '../sim/scroll.ts';
 import { writeScroll } from '../ai/scroll.ts';
 import { writeStory } from '../ai/story.ts';
-import { actsView, councilView, headAct, headOrders, heirCandidates, orderCourse, orderHeir, orderMortals, orderTreasure } from '../sim/head.ts';
+import { actsView, councilView, headAct, headOrders, heirCandidates, orderCourse, orderHeir, orderMortals, orderNoSchemes, orderTreasure } from '../sim/head.ts';
 import { councilMoment, markNow, momentsSince, type MomentMark } from '../sim/moments.ts';
 import { createMapWorld } from '../map/adapter.ts';
 import { step, XUN_PER_YEAR } from '../sim/step.ts';
@@ -97,10 +97,6 @@ export class GameSession {
 
   hasWorld(): boolean {
     return this.world !== null;
-  }
-
-  getHouseId(): number {
-    return this.viewerHouseId;
   }
 
   /** Deterministically preview starting houses for a seed on the New World screen. */
@@ -193,23 +189,27 @@ export class GameSession {
     return this.world ? houseStory(this.world, this.viewerHouseId, this.tuning) : null;
   }
 
-  /** Switch which house's eyes the UI views the world through (read-only observer switch). */
+  /** Switch which house's eyes the UI views the world through, moving the head's seat cleanly. */
   followHouse(houseId: number): GameSnapshot | null {
     if (!this.world) return null;
     const target = safeOwnHouseView(this.world, houseId, this.tuning);
     if (!target) return null;
-    this.viewerHouseId = houseId;
+    if (houseId !== this.viewerHouseId) {
+      orderNoSchemes(this.world, this.viewerHouseId, false);
+      this.viewerHouseId = houseId;
+      this.resetMoments();
+      this.takeSeat();
+    }
     this.cachedSnapshot = null;
     return this.snapshot();
   }
 
   /**
    * The player is the head's will (docs/17 §3): the head of the house played starts no scheme of
-   * their own (schemes.ts). The same order any house could be given; it stays with the seat.
+   * their own (schemes.ts). Routed through `src/sim/head.ts` so UI never writes world fields.
    */
   private takeSeat(): void {
-    const f = this.world?.factions[this.viewerHouseId];
-    if (f) f.policy = { ...f.policy, noSchemes: true };
+    if (this.world) orderNoSchemes(this.world, this.viewerHouseId, true);
   }
 
   private resetMoments(): void {

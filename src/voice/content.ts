@@ -1,6 +1,7 @@
 // Template & style guide loader for data/content/voice.json. Plain text, zero invented lore.
+// Browser-safe JSON import (no node:fs) so the voice layer runs directly in browsers and WebViews.
 
-import { readFileSync } from 'node:fs';
+import voiceJson from '../../data/content/voice.json' with { type: 'json' };
 import type { Stance } from './types.ts';
 
 export interface VoiceContent {
@@ -12,6 +13,4 @@ export interface VoiceContent {
   fears: Record<string, string>;
 }
 
-export const VOICE_CONTENT: VoiceContent = JSON.parse(
-  readFileSync(new URL('../../data/content/voice.json', import.meta.url), 'utf8'),
-);
+export const VOICE_CONTENT: VoiceContent = voiceJson as VoiceContent;

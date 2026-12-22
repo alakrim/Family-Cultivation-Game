@@ -2,10 +2,8 @@
 //
 // Strips TypeScript using Node 22's built-in `stripTypeScriptTypes`, rewrites relative `.ts`
 // imports to `.js`, copies `app/`, `tools/*.mjs`, and `data/` into the git-ignored `build/app/`
-// directory (matching `capacitor.config.json`'s `webDir`).
-//
-// Also adapts the two Node-only JSON `readFileSync` loaders in the emitted build output
-// (`src/voice/content.js` and `src/ai/client.js`) without modifying read-only source files.
+// directory (matching `capacitor.config.json`'s `webDir`). All runtime modules use native JSON
+// imports and browser-safe guards, so no source shims are needed.
 
 import { copyFileSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { stripTypeScriptTypes } from 'node:module';
@@ -23,36 +21,6 @@ function rewriteTsImports(code) {
     .replace(/(from\s*['"])(\.\.?\/[^'"]+)\.ts(['"])/g, '$1$2.js$3')
     .replace(/(import\s*['"])(\.\.?\/[^'"]+)\.ts(['"])/g, '$1$2.js$3')
     .replace(/(import\s*\(\s*['"])(\.\.?\/[^'"]+)\.ts(['"]\s*\))/g, '$1$2.js$3');
-}
-
-function guardBrowserProcessCheck(code) {
-  return code.replace(
-    /const isMain = process\.argv\[1\]/g,
-    "const isMain = typeof process !== 'undefined' && process.argv?.[1]",
-  );
-}
-
-/**
- * In the emitted browser build ONLY, replace Node `readFileSync` JSON loading in
- * `src/voice/content.js` and `src/ai/client.js` with inline JSON constants so the
- * voice layer and optional AI client run cleanly in browsers and Capacitor WebViews.
- */
-function adaptBrowserShim(relPath, js) {
-  if (relPath === 'src/voice/content.ts') {
-    const voiceJson = readFileSync(join(ROOT, 'data/content/voice.json'), 'utf8').trim();
-    return `// Browser-adapted build output of src/voice/content.ts\nexport const VOICE_CONTENT = ${voiceJson};\n`;
-  }
-  if (relPath === 'src/ai/client.ts') {
-    const aiJson = readFileSync(join(ROOT, 'data/ai.json'), 'utf8').trim();
-    return js
-      .replace(/import\s*\{\s*readFileSync\s*\}\s*from\s*['"]node:fs['"];?\s*/g, '')
-      .replace(
-        /JSON\.parse\(\s*readFileSync\(\s*new URL\([^)]+data\/ai\.json[^)]*\)\s*,\s*['"]utf8['"]\s*\)\s*\)/g,
-        `(${aiJson})`,
-      )
-      .replace(/process\.env/g, "(typeof process !== 'undefined' && process.env ? process.env : {})");
-  }
-  return js;
 }
 
 function walkFiles(dir) {
@@ -78,7 +46,7 @@ export function buildUiApp(outDir = DEFAULT_UI_BUILD_DIR) {
     const rel = relative(ROOT, srcPath).replace(/\\/g, '/');
     const raw = readFileSync(srcPath, 'utf8');
     const stripped = stripTypeScriptTypes(raw, { mode: 'strip' });
-    const js = adaptBrowserShim(rel, rewriteTsImports(stripped));
+    const js = rewriteTsImports(stripped);
     const dest = join(outDir, rel.replace(/\.ts$/, '.js'));
     mkdirSync(dirname(dest), { recursive: true });
     writeFileSync(dest, js, 'utf8');
@@ -108,13 +76,12 @@ export function buildUiApp(outDir = DEFAULT_UI_BUILD_DIR) {
   compileTsFile(join(ROOT, 'src/ai/story.ts'));
   compileTsFile(join(ROOT, 'src/ai/writing.ts'));
 
-  // 2. Copy top-level tools/*.mjs (with browser-safe process guard)
+  // 2. Copy top-level tools/*.mjs
   for (const entry of readdirSync(join(ROOT, 'tools'), { withFileTypes: true })) {
     if (!entry.isFile() || !entry.name.endsWith('.mjs') || entry.name === 'check-lanes.mjs') continue;
-    const raw = readFileSync(join(ROOT, 'tools', entry.name), 'utf8');
     const dest = join(outDir, 'tools', entry.name);
     mkdirSync(dirname(dest), { recursive: true });
-    writeFileSync(dest, guardBrowserProcessCheck(raw), 'utf8');
+    copyFileSync(join(ROOT, 'tools', entry.name), dest);
   }
 
   // 3. Copy data/** (tuning & content JSON)
