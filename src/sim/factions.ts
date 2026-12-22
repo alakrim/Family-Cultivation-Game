@@ -4,7 +4,7 @@
 // leader brings new scores, so a faction's course can change overnight.
 
 import type { Decision, DecisionOption, Faction, Person, World } from './types.ts';
-import { REALM_KEYS, XUN_PER_YEAR } from './types.ts';
+import { XUN_PER_YEAR } from './types.ts';
 import { cursor, div, clamp, rand } from './util.ts';
 import { t, knobs, type Tuning, DEFAULT_SIM_TUNING } from './tuning.ts';
 import { age, alive, members, newPerson, rollRoots, fullName } from './people.ts';

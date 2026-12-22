@@ -35,7 +35,6 @@ export function dueOn(w: World, xun: number): readonly Person[] {
   for (; b.seen < w.living.length; b.seen++) b.by[ownXun(w.living[b.seen])].push(w.living[b.seen]);
   return b.by[xun];
 }
-export const realmKey = (r: Realm) => REALM_KEYS[r];
 export const rootCount = (p: Person) => Object.values(p.roots).reduce((a, b) => a + (b ?? 0), 0);
 export const depthIn = (p: Person, e: Element | null) => (e ? p.roots[e] ?? 0 : 0);
 export const fullName = (p: Person) => `${p.surname} ${p.name}`;

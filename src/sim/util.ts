@@ -37,23 +37,6 @@ export const roll = (percent: number, ...keys: (string | number)[]): boolean => 
 /** Uniform integer in [0, n) from a hashed context: below(n, seed, stream, ...keys). */
 export const below = (n: number, ...keys: (string | number)[]): number => Math.floor((rand(...keys) * n) / 4294967296);
 
-/** Sorted insert of a number into a sorted array (no duplicates). */
-export function addSorted(list: number[], v: number): void {
-  let lo = 0;
-  let hi = list.length;
-  while (lo < hi) {
-    const mid = (lo + hi) >> 1;
-    if (list[mid] < v) lo = mid + 1;
-    else hi = mid;
-  }
-  if (list[lo] !== v) list.splice(lo, 0, v);
-}
-
-export function removeSorted(list: number[], v: number): void {
-  const i = list.indexOf(v);
-  if (i >= 0) list.splice(i, 1);
-}
-
 /** FNV-1a over a string, as 8 hex digits. Used for state hashes. */
 export function hashString(s: string): string {
   let h = 0x811c9dc5;

@@ -11,7 +11,7 @@
 // Temperament shapes how each lands: the proud resent more, the loyal are more grateful, the
 // prudent fear more, the guileful trust more slowly. Nothing here names a kind of person.
 
-import type { Bond, Memory, Person, World } from './types.ts';
+import type { Bond, Person, World } from './types.ts';
 import { clamp, div, rand } from './util.ts';
 import { knobs, type Tuning, DEFAULT_SIM_TUNING } from './tuning.ts';
 import { alive, isCloseKin } from './people.ts';
@@ -57,16 +57,6 @@ function episodes(T: Tuning): Map<string, Vector> {
   }
   episodeTables.set(T, tb);
   return tb;
-}
-
-/** What one remembered episode does to each feeling. */
-export function episodeRegard(T: Tuning, m: Memory): Regard {
-  const r = zero();
-  const vec = episodes(T).get(m.kind);
-  if (!vec) return r;
-  const mag = Math.abs(m.weight);
-  FEELINGS.forEach((f, i) => (r[f] = div(mag * vec[i], 100)));
-  return r;
 }
 
 const zero = (): Regard => ({ affection: 0, trust: 0, respect: 0, fear: 0, resentment: 0, gratitude: 0 });
@@ -284,14 +274,6 @@ export function tie(w: World, a: Person, b: Person, T: Tuning = DEFAULT_SIM_TUNI
   const friend = (x: Regard) => x.affection >= K['bond.friend.affection'] && x.trust >= K['bond.friend.trust'];
   if (friend(ab) && friend(ba)) return 'friend';
   return null;
-}
-
-/** Those `p` calls a friend, from their own acquaintances, strongest first. */
-export function friendsOf(w: World, p: Person, T: Tuning = DEFAULT_SIM_TUNING): Person[] {
-  return acquaintances(w, p, T)
-    .sort((x, y) => strength(w, y, knob(T)['bond.fadePerYear']) - strength(w, x, knob(T)['bond.fadePerYear']) || x.id - y.id)
-    .map((b) => w.people[b.id])
-    .filter((q) => tie(w, p, q, T) === 'friend');
 }
 
 // ------------------------------------------------------------------ meeting

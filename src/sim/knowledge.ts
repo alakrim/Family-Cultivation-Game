@@ -74,7 +74,6 @@ export function upbringing(w: World, T: Tuning, p: Person): void {
 const answer = (l: Ledger | null | undefined): number => (l ? K.answerOf(l) : -1);
 
 export const believedPeak = (p: Person): number => answer(p.beliefs.tides);
-export const believedInheritance = (p: Person): string => INHERITANCE[Math.max(0, answer(p.beliefs.inheritance))];
 export const factionInheritance = (f: Faction): string => INHERITANCE[Math.max(0, answer(f.archive.inheritance))];
 
 /** The vein a person believes feeds them best among those open to them, or null. */

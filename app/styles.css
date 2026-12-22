@@ -453,53 +453,6 @@ html, body, #app {
   line-height: 1.45;
 }
 
-.house-picker-grid {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 9px;
-}
-
-.picker-card {
-  appearance: none;
-  width: 100%;
-  text-align: left;
-  color: var(--ink);
-  background: var(--paper-elev);
-  border: 1px solid var(--hairline);
-  border-radius: 9px;
-  padding: 12px;
-  cursor: pointer;
-  transition: border-color 140ms ease, box-shadow 140ms ease;
-}
-.picker-card:hover { border-color: var(--hairline-strong); }
-.picker-top {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.picker-chop {
-  width: 34px;
-  height: 34px;
-  font-size: 14px;
-}
-.picker-title-block { flex: 1; min-width: 0; }
-.picker-name {
-  font-family: var(--font-serif);
-  font-size: 15px;
-  font-weight: 700;
-}
-.picker-kind { font-size: 12px; color: var(--ink-faint); margin-top: 2px; }
-.picker-meta-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  margin-top: 9px;
-  padding-top: 8px;
-  border-top: 1px solid var(--hairline);
-  font-size: 12px;
-  color: var(--ink-soft);
-}
-
 .sticky-footer {
   padding: 12px 15px calc(14px + var(--safe-bottom));
   border-top: 1px solid var(--hairline);
@@ -1491,7 +1444,6 @@ html, body, #app {
     margin: 0;
   }
 
-  .house-picker-grid { grid-template-columns: repeat(2, 1fr); }
   .section-banner-sub { display: inline; }
   .top-tabs { display: flex; }
   .nav-bar { display: none; }

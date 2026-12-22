@@ -1,7 +1,7 @@
 // Pure, deterministic formatting helpers for Screens views (zero DOM dependencies).
 // Words what a house knows — never invents lore, never exposes hidden simulation numbers.
 
-import type { EdgeKind, HeardItem, Knowledge, Omen, ProjectedSettlement, RelationKind } from '../contracts/map.ts';
+import type { HeardItem, Knowledge, Omen, ProjectedSettlement, RelationKind } from '../contracts/map.ts';
 import type { Band, Feelings, HouseView, RealmAsKnown, Role, TieKind, TraitName } from '../contracts/screens.ts';
 import { REALM_NAMES } from '../sim/types.ts';
 
@@ -116,13 +116,6 @@ export const SETTLEMENT_LABELS: Record<ProjectedSettlement['kind'], string> = {
   market: 'Market Town',
   village: 'Village',
   ruin: 'Ruins',
-};
-
-export const EDGE_LABELS: Record<EdgeKind, string> = {
-  land: 'Road',
-  river: 'Riverway',
-  pass: 'Mountain Pass',
-  sea: 'Sea Lane',
 };
 
 export const OMEN_LABELS: Record<Omen['kind'], string> = {

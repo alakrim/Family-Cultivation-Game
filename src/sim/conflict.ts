@@ -68,8 +68,6 @@ export function force(w: World, T: Tuning, f: number, at?: Muster): Force {
   return { fighters, total, best };
 }
 
-export const powerOf = (w: World, T: Tuning, f: number) => force(w, T, f).total;
-
 /**
  * Does `ally` decide to answer `caller`'s call to defend against `against`? Its head weighs how
  * the houses stand, their own loyal or prudent temper, hard times at home, what they feel for the
